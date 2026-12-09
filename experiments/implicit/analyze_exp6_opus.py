@@ -78,7 +78,7 @@ def main():
         d = pooled[q].values; lo, hi = boot(d); d6 = WO6[q].values; lo6, hi6 = boot(d6)
         prim = j < 2
         if q == "q4":
-            dd = d[~np.isnan(d)]; p = 2 * min(signflip_p(dd), signflip_p(-dd)); ptxt = f"{p:.3f} (two-sided)"
+            dd = d[~np.isnan(d)]; p = min(1.0, 2 * min(signflip_p(dd), signflip_p(-dd))); ptxt = f"{p:.3f} (two-sided)"
         else:
             p = ps[j] if prim else signflip_p(d); ptxt = f"{p:.4f}"
         out.append(f"| {q}{' (primary)' if prim else ''} | {np.nanmean(d):+.3f} [{lo:+.3f}, {hi:+.3f}] | {ptxt} | "

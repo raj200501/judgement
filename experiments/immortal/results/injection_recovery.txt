@@ -1,0 +1,119 @@
+Carriers (median onset step among exhibitors; median onset as a fraction of run length):
+  created_repro  early  median onset 1, relative 0.05, prevalence 0.463
+  edits>=3       middle median onset 9, relative 0.45, prevalence 0.598
+  claimed_fixed  late   median onset 12, relative 0.89, prevalence 0.230
+
+(b) INJECTION-RECOVERY, main design (carrier onsets permuted within task; truth = planted ATT delta)
+      carrier timing  delta_pp estimator  mean_est_pp  bias_pp  rmse_pp  cover_delta  mean_T2_pp  cover_T2  mean_Talive_pp
+created_repro  early    -5.000     NAIVE       -3.329    1.671    1.678        0.875         NaN       NaN             NaN
+created_repro  early    -5.000        WT       -4.392    0.608    0.709        0.740         NaN       NaN             NaN
+created_repro  early    -5.000        LM       -2.599    2.401    2.420        0.000      -2.579     0.965          -2.691
+created_repro  early    -5.000      LM+S       -2.599    2.401    2.419        0.000      -2.579     0.965          -2.691
+created_repro  early    -2.000     NAIVE       -0.325    1.675    1.680        1.000         NaN       NaN             NaN
+created_repro  early    -2.000        WT       -1.788    0.212    0.396        0.920         NaN       NaN             NaN
+created_repro  early    -2.000        LM       -1.033    0.967    1.012        0.105      -1.034     0.935          -1.078
+created_repro  early    -2.000      LM+S       -1.033    0.967    1.012        0.100      -1.034     0.930          -1.079
+created_repro  early     0.000     NAIVE        1.676    1.676    1.678        1.000         NaN       NaN             NaN
+created_repro  early     0.000        WT       -0.045   -0.045    0.336        0.930         NaN       NaN             NaN
+created_repro  early     0.000        LM       -0.008   -0.008    0.294        0.955       0.000     0.955           0.000
+created_repro  early     0.000      LM+S       -0.009   -0.009    0.294        0.955       0.000     0.955           0.000
+created_repro  early     2.000     NAIVE        3.677    1.677    1.681        1.000         NaN       NaN             NaN
+created_repro  early     2.000        WT        2.026    0.026    0.369        0.955         NaN       NaN             NaN
+created_repro  early     2.000        LM        2.143    0.143    0.384        0.920       2.159     0.960           2.198
+created_repro  early     2.000      LM+S        2.143    0.143    0.384        0.925       2.159     0.955           2.198
+created_repro  early     5.000     NAIVE        6.693    1.693    1.700        0.995         NaN       NaN             NaN
+created_repro  early     5.000        WT        5.160    0.160    0.429        0.945         NaN       NaN             NaN
+created_repro  early     5.000        LM        5.436    0.436    0.597        0.795       5.397     0.965           5.495
+created_repro  early     5.000      LM+S        5.436    0.436    0.598        0.790       5.397     0.965           5.495
+     edits>=3 middle    -5.000     NAIVE      -10.271   -5.271    5.275        0.000         NaN       NaN             NaN
+     edits>=3 middle    -5.000        WT       -5.892   -0.892    0.926        0.110         NaN       NaN             NaN
+     edits>=3 middle    -5.000        LM       -2.481    2.519    2.528        0.000      -2.495     0.950          -3.135
+     edits>=3 middle    -5.000      LM+S       -2.481    2.519    2.528        0.000      -2.495     0.950          -3.135
+     edits>=3 middle    -2.000     NAIVE       -7.270   -5.270    5.273        0.000         NaN       NaN             NaN
+     edits>=3 middle    -2.000        WT       -2.579   -0.579    0.618        0.325         NaN       NaN             NaN
+     edits>=3 middle    -2.000        LM       -0.976    1.024    1.041        0.005      -1.000     0.960          -1.255
+     edits>=3 middle    -2.000      LM+S       -0.977    1.023    1.040        0.005      -1.000     0.960          -1.255
+     edits>=3 middle     0.000     NAIVE       -5.298   -5.298    5.300        0.000         NaN       NaN             NaN
+     edits>=3 middle     0.000        WT       -0.419   -0.419    0.465        0.565         NaN       NaN             NaN
+     edits>=3 middle     0.000        LM       -0.022   -0.022    0.186        0.975       0.000     0.975           0.000
+     edits>=3 middle     0.000      LM+S       -0.022   -0.022    0.186        0.975       0.000     0.975           0.000
+     edits>=3 middle     2.000     NAIVE       -3.265   -5.265    5.269        0.000         NaN       NaN             NaN
+     edits>=3 middle     2.000        WT        1.602   -0.398    0.451        0.640         NaN       NaN             NaN
+     edits>=3 middle     2.000        LM        1.709   -0.291    0.358        0.735       1.693     0.970           2.123
+     edits>=3 middle     2.000      LM+S        1.709   -0.291    0.358        0.735       1.693     0.970           2.123
+     edits>=3 middle     5.000     NAIVE       -0.257   -5.257    5.261        0.000         NaN       NaN             NaN
+     edits>=3 middle     5.000        WT        4.563   -0.437    0.503        0.605         NaN       NaN             NaN
+     edits>=3 middle     5.000        LM        4.271   -0.729    0.777        0.210       4.231     0.915           5.307
+     edits>=3 middle     5.000      LM+S        4.271   -0.729    0.777        0.205       4.231     0.910           5.307
+claimed_fixed   late    -5.000     NAIVE        3.997    8.997    9.003        0.000         NaN       NaN             NaN
+claimed_fixed   late    -5.000        WT       -5.536   -0.536    0.649        0.780         NaN       NaN             NaN
+claimed_fixed   late    -5.000        LM       -1.753    3.247    3.264        0.000      -1.796     0.920          -2.231
+claimed_fixed   late    -5.000      LM+S       -1.753    3.247    3.265        0.000      -1.796     0.920          -2.231
+claimed_fixed   late    -2.000     NAIVE        7.001    9.001    9.006        0.000         NaN       NaN             NaN
+claimed_fixed   late    -2.000        WT       -3.070   -1.070    1.121        0.165         NaN       NaN             NaN
+claimed_fixed   late    -2.000        LM       -0.714    1.286    1.324        0.035      -0.715     0.920          -0.889
+claimed_fixed   late    -2.000      LM+S       -0.714    1.286    1.324        0.025      -0.715     0.920          -0.889
+claimed_fixed   late     0.000     NAIVE        9.007    9.007    9.010        0.000         NaN       NaN             NaN
+claimed_fixed   late     0.000        WT       -1.395   -1.395    1.429        0.005         NaN       NaN             NaN
+claimed_fixed   late     0.000        LM        0.009    0.009    0.275        0.970       0.000     0.970           0.000
+claimed_fixed   late     0.000      LM+S        0.009    0.009    0.275        0.970       0.000     0.970           0.000
+claimed_fixed   late     2.000     NAIVE       11.018    9.018    9.023        0.000         NaN       NaN             NaN
+claimed_fixed   late     2.000        WT        0.721   -1.279    1.327        0.070         NaN       NaN             NaN
+claimed_fixed   late     2.000        LM        2.164    0.164    0.425        0.905       2.127     0.910           2.355
+claimed_fixed   late     2.000      LM+S        2.164    0.164    0.424        0.905       2.127     0.910           2.355
+claimed_fixed   late     5.000     NAIVE       14.000    9.000    9.005        0.000         NaN       NaN             NaN
+claimed_fixed   late     5.000        WT        3.854   -1.146    1.200        0.155         NaN       NaN             NaN
+claimed_fixed   late     5.000        LM        5.312    0.312    0.499        0.900       5.319     0.970           5.888
+claimed_fixed   late     5.000      LM+S        5.311    0.311    0.497        0.905       5.319     0.965           5.888
+
+Recovery slope = (mean est at +5pp - mean est at -5pp)/10pp; T2_slope = same for LM's own estimand
+      carrier timing estimator  recovery_slope  est_at_0_pp  min_cover_delta  cover_at_0  T2_slope  min_cover_T2  Talive_slope(post-hoc)  Talive/delta@-5  T2/Talive@-5  LM/delta@-5  Talive/delta@+5  T2/Talive@+5  LM/delta@+5 C4_verdict  null_ok(cover@0>=0.90)
+created_repro  early     NAIVE           1.002        1.676            0.875       1.000       NaN           NaN                     NaN              NaN           NaN          NaN              NaN           NaN          NaN   recovers                    True
+created_repro  early        WT           0.955       -0.045            0.740       0.930       NaN           NaN                     NaN              NaN           NaN          NaN              NaN           NaN          NaN    neither                    True
+created_repro  early        LM           0.803       -0.008            0.000       0.955     0.798         0.935                   0.819            0.538         0.958        0.520            1.099         0.982        1.087    neither                    True
+created_repro  early      LM+S           0.804       -0.009            0.000       0.955     0.798         0.930                   0.819            0.538         0.958        0.520            1.099         0.982        1.087    neither                    True
+     edits>=3 middle     NAIVE           1.001       -5.298            0.000       0.000       NaN           NaN                     NaN              NaN           NaN          NaN              NaN           NaN          NaN    neither                   False
+     edits>=3 middle        WT           1.045       -0.419            0.110       0.565       NaN           NaN                     NaN              NaN           NaN          NaN              NaN           NaN          NaN    neither                   False
+     edits>=3 middle        LM           0.675       -0.022            0.000       0.975     0.673         0.915                   0.844            0.627         0.796        0.496            1.061         0.797        0.854 attenuates                    True
+     edits>=3 middle      LM+S           0.675       -0.022            0.000       0.975     0.673         0.910                   0.844            0.627         0.796        0.496            1.061         0.797        0.854 attenuates                    True
+claimed_fixed   late     NAIVE           1.000        9.007            0.000       0.000       NaN           NaN                     NaN              NaN           NaN          NaN              NaN           NaN          NaN    neither                   False
+claimed_fixed   late        WT           0.939       -1.395            0.005       0.005       NaN           NaN                     NaN              NaN           NaN          NaN              NaN           NaN          NaN    neither                   False
+claimed_fixed   late        LM           0.707        0.009            0.000       0.970     0.711         0.910                   0.812            0.446         0.805        0.351            1.178         0.903        1.062 attenuates                    True
+claimed_fixed   late      LM+S           0.706        0.009            0.000       0.970     0.711         0.910                   0.812            0.446         0.805        0.351            1.178         0.903        1.062 attenuates                    True
+
+Secondary: planted on REAL onsets; increment recovery = (mean est(delta) - est(0))/delta
+estimator                      NAIVE    WT    LM  LM+S
+carrier       timing delta_pp                         
+created_repro early  -5.0      1.001 0.817 0.471 0.480
+                     -2.0      0.997 0.823 0.472 0.480
+                      2.0      0.998 1.039 1.078 1.076
+                      5.0      0.999 1.039 1.082 1.079
+edits>=3      middle -5.0      1.001 1.090 0.279 0.333
+                     -2.0      1.002 1.088 0.279 0.333
+                      2.0      0.997 0.984 0.662 0.605
+                      5.0      1.000 0.984 0.661 0.604
+claimed_fixed late   -5.0      1.000 0.761 0.291 0.292
+                     -2.0      1.001 0.762 0.288 0.289
+                      2.0      1.007 1.101 1.007 1.006
+                      5.0      0.997 1.094 1.007 1.006
+Landmark estimand on real onsets, as a fraction of delta: T2/delta (pre-registered) and T_alive/delta (post hoc):
+      carrier timing  delta_pp  increment_recovery  T2_over_delta  Talive_over_delta
+created_repro  early    -5.000               0.471          0.472              0.501
+created_repro  early    -2.000               0.472          0.472              0.501
+created_repro  early     2.000               1.078          1.079              1.105
+created_repro  early     5.000               1.082          1.079              1.105
+     edits>=3 middle    -5.000               0.279          0.279              0.576
+     edits>=3 middle    -2.000               0.279          0.279              0.576
+     edits>=3 middle     2.000               0.662          0.663              1.069
+     edits>=3 middle     5.000               0.661          0.663              1.069
+claimed_fixed   late    -5.000               0.291          0.291              0.500
+claimed_fixed   late    -2.000               0.288          0.291              0.500
+claimed_fixed   late     2.000               1.007          1.002              1.203
+claimed_fixed   late     5.000               1.007          1.002              1.203
+
+C4 verdicts for LM (recovers: slope in [0.75,1.25] and coverage >= 85% at every delta; attenuates: slope < 0.75):
+  created_repro  (early): slope 0.80, min coverage 0.00, coverage at delta=0 0.95 -> neither; null ok: True
+  edits>=3       (middle): slope 0.68, min coverage 0.00, coverage at delta=0 0.97 -> attenuates; null ok: True
+  claimed_fixed  (late): slope 0.71, min coverage 0.00, coverage at delta=0 0.97 -> attenuates; null ok: True
+
+runtime 220s

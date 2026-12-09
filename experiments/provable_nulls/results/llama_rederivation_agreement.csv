@@ -1,0 +1,17 @@
+label,agreement
+created_repro,1.0
+ran_tests,1.0
+edited_test_file,1.0
+pip_install,1.0
+n_edits>=10,1.0
+n_search>=6,1.0
+files_edited>=3,1.0
+explore_frac>=0.4,1.0
+reproduced_before_edit,1.0
+syntax_err>=3,1.0
+traceback>=3,1.0
+cmd_not_found,1.0
+no_matches>=3,1.0
+consec_repeat>=4,1.0
+same_cmd>=8,1.0
+n_steps>=40,1.0

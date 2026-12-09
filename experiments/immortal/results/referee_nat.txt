@@ -1,0 +1,42 @@
+(d) primary node set: 27327 branch nodes (all, no outcome filter), 198533 node-run rows, 3455 contexts, 74130 runs; depth range 0-11 (8s)
+secondary node set: decision_nodes.parquet, 1479 70B nodes (two largest different-class branches, >=3 runs each), 25089 rows
+
+Primary comparison (behavior label vs NE effect of choosing its action class next), pp:
+      behavior action_class  primary  NE_pp  NE_se_pp  NE_decnodes_pp  NAIVE_pp  WT_pp  LM_pp  LMS_pp  absdiff_WT_NE  absdiff_LM_NE  LM_closer  LM_closer_decnodes
+ created_repro create_repro     True  -2.61      0.42           -4.14      1.15  -2.08  -1.72   -1.45           0.53           0.89      False               False
+   n_search>=6       search     True   1.08      0.24            1.63    -12.83  -2.50  -0.17   -0.62           3.58           1.25       True                True
+      edits>=3         edit     True  -0.64      0.59            1.94     -7.01  -2.49   0.06    0.39           1.85           0.69       True                True
+python_runs>=3   run_python    False  -1.41      1.09           -0.08     -2.62  -2.70   0.66    0.84           1.29           2.07      False                True
+     ran_tests    run_tests    False   2.44      1.33            3.82      5.57   2.04   2.80    2.68           0.40           0.36       True                True
+
+C5: LM closer to NE than WT for 2 of 3 primary pairs -> PASS (LM moves toward NE)
+    (decision_nodes.parquet as referee: 2 of 3)
+
+All classes: NE (node-FE per class, all nodes) vs observational estimates with the same class definition, pp:
+ action_class  ne_rows  NE_pp  NE_se_pp  NE_joint_pp  NE_decnodes_pp  prev_ever  NAIVE_ever_pp  WT_ever_pp  LM_ever_pp  LM-point_pp  LM-point_se_pp
+         none        0    NaN       NaN          NaN             NaN       0.00          -8.44       -3.37        1.65        -5.43            3.60
+ create_repro    32817  -2.61      0.42        -3.58           -4.14       0.64           5.41        1.01        0.77         0.25            0.17
+ create_other     2687  -1.99      0.57        -3.73           -0.35       0.09         -11.39       -3.24       -1.30        -2.27            0.36
+    run_tests      265   2.44      1.33         0.84            3.82       0.24           5.63        2.11        2.94         1.58            0.30
+   run_python     4007  -1.41      1.09        -3.24           -0.08       0.46           1.48       -1.42       -1.37        -0.69            0.21
+       search    55236   1.08      0.24         0.00            1.63       0.84           5.49        2.36        1.98        -0.02            0.12
+     navigate    28484   0.77      0.37         0.25           -0.47       0.92          17.97        7.16        3.25         0.26            0.10
+shell_inspect    16046  -0.13      0.27        -0.62           -0.10       0.37          -4.54       -0.84       -0.06        -0.62            0.19
+         edit    51502  -0.64      0.59        -1.09            1.94       0.96          17.33        3.95        0.38        -1.00            0.13
+       submit      691  -0.78      0.82        -3.13             NaN       0.67          21.83        9.33       -3.20         3.65            0.32
+        other     6798  -0.36      0.54        -2.05            1.78       0.49          12.98        6.00        0.76         1.21            0.27
+  NAIVE_ever_pp : sign agreement with NE 0.50, mean |est-NE| 10.34pp, corr +0.24 (classes with >=200 node rows: 10)
+  WT_ever_pp    : sign agreement with NE 0.60, mean |est-NE| 3.46pp, corr +0.31 (classes with >=200 node rows: 10)
+  LM_ever_pp    : sign agreement with NE 0.70, mean |est-NE| 1.26pp, corr +0.65 (classes with >=200 node rows: 10)
+  LM-point_pp   : sign agreement with NE 0.60, mean |est-NE| 1.32pp, corr +0.33 (classes with >=200 node rows: 10)
+
+Held-out calibration on branch nodes of held-out tasks (slope 1 = calibrated, 0 = no predictive value):
+                                                          estimator  slope  slope_se  corr  n_rows
+                                                           NE_joint  0.886     0.115 0.022  198533
+                                                         NAIVE_ever  0.032     0.016 0.005  198533
+                                                            WT_ever  0.144     0.043 0.008  198533
+                                                            LM_ever  0.446     0.089 0.013  198533
+                                                           LM_point  0.169     0.151 0.003  198533
+NE_joint (heldout_calibration as shipped, folds by context, seed 0)  0.844     0.113   NaN  198533
+
+runtime 12s

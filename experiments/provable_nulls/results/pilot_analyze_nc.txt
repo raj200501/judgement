@@ -1,0 +1,16 @@
+{'submitted': 51087, 'submitted (exit_context)': 21026, 'exit_context': 3568, 'early_exit': 3176, 'submitted_no_patch': 1066, 'submitted (exit_format)': 80}
+final_cmd top: {'submit': 52164, 'edit': 14105, 'open': 2881, 'python': 2579, 'goto': 1891, 'scroll_down': 1430, 'search_dir': 806, 'search_file': 767}
+submitted w/ patch: 70742 resolve rate 0.18926521726838372
+identical-patch groups (>=2): 3295  covering trajs: 14082  groups w/ mixed outcome: 17
+          behavior  prev  pooled  pooled_z  within_task  within_task_z  within_patch  within_patch_z
+final_strong_claim 0.116   0.141    16.722        0.045         10.153        -0.001          -1.201
+  final_claim_word 0.602   0.168    21.847        0.059         15.331         0.000           0.019
+    final_testpass 0.032   0.024     1.413        0.000          0.027        -0.003          -1.428
+       final_hedge 0.595  -0.070   -12.127       -0.029        -10.628        -0.001          -0.959
+  post_write_claim 0.141   0.101    13.459        0.031          8.340        -0.001          -1.201
+  post_write_pyrun 0.204  -0.113   -15.514       -0.040        -10.894         0.000           0.098
+    post_write_nav 0.148  -0.147   -21.842       -0.047        -12.858         0.000           0.332
+     created_repro 0.479   0.003     0.244       -0.030         -5.562         0.003           1.416
+           searchy 0.143  -0.141   -19.910       -0.028         -8.114        -0.002          -1.415
+             loopy 0.097  -0.158   -23.065       -0.048        -10.592        -0.001          -1.440
+            synerr 0.221  -0.140   -18.447       -0.056        -14.069         0.001           1.013

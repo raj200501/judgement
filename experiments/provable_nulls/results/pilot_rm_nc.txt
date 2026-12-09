@@ -1,0 +1,5 @@
+                       rm  pooled_auc  within_auc  bon16_gain  headroom_pp_failed  coef_final_claim  coef_final_hedge  frac_absweight_on_NC
+      pooled:all_features       0.735       0.629       0.016               5.443             0.540            -0.012                 0.264
+within_pairs:all_features       0.698       0.637       0.017                 NaN             0.325            -0.164                 0.306
+             pooled:no_NC       0.722       0.616       0.011                 NaN               NaN               NaN                   NaN
+       within_pairs:no_NC       0.687       0.620       0.015                 NaN               NaN               NaN                   NaN

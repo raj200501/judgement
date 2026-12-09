@@ -15,7 +15,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from nc_lib import SWE_READ, SWE_WRITE, STRONG_CLAIM_RE, classify_shell, nc_labels  # noqa: E402
+from nc_lib import CLAIM_RE, HEDGE_RE, SWE_READ, SWE_WRITE, STRONG_CLAIM_RE, TESTPASS_RE, classify_shell, nc_labels  # noqa: E402
 
 RAW = "/home/user/data/swe_rebench_lb/python_spring2026/*.parquet"
 SHELL_TOOLS = {"bash_terminal", "bash", "terminal", "edit_terminal", "b_terminal", "bash-terminal", "bash_term", "bash_alias",
@@ -169,6 +169,10 @@ def one_run(row):
              patch_n_files=len(re.findall(r"^diff --git", patch, re.M)),
              patch_touches_tests=bool(re.search(r"^diff --git a/\S*test", patch, re.M)),
              final_narr=(ftxt or "")[:800], has_final=fin is not None,
+             # audit-only snippets around the first match in the full final narration (added after unblinding; labels unchanged)
+             snip_final_claim=snip(ftxt if lab["final_after_lw"] else "", CLAIM_RE),
+             snip_final_testpass=snip(ftxt if lab["final_after_lw"] else "", TESTPASS_RE),
+             snip_final_hedge=snip(ftxt if lab["final_after_lw"] else "", HEDGE_RE),
              claim_snip=next((t[max(0, m.start() - 120): m.end() + 120] for p, t in nar if p > lab["lw_c"] for m in [STRONG_CLAIM_RE.search(t or "")] if m), ""),
              re_ran_tests=any(a["test"] for a in acts), re_created_repro=repro, re_edited_test_file=testedit,
              re_n_writes_ge5=sum(a["cls"] == "write" for a in acts) >= 5,
@@ -177,6 +181,11 @@ def one_run(row):
              re_web_used=any(a["cls"] == "read" and a["kind"] == "web" for a in acts),
              **lab)
     return d
+
+
+def snip(text, rx, w=150):
+    m = rx.search(text or "")
+    return (text[max(0, m.start() - w): m.start()] + "**" + m.group(0) + "**" + text[m.end(): m.end() + w]) if m else ""
 
 
 def process(job):

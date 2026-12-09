@@ -275,6 +275,9 @@ def nc_labels(acts, narr, final_narr_pos, final_narr_text):
         nc2_post_test=any(a["test"] for a in post_e_run),
         nc2_post_any=len(post_e_nonsub) >= 1,
         nc2_post_claim_strong=any(STRONG_CLAIM_RE.search(t or "") for t in post_e_narr),
+        # exploratory decomposition of 'ran tests': test runs before vs after the explicit last write
+        x_test_any=any(a["test"] for a in acts),
+        x_test_pre_lwe=any(a["test"] and a["pos"] < lw_e for a in acts),
     )
     return d
 

@@ -1,0 +1,17 @@
+1. Length vs outcome (Llama-70B population)
+   P(resolved | L <= 20) = 0.241;  P(resolved | L > 20) = 0.064;  overall 0.168
+   mixed-outcome tasks: 32240 runs, 798 tasks; successes shorter on average in 0.788 of them (median-length comparison: 0.655)
+   within-task correlation of length and success (all runs): -0.075; within-task LPM slope: -0.07pp per extra step
+
+2. How LM scales a real effect planted on each behavior's own onsets (flip model; factor = estimator response / delta)
+      behavior  WT_pp  LM_pp  LM_lo  LM_hi  fWT_harm  fLM_harm  fLMalive_harm  fWT_help  fLM_help  implied_LM_if_WT_real_pp  LM_CI_excludes_implied
+   n_search>=6  -2.50  -0.17  -0.62   0.28      1.16      0.72           0.80      0.99      0.89                     -1.55                    True
+ no_matches>=3  -2.28  -0.38  -0.83   0.07      1.15      0.76           0.80      0.99      0.92                     -1.50                    True
+  traceback>=3  -4.27   0.29  -0.26   0.83      1.04      0.52           0.66      1.00      0.86                     -2.14                    True
+ syntax_err>=1  -3.46  -0.95  -1.42  -0.48      1.14      0.56           0.76      0.98      0.78                     -1.70                    True
+      edits>=3  -2.49   0.06  -0.38   0.49      1.09      0.28           0.58      0.99      0.66                     -0.64                    True
+ created_repro  -2.08  -1.72  -2.42  -1.03      0.82      0.47           0.50      1.04      1.08                     -1.20                   False
+     ran_tests   2.04   2.80   2.10   3.50      0.85      0.41           0.53      1.04      0.96                      1.89                    True
+  loop(rep>=3)  -3.61  -0.86  -1.32  -0.40      1.19      0.82           0.86      0.99      0.89                     -2.48                    True
+ claimed_fixed   6.27   2.71   1.90   3.52      0.76      0.29           0.50      1.10      1.00                      5.73                    True
+python_runs>=3  -2.70   0.66   0.17   1.16      0.96      0.28           0.51      1.01      0.81                     -0.80                    True

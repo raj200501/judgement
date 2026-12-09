@@ -4,6 +4,8 @@ Population, per-step flags, label onsets, and one fast estimator (fixed-effects 
 cluster-robust CR0 standard errors) used by every script. Steps are numbered 1..L.
 """
 import os, re, sys
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")          # single-threaded BLAS (shared machine)
 import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -181,7 +183,8 @@ class FEDesign:
             return np.nan, np.nan
         beta = float(xt @ yt) / den
         sc = np.bincount(self.cluster, xt * (yt - beta * xt), minlength=self.nc)
-        return beta, float(np.sqrt(sc @ sc)) / den
+        se = float(np.sqrt(sc @ sc)) / den
+        return beta, (se if se > 0 else np.nan)   # se = 0: exposure varies only in strata with constant outcome
 
     def coef(self, x, y):
         """Point estimate only (for computing exact estimands in the simulation)."""
@@ -244,6 +247,17 @@ def landmark_state(S, est):
     st = {c: rc[c][pos].astype(float) for c in ["n_edit", "n_search", "n_err"]}
     st["log_chars"] = np.log1p(rc["chars"][pos].astype(float))
     return st
+
+
+def setup(with_state=True):
+    """Population, per-step table, behavior onsets and an Estimators object (with LM+S state)."""
+    pop = load_population()
+    S = load_steps(pop)
+    ons = behavior_onsets(S, len(pop))
+    est = Estimators(pop.y.values, pop.L.values, pop.task.values)
+    if with_state:
+        est.state = landmark_state(S, est)
+    return pop, S, ons, est
 
 
 def permute_within(values, task, rng):

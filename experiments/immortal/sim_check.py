@@ -9,6 +9,7 @@ noise label while LM does not; SEs calibrated under the null; (C) planted effect
 LM unbiased for its own estimand T2 (T2 <= delta in magnitude when the label can also fire after the landmark).
 """
 import sys, os
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"): os.environ.setdefault(_v, "1")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
 import statsmodels.api as sm
