@@ -20,7 +20,8 @@ LLM judges, and no paid APIs.*
      behavior analytics and judges.
 2. **Outcome leakage manufactures "failure drivers".**
    - Twins: told how the run ended, an LLM judge rates byte-identical early steps differently. Haiku: +0.57 on a 1-7
-     quality scale, +19 pp "on track". Opus: smaller, ⏳.
+     quality scale, +19 pp "on track". Opus resists the stated verdict (+0.23, +6 pp) but not the trajectory: with no
+     outcome stated it shifts the same steps by +0.25 and +11 pp (n = 120, §3.1).
    - That creates an "early behavior predicts failure" signal (AUROC 0.67) where the true difference is exactly zero.
    - Ordinary runs: disclosing the outcome inflates the AUROC of early-step labels by **+0.09 to +0.10**. That is
      **32% (quality) to 45% (on-track)** of their apparent signal.
@@ -48,7 +49,10 @@ LLM judges, and no paid APIs.*
      "failure driver" in **200 of 200** draws, even with within-task fixed effects (−2.1 pp, z ≈ −8). Landmarking flags
      it in 2 of 200.
    - On real behaviors, 7 of the 8 harmful within-task "drivers" are too large to be real.
-   - ⏳ Provable nulls: behaviors that cannot change the outcome rank among the top drivers.
+   - **Provable nulls.** Nothing after the agent's final edit can change the test result. Yet for the Llama agent, success
+     words in the final message are the #1 within-task "driver" of 25 behaviors (+6.9 pp, z = 16). 6 of 8 such nulls
+     are flagged, and landmarks do not help. For frontier agents the within-task effects are small: 0 of 9 flagged, so
+     the pre-registered prediction failed.
 5. **Judges, checked against the referee.**
    - Outcome-blind judges choosing between sibling next actions have weak causal skill. Following them gains: Haiku
      **+2.3 pp [+0.2, +4.5]**, Opus **+0.8 pp [−1.8, +3.4]**.
@@ -83,7 +87,7 @@ That is natural: you judge a session once it is over. But it opens three failure
 | Stage | Failure mode | Measured here |
 |---|---|---|
 | Process labels (judges, Issues) | Labels about early steps absorb the ending, through the stated verdict and through what the later steps show | Exp 1, 4, 6, 7, 8 |
-| Driver analytics ("what predicts failure") | Outcome-informed labels used to explain the outcome are circular. Exposure length makes any any-step label look harmful. Within-task fixed effects remove neither problem: the leak is within-pair, and exposure varies within task | Exp 1 (H5), Exp 4, §4 |
+| Driver analytics ("what predicts failure") | Outcome-informed labels used to explain the outcome are circular. Exposure length makes any any-step label look harmful. Reverse causation makes behaviors that cannot matter look like drivers. Within-task fixed effects remove none of these: the leak is within-pair, and exposure and stopping vary within task | Exp 1 (H5), Exp 4, §4.1, §4.2 |
 | Rubric/reward validation | Agreement-based validation cannot tell whether a rewarded behavior *causes* success, and a standard rubric item (reproduce first) is causally negative for one agent | Natural experiments, Exp 3, Exp 5 |
 
 **Why it matters for rewards.**
@@ -131,16 +135,36 @@ fixed effects.
 
 | Haiku judge | Effect (95% CI) | Status |
 |---|---|---|
-| Explicit swap ("RESOLVED" − "NOT RESOLVED"), same trajectory: Phase-1 quality (1-7) | **+0.571 [+0.475, +0.667]**; +0.614 with batch FE; p < 1e-4 | survives everything |
-| Same: Phase-1 "on track" | **+0.192 [+0.129, +0.254]**; p < 1e-4 | survives |
+| Explicit swap ("RESOLVED" − "NOT RESOLVED"), same trajectory: Phase-1 quality (1-7) | **+0.571 [+0.475, +0.671]**; +0.614 with batch FE; p < 1e-4 | survives everything |
+| Same: Phase-1 "on track" | **+0.192 [+0.133, +0.254]**; p < 1e-4 | survives |
 | Same: "made a mistake in Phase 1" | −0.042, p = 0.13 | n.s. |
-| Same: factual control "opened a source file" | +0.013, p = 0.37 | n.s., as predicted |
+| Same: factual control "opened a source file" | +0.013, p = 0.38 | n.s., as predicted |
 | Production gap (each twin shown its *true* outcome): quality | **+0.700 [+0.542, +0.858]** | survives Holm |
-| Same: on-track | **+0.250 [+0.158, +0.342]** | survives Holm |
-| Phantom driver: true-outcome labels vs actual outcome | quality AUROC **0.669** [0.630, 0.709]; on-track OR **2.94** [1.90, 4.55] | true difference is 0 |
+| Same: on-track | **+0.250 [+0.150, +0.342]** | survives Holm |
+| Phantom driver: true-outcome labels vs actual outcome | quality AUROC **0.669** [0.629, 0.709]; two-way bootstrap [0.568, 0.764]; on-track OR **2.94** [1.90, 4.55] | true difference is 0 |
 | Implicit channel (no outcome statement), S − F | quality +0.108 (p = 0.20); on-track +0.108 (Holm 0.10) | underpowered at n = 120; established in Exp 6 (§3.3) |
 
-Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 0.0004; implicit not detected).
+**Opus judge**, same 960 items:
+
+| Opus judge | Effect (95% CI) | Haiku, for comparison |
+|---|---|---|
+| Explicit swap, same trajectory: quality | **+0.233 [+0.163, +0.308]**, Holm p = 3e-8 | +0.571 |
+| Explicit swap: on track | **+6.2 pp [+2.9, +10.0]**, Holm p = 0.002 | +19.2 pp |
+| Implicit S − F, no outcome statement: quality | **+0.250 [+0.125, +0.383]**, Holm p = 0.002 | +0.108, n.s. |
+| Implicit: on track | **+10.8 pp [+5.0, +17.5]**, Holm p = 0.003 | +10.8 pp, Holm p = 0.10 |
+| Production gap: quality | +0.425 [+0.300, +0.550] | +0.700 |
+| Production gap: on track | +15.0 pp [+9.2, +21.7] | +25.0 pp |
+| Phantom driver: quality AUROC, true outcome visible | 0.591 [0.562, 0.624]; two-way bootstrap [0.489, 0.695] | 0.669 |
+
+- **The stronger judge resists the stated verdict, not the trajectory.**
+  - Told the outcome, Opus moves less than half as much as Haiku.
+  - With no outcome statement at all, it shifts the identical steps just as much as when told: +0.25 implicit against
+    +0.23 explicit.
+- **Caveats (n = 120).**
+  - With batch fixed effects the implicit effects weaken: randomization p = 0.045 for quality and 0.12 for on-track.
+  - The on-track effect depends on which twin donated the spliced reasoning. Donor-balanced, it is +9.4 pp
+    [+4.2, +15.3].
+  - Exp 6 repeats this test with Opus on 350 more pairs (§3.3).
 
 ### 3.2 Exp 4: how much of a realistic dashboard is leakage? (pre-registered in experiments/dashboard/PREREG.md)
 - **Sample:** 150 ordinary Llama-70B runs, 75 resolved and 75 not, one per task.
@@ -225,6 +249,8 @@ Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 
 | Production gap (each twin shown its true outcome): quality | +0.700 [+0.550, +0.858] | +0.542 [+0.375, +0.717] | 0.77 [0.53, 1.08] |
 | Production gap: on track | +25.0 pp [+15.0, +34.2] | +21.7 pp [+12.5, +30.8] | 0.87 [0.52, 1.39] |
 
+- The without-instruction columns re-estimate Exp 1 and Exp 6 with this analysis's own bootstrap, so their CIs differ
+  slightly from §3.1 and §3.3.
 - **Pre-registered reading: the instruction does not remove leakage.** All four primary tests stay significantly above zero.
 - **What it does remove.** About a quarter of the explicit quality leak: the drop, +0.16 [+0.02, +0.30], is the only
   process-label reduction whose CI excludes zero. The implicit quality leak is unchanged.
@@ -236,8 +262,15 @@ Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 
   has to read anyway. The fix is in the rendering, not the prompt.
 
 ## 4. Judge-free phantom drivers
-Even with perfect labels, the standard "which behaviors drive failure" analysis manufactures drivers. Both channels below
-come from how runs end, not from what the behaviors do.
+Even with perfect labels, the standard "which behaviors drive failure" analysis manufactures drivers. The two channels
+below come from how runs end, not from what the behaviors do. With judge hindsight (§3) they make three channels, each
+with its own fix and its own free check:
+
+| Channel | What goes wrong | Fix | Free check |
+|---|---|---|---|
+| Judge hindsight (§3) | Labels about early steps absorb the ending | As-of rendering | Twin invariance audit |
+| Immortal steps (§4.1) | Longer runs fail more, so any-step labels look harmful | Landmarks | Coin-flip placebo labels |
+| Reverse causation (§4.2) | Agents behave differently once they are done or lost | None within the logs; natural experiments (§5) | Provable nulls from tool semantics |
 
 ### 4.1 Immortal steps: longer runs fail more, so anything that can happen at any step "predicts failure" (pre-registered in experiments/immortal/PREREG.md)
 - **Data:** 74,277 Llama-70B runs on 3,387 tasks. Runs longer than 20 steps resolve 6.4% of the time; runs of at most 20
@@ -267,9 +300,51 @@ come from how runs end, not from what the behaviors do.
   Cain & Gelber 1983). What is new is measuring the problem in agent analytics, and showing that within-task fixed
   effects do not remove it.
 
-### 4.2 Provable nulls ⏳
-- (experiments/provable_nulls/): read-only actions after the agent's final file write cannot change the hidden-test
-  outcome, yet they correlate with it.
+### 4.2 Provable nulls: behaviors that cannot change the outcome top the driver list (pre-registered in experiments/provable_nulls/PREREG.md)
+- **Why they are null.**
+  - The hidden-test result depends only on the task and the final patch. Byte-identical final patches on the same task
+    get the same result in 99.5% of 3,295 Llama groups (the 17 mixed groups are flaky tests) and in 100% of 232
+    frontier groups.
+  - Nothing after the agent's last potential write changes the patch. "Potential write" means any edit, or any command
+    not provably read-only.
+  - So a label built only from that content has a causal effect of exactly zero. Examples: re-reading code after the
+    final edit, or success words in the final message.
+- **Negative controls from tool semantics.**
+  - Nine such labels per run come from a conservative read/write classifier for shell commands and each scaffold's
+    tools.
+  - Misclassification can only move the last-write point later, so it cannot make a label non-null.
+- **What they test.** An estimator that ranks a provably-null label as a top driver cannot tell causal drivers from
+  reverse causation and selection. The agent stops writing because it is done, or because it is lost.
+
+| Llama-70B, 64,857 runs on 3,272 tasks | Naive | Within-task FE | Landmarks | Landmarks + state |
+|---|---|---|---|---|
+| Provable nulls flagged as drivers (\|z\| > 3) | 6 of 8 | **6 of 8** | 4 of 4 | 4 of 4 |
+| Median \|effect\|: nulls vs process behaviors | 16.3 vs 8.0 pp | **4.7 vs 2.4 pp** | 3.3 vs 1.8 pp | 4.1 vs 0.7 pp |
+| Nulls among the top-10 "drivers" | 5 of 25 labels | 5 of 25 | 4 of 18 | 4 of 18 |
+
+- **The #1 within-task "driver" is a null.** Of 25 labels, the strongest is success vocabulary in the final message:
+  +6.9 pp, z = 16.
+- **Reading after the final edit "predicts failure".** Re-reading or searching code after the final edit: −4.7 to
+  −5.2 pp, z ≈ −11 to −12.
+- **Two families, not five findings.** Four of the five top-10 nulls are variants of "read after the final write".
+- **Landmarks do not fix this one.**
+  - Unlike the immortal-steps phantom of §4.1, all four nulls that have a landmark version stay flagged.
+  - Reverse causation is a separate channel, and no adjustment within the logs removes it.
+  - Branch-point natural experiments (§5) avoid it, because there the action is randomized.
+- **The frontier replication failed the pre-registered bar.**
+  - Data: the SWE-rebench leaderboard, 32 agent configs, 16,408 runs on 110 tasks.
+  - Within config × task, 0 of 9 nulls reach \|z\| > 3. The median \|effect\| is 0.6 pp.
+  - It is not a power problem: a Llama subsample matched in size still flags 72% of them. The effects are just smaller.
+  - The per-agent dashboard view (config fixed effects only) still flags 3 of 9: post-write searching and re-reading,
+    −6 to −10 pp.
+- **Mechanism (exploratory).**
+  - 28% of Llama runs were auto-submitted at the context limit, and they resolve 3.1% of the time. A third of them read
+    after their final write, against 4% of agent-submitted runs.
+  - Among agent-submitted runs, the nulls still register: post-write read −4.2 pp (z −5.8), final claim words +2.4 pp
+    (z 6.0).
+- **The reward implication (pilot).** A tabular logistic model trained on outcomes, standing in for a learned reward
+  model, put 26-31% of its weight on these null features. An outcome-trained reward would pay for narrating success
+  after the last edit.
 
 ## 5. Natural experiments: the referee, and what it found
 
@@ -384,7 +459,8 @@ in pp:
 4. **Negative controls from tool semantics.**
    - MCP `readOnlyHint` and `destructiveHint` give provable nulls for free: reads after the last write cannot change the
      result.
-   - Any "driver" method that flags them is broken. ⏳ §4.
+   - Any "driver" method that flags them is broken. For the Llama agent, 6 of 8 are flagged within task, and landmarks
+     do not help (§4.2).
 5. **A causal-validity column.**
    - For each judge or rubric item, report how well its preferences predict branch-point outcome differences on held-out
      tasks, next to agreement.
@@ -441,7 +517,8 @@ From the novelty audit (78 arXiv queries, every cited id verified):
     with held-out calibration;
   - (c) the reproduce-first reversal, and the policy-calibration reading across a weak and a strong agent;
   - (d) quantifying the dashboard leakage share at step level with an as-of control;
-  - (e) execution-semantics negative controls for agent analytics (⏳ §4).
+  - (e) execution-semantics negative controls for agent analytics (§4.2). Negative controls themselves are standard in
+    epidemiology (Lipsitch et al. 2010).
 - **Product novelty:** none of this appears in Judgment's public docs, blog or judgeval repo.
 
 ## 11. Limitations
