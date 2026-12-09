@@ -13,7 +13,7 @@ https://www.judgmentlabs.ai/blogs/evals-as-indexes
 
 **Method.** Eval outputs stored as rows (judge, label, reason, trace_id, span_ids); the agent pivots them to columns, filters (e.g., requested_action=send_email AND outcome∈{not_done, failed, …} AND recovery≠recovered), then reads the supporting spans; raw-span SQL stays available. Assumes ≤1 result per eval per trace. The index reuses **18 online-monitoring evals → 40,482 results**; code first extracts each eval's evidence, then **MiniMax M3.1 Flash + Jev** score it; ≈**$60** total, excluded from per-search costs.
 
-**Benchmark/ground truth.** "Perturbed internal traffic": 4K+ long-horizon traces (1B+ tokens), 50+ questions, each with reference answer, human-reviewed evidence trace IDs, and a grading rubric. AutoBenchmark-style loop: LLMs role-play PMs/engineers/CTOs to write questions; a research agent assembles answers/evidence/rubrics (human-reviewed); solver agents of varying strength filter vague or multi-answer questions; adversarial distractors inserted (near-miss recovered failures, misleading follow-ups). Metrics: evidence precision/recall vs reference IDs, rubric-weighted answer quality, cost, time, SQL calls, tokens; seven models with vs without the index.
+**Benchmark/ground truth.** "Perturbed internal traffic": 4K+ long-horizon traces (1B+ tokens), 50+ questions, each with a reference answer, human-reviewed evidence trace IDs, and a rubric. AutoBenchmark-style loop: LLM personas (PMs, engineers, CTOs) write questions; a research agent assembles answers, evidence, and rubrics (human-reviewed); solver agents filter vague or multi-answer questions; adversarial distractors are inserted (near-miss recovered failures, misleading follow-ups). Metrics: evidence precision/recall, rubric-graded answer quality, cost, time, SQL calls, tokens; seven models with vs without the index.
 
 **Numbers.** Mean of per-model relative changes: answer quality +22.7%, recall +54.8%, precision +43.0%, tokens −23.9%, time −21.4%, cost −20.8%, SQL calls −11.8%. Recall / precision per model (without→with): GPT-6 Astra 28.2→46.9 / 28.9→39.8; GPT-6 Sol 19.0→32.5 / 21.5→36.5; Opus 5.5 39.0→38.7 / 26.3→28.2; Sonnet 5.5 24.6→36.1 / 23.1→35.3; Kimi K3 48.2→85.6 / 36.5→52.0; GLM 5.3 33.1→47.2 / 28.0→43.2; DeepSeek Flash 23.9→43.3 / 22.3→30.3. Cost per search fell for most models (Astra $7.70→$5.54, Sonnet $0.72→$0.44) but rose for Kimi ($0.84→$1.02; tokens 1.12M→1.74M); DeepSeek Flash used more SQL calls (45.6→62.7) and time (4.4→5.4 min).
 
@@ -37,9 +37,7 @@ https://www.judgmentlabs.ai/blogs/evaluating-long-horizon-agents
 **Problem.** Evidence sits in one turn, nearby turns, or scattered across the run; the scattered kind (final report vs earlier tool outputs; a constraint set at the start) is most wanted and hardest. Full-context LLM-as-a-Judge doesn't fit (20% of platform trajectories exceed 1M tokens; the largest exceeds 1B), rots, and costs grow linearly.
 
 **Methods.**
-- *Screen-then-judge:* overlapping chunks sized to the screener's window, re-screened until the kept text fits.
-  - LLM→LLM-as-a-Judge: per-chunk extraction of exact-quote evidence and counter-evidence, then the same LLM judges; a plain LLM-as-a-Judge when the trajectory fits.
-  - Jev→LLM-as-a-Judge: jev-1.13.0 (64K window) labels chunks relevant/irrelevant/uncertain; the LLM reads relevant + uncertain chunks in order.
+- *Screen-then-judge* (overlapping chunks, re-screened until the kept text fits): **LLM→LLM** extracts exact-quote evidence and counter-evidence per chunk, then the same LLM judges (plain LLM-as-a-Judge when the trajectory fits); **Jev→LLM** has jev-1.13.0 (64K) label chunks relevant/irrelevant/uncertain, and the LLM reads relevant + uncertain chunks in order.
 - *Agent-as-a-Judge* (after Zhuge et al.): trajectory exposed as a SQL `spans` table (one row per turn) with full-text search; stateless "code mode" execution plus a key-value store keeps bulk results out of context; metadata pre-filters (type, turn, parent, tool); business context; no sandbox (queries run in the DB); vector search "coming soon".
 
 **Benchmark.** Built with the evals-as-indexes synthetic pipeline from internal traffic of *their own* Agent-as-a-Judge. Sonnet 5.5 was the "oracle" that collected evidence (with human review); distractors added. 100 trajectories (20 each at 100K/500K/1M/1.5M/2M). Two "find every instance" rubrics: hallucination (claims unsupported by tool outputs) and policy adherence (skipped skill steps). Metric: turn-level evidence F1 vs planted failures. Failures are dense: 55% of chunks contain one; 120 failures in the twenty 2M runs. Models: GPT-6 Luna, Haiku 5.5, GLM 5.3, DeepSeek V4.1 (+ Sonnet oracle, excluded from averages).
@@ -60,8 +58,8 @@ Per-model Agent F1, 100K→2M: DeepSeek 0.995→0.94; Haiku 0.89→0.73; Luna 0.
    - n=20 per length, one run of each stochastic agent, no CIs. Non-monotone curves (GLM 0.96, 0.79, 0.64, 0.82, 0.78) show noise as large as the claimed gap widening past 1M (0.15→0.21).
    - Cost averages are means of medians dominated by GLM (57–67% of summed cost ≤1M); without GLM the ≤1M saving is ≈24%, not 42%. Summed over the three ≤1M lengths, DeepSeek's agent costs *more* than LLM ($0.98 vs $0.78).
    - Medians hide heavy agent cost tails; agent latency is unreported.
-4. *Confounded baselines.* Per-model context limits and chunk sizes are not given, so context rot can't be separated from chunk-splitting (Sonnet 1.00 at 100K → 0.64 at 500K). Screeners carry no cross-chunk state (no running claim ledger, no recursive-LM fan-out), so the "local, not global" failure is partly by construction.
-5. *Metric ambiguity.* Unclear how turn-level citation F1 scores four hallucinations in one span (a412). Real but unplanted failures count as false positives. Evidence F1 ≠ trajectory-level verdict accuracy, which is what monitoring and rewards consume.
+4. *Confounded baselines.* Context limits and chunk sizes aren't given, so context rot can't be separated from chunk-splitting (Sonnet 1.00 at 100K → 0.64 at 500K). Screeners carry no cross-chunk state (no claim ledger, no recursive-LM fan-out), so "local, not global" failure is partly by construction.
+5. *Metric ambiguity.* Unclear how turn-level F1 scores four hallucinations in one span (a412); real but unplanted failures count as false positives; evidence F1 ≠ the trajectory-level verdict accuracy that monitoring and rewards consume.
 6. *Adversarial robustness ignored.* An agent judge reading untrusted spans can be steered by injected text or misleading self-reports. Once judges become rewards (their thesis), policies are incentivized to do exactly that. Untested.
 7. Two rubrics, one domain, no multi-agent traces, nothing released.
 
@@ -80,19 +78,8 @@ https://www.judgmentlabs.ai/blogs/system-one-evals
 5. *Maintenance.* A rubric change creates a new judge version; schema validation routes breakage to Agent-as-a-Judge; scheduled backchecks compare a sample against Agent-as-a-Judge and rerun the sufficiency review if agreement drops.
 
 **Experiments.**
-- *Customer analytics agent, topic classification.* 87 trajectories (max ≈900K tokens), human-verified labels, evidence = opening question, no fallbacks ("best case"):
-  - Agent-as-a-Judge (GPT-6 Luna): 86.2% (75/87), $0.74/1k evals, 15.0 s mean
-  - Full-context LLM: 83.8% (62/74; 13 didn't fit), $33.70/1k, 5.7 s
-  - LLM on opening question: 83.9% (73/87), $0.19/1k, 1.85 s
-  - Jev: 86.2% (75/87), $0.05/1k, 123 ms
-
-  Production claim: preprocessing cut eval cost "up to 80%".
-- *SWE-chat.* 256 trajectories (≥100 tool calls, ≥3 user messages, ≤3 per repo; median ≈180 tool calls / 117K tokens; max ≈757K). Six kept rubrics (evidence): explicit constraint (first 3 user messages), user frustration (all user messages), command purpose (the command), assistant plan and hedging (the message), completion claim (end-of-turn message). 1,536 evals; gold = **Opus 5.5 labels**.
-  - Luna on full trajectory (high effort): 79.8%, $21.76/1k, 6.9 s median
-  - Luna on extracted evidence: 81.4%, $0.11/1k, 1.7 s
-  - Jev 1.13 on extracted evidence: 82.5%, $0.04/1k, 0.15 s
-
-  Median input fell from 117K to <500 tokens. Per rubric (Jev / Luna-full / Luna-extracted): constraint 82/73/79, hedging 86/80/80, plan 85/82/83, completion 80/79/79, command 90/89/93, frustration 73/75/74. Most of the saving comes from preprocessing itself (≈200×); Jev adds ≈3× on cost and ≈11× on latency.
+- *Customer analytics agent, topic classification* (87 trajectories, max ≈900K tokens; human-verified labels; evidence = opening question; no fallbacks, "best case"). Agent-as-a-Judge (GPT-6 Luna) 86.2% (75/87), $0.74/1k evals, 15.0 s mean; full-context LLM 83.8% (62/74, 13 didn't fit), $33.70/1k, 5.7 s; LLM on opening question 83.9% (73/87), $0.19/1k, 1.85 s; Jev 86.2% (75/87), $0.05/1k, 123 ms. Production claim: preprocessing cut eval cost "up to 80%".
+- *SWE-chat.* 256 trajectories (≥100 tool calls, ≥3 user messages, ≤3 per repo; median ≈180 tool calls / 117K tokens; max ≈757K). Six kept rubrics (evidence): explicit constraint (first 3 user messages), user frustration (all user messages), command purpose (the command), assistant plan and hedging (the message), completion claim (end-of-turn message). 1,536 evals; gold = **Opus 5.5 labels**. Luna on full trajectory (high effort) 79.8%, $21.76/1k, 6.9 s median; Luna on extracted evidence 81.4%, $0.11/1k, 1.7 s; Jev 1.13 on extracted evidence 82.5%, $0.04/1k, 0.15 s. Median input fell from 117K to <500 tokens. Per rubric (Jev / Luna-full / Luna-extracted): constraint 82/73/79, hedging 86/80/80, plan 85/82/83, completion 80/79/79, command 90/89/93, frustration 73/75/74. Most of the saving comes from preprocessing itself (≈200×); Jev adds ≈3× on cost and ≈11× on latency.
 
 **Weak spots / open problems.**
 1. *Sufficiency is the crux, and the pipeline can't verify it.* Neither code nor Jev can see evidence that wasn't extracted. Confidence measures concentration *given the input*, so the <0.5 fallback can't catch the main failure mode; the authors concede a "confident answer from an incomplete picture". Sufficiency is judged by an LLM agent on a sample. With 87 clean audits the best certifiable insufficiency rate is ≈3.4% (rule of three); certifying 1% needs ≈300. Needed: automatic insufficiency detection (window-expansion label-flip tests, counterfactual evidence ablation) and sequential audits.
@@ -106,11 +93,11 @@ https://www.judgmentlabs.ai/blogs/system-one-evals
 ---
 
 ## 4. One-hop sources
-- **SWE-chat** (Baumann et al., COLM 2026) https://arxiv.org/abs/2604.20779 ; https://huggingface.co/datasets/SALT-NLP/SWE-chat (gated, ODC-BY). ≈18K real sessions, 707 repos, 2M+ tool calls (public repos via Entire.io). LLM labels (intent, pushback, persona, success) checked against human experts; users push back on ≈46% of prompts. Natural testbed for replicating System One with human labels.
-- **Jev** (TypeSafe) https://typesafe.ai/blog/introducing-system-one-models-and-jev , https://docs.typesafe.ai/confidence.md . $0.042/MTok input, free output, 70–500 ms, ≤255 choices. RLCD undisclosed; no ECE or reliability evidence; vendor evals use LLM references; docs say thresholds "depend on your domain".
-- **Agent-as-a-Judge** (Zhuge et al., 2024) https://arxiv.org/abs/2410.10934 . DevAI (55 tasks, 365 requirements): agent judge 84–92% alignment with human consensus vs 60–84% for LLM judge (individual humans 85–89%). Its memory module *hurt* via error propagation, which bears on Judgment's key-value-store harness.
-- **Context Rot** (Chroma, 2025) https://www.trychroma.com/research/context-rot . 18 models degrade with length even on simple tasks; focused (~300-token) prompts beat full (~113K) on LongMemEval. Length and difficulty not disentangled.
-- **AutoBenchmark** (Meta RAM) https://facebookresearch.github.io/RAM/blogs/autobench/ . Agent-built benchmarks came out near-saturated without human specs; held-out solvers guard against overfitting, a safeguard Judgment doesn't mention.
+- **SWE-chat** (Baumann et al., COLM 2026) https://arxiv.org/abs/2604.20779 ; https://huggingface.co/datasets/SALT-NLP/SWE-chat (gated). ≈18K real sessions, 707 repos, 2M+ tool calls; LLM labels (intent, pushback, persona, success) checked against human experts; users push back on ≈46% of prompts. A natural testbed for replicating System One with human labels.
+- **Jev** (TypeSafe) https://typesafe.ai/blog/introducing-system-one-models-and-jev , https://docs.typesafe.ai/confidence.md . $0.042/MTok input, free output, 70–500 ms. RLCD undisclosed; no ECE/reliability evidence; vendor evals use LLM references; thresholds "depend on your domain".
+- **Agent-as-a-Judge** (Zhuge et al., 2024) https://arxiv.org/abs/2410.10934 . DevAI (55 tasks, 365 requirements): 84–92% alignment with human consensus vs 60–84% for LLM judges (individual humans 85–89%); its memory module *hurt* via error propagation, relevant to Judgment's KV-store harness.
+- **Context Rot** (Chroma, 2025) https://www.trychroma.com/research/context-rot . 18 models degrade with length even on simple tasks; focused prompts beat full ones on LongMemEval; length and difficulty not disentangled.
+- **AutoBenchmark** (Meta RAM) https://facebookresearch.github.io/RAM/blogs/autobench/ . Agent-built benchmarks came out near-saturated without human specs; held-out solvers guard against overfitting (not mentioned by Judgment).
 - Motivational only: GDPval https://arxiv.org/abs/2510.04374 ; METR https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/ ; code mode https://www.anthropic.com/research/code-execution-with-mcp .
 - No post links code, data, or a released benchmark (a web search to check elsewhere wasn't possible: budget exhausted).
 
