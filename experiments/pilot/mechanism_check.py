@@ -1,6 +1,8 @@
 """Mechanism check for 'create_repro hurts': at the same branch nodes, compare downstream exit_context rate, steps, syntax-error edits."""
 import pandas as pd, numpy as np, re
 from collections import defaultdict
+import os
+KEEP_ALL = os.environ.get("KEEP_ALL", "1") == "1"  # include ALL branch nodes (mixed-only selection conditions on the outcome)
 cs = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet")
 ft = pd.read_parquet("/home/user/data/derived/nebius_features.parquet", columns=["exit_status","n_steps","n_syntax_err_edits","n_edits","target"])
 cs = cs.reset_index(drop=True); ft = ft.reset_index(drop=True)
@@ -19,7 +21,7 @@ for ctx, g in cs.groupby("ctx"):
             ch = defaultdict(list)
             for i in idx:
                 if len(seqs[i]) > d: ch[seqs[i][d]].append(i)
-            if len(ch) >= 2 and 0 < ys[idx].mean() < 1:
+            if len(ch) >= 2 and (KEEP_ALL or 0 < ys[idx].mean() < 1):
                 nid = f"{ctx}#{d}#{hash(pref)}"
                 for a, v in ch.items():
                     isrepro = a[0].startswith("create") and re.search(r"repro|bug|issue|test", a[0], re.I) is not None

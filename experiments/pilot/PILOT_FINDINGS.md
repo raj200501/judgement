@@ -63,3 +63,16 @@ recorded prefix), which Judgment can do in production but we cannot here (no mon
   matching), "GRPO is Secretly a PRM" (2509.21154), SALT (2510.20022). Not novel: tree structure, estimator, "no extra
   rollouts". Residual novelty: causal/statistical reading for observability analytics of passive logs + showing
   dashboard analytics mislead. Identification threat: sampling temperature undocumented for nebius data.
+
+## 8. SECOND CORRECTION — outcome selection (caught by the statistician ideation agent)
+Sections 3-5/7 restricted branch nodes to those with MIXED outcomes (0 < success rate < 1). That conditions on the
+outcome and inflates effects ~2.5-3x. All scripts now default to KEEP_ALL=1 (every branch node; nodes with uniform
+outcomes contribute zero within-node contrast, as they should). Corrected numbers (model in key, all nodes):
+- 29,622 branch nodes, 4,077 task x model groups, 210k node-trajectory rows.
+- create_repro next: −3.2pp (se 0.45, z −7.1); search: +1.2pp (z +5.2); navigate +0.8pp (z +2.2).
+- Mechanism of create_repro: context-overflow exit +7.7pp (z +11.3); +6.6 steps (z +12.2); +0.6 syntax-error edits (z +5.3).
+- Naive association on the same rows: create_repro −0.3pp (no signal).
+- Held-out calibration slopes (5-fold by task): node-FE 0.86 ± 0.24; dashboard-style naive 0.03 ± 0.02;
+  within-task trajectory-level 0.16 ± 0.08; naive pooled over node rows 0.10 ± 0.04.
+Bottom line survives and sharpens: natural-experiment estimates transfer to new tasks (slope ~0.9); every
+observational alternative is near-useless for predicting which choice wins (slopes 0.03-0.16).

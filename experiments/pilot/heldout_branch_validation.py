@@ -2,6 +2,8 @@
 at branch nodes of HELD-OUT tasks? Metric: slope & correlation of node-demeaned outcome on node-demeaned predicted effect."""
 import pandas as pd, numpy as np, re
 from collections import defaultdict
+import os
+KEEP_ALL = os.environ.get("KEEP_ALL", "1") == "1"  # include ALL branch nodes (mixed-only selection conditions on the outcome)
 df = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet")
 df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h + "|" + df.model_name
 def aclass(cmd):
@@ -33,7 +35,7 @@ for ctx, g in df.groupby("ctx"):
             ch = defaultdict(list)
             for i in idx:
                 if len(seqs[i]) > d: ch[seqs[i][d]].append(i)
-            if len(ch) >= 2 and 0 < ys[idx].mean() < 1:
+            if len(ch) >= 2 and (KEEP_ALL or 0 < ys[idx].mean() < 1):
                 nid = f"{ctx}#{d}#{hash(pref)}"
                 for a, v in ch.items():
                     for i in v: rows.append(dict(node=nid, task=ctx, aclass=aclass(a[0]), y=ys[i]))
