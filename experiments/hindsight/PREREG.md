@@ -91,3 +91,11 @@ construction.
 ## Deviations
 
 (none yet)
+- 2026-12-09 02:25 UTC (protocol notes, not analysis changes): (a) to save orchestration overhead, judge instructions
+  moved from inline prompts into /home/user/data/hindsight/JUDGE_INSTRUCTIONS.md, with identical wording plus
+  permission to open that file. Batches b000-b007 (opus) and b000-b003 (haiku) used the inline wording.
+  (b) Some Haiku judge agents made stray tool calls. b009 listed its own output directory. b010 made a denied
+  send_message. b012 queued a reminder and deleted it at once. b005 made a list_events call on the parent
+  session *after* writing its labels. None of these exposed the condition key. b005's late call could in
+  principle have shown other judges' activity but came after its labels were written. Sensitivity analysis:
+  rerun the results excluding b005.
