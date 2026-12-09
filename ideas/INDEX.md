@@ -1,4 +1,4 @@
-# Idea index (39 ideas)
+# Idea index (51 ideas)
 Full details: ideas/gen_<lens>.json, item number in brackets.
 
 ### [benchmark#1] SilentSwap: real agent changes as ground-truth incidents
@@ -37,6 +37,39 @@ Full details: ideas/gen_<lens>.json, item number in brackets.
 - novelty claim: (i) The first randomized measurement of hindsight (outcome) bias in LLM judges that label agent behaviors. It is identified without ground truth by manipulating only the revealed outcome. (ii) A formalization as differential misclassification of a post-treatment measurement, with a proof that within-task fixed effects and branch-point natural experiments inherit the bias. (iii) Temporal blinding as a labeling protocol that preserves identification: error becomes non-differential, so estimates at
 - self-scores (novelty/impact/feasibility): 7/8/8
 
+### [coding#1] Ship on Traces? Decision validity of agent signals across real harness, effort and model changes
+- one-liner: A trace signal's run-level accuracy does not tell you whether it picks the better agent version. On 36 real SWE-rebench agent configurations, four trace signals with the same near-chance within-config AUC (0.50-0.53) pick the truly better configuration in 48% to 74% of 442 significantly different pairs, and their ranking flips for same-model harness and effort changes. Judges and CI gates should therefore be certified per contrast class by decision validity, not by agreement.
+- headline-if-works: One scatter plot: run-level AUC (x) against pairwise ship accuracy (y) for every signal x contrast-class cell, showing no relationship. The same signal reaches 74% across models and is near chance within a model, while fail->pass goes from 48% to 9/11. Callouts:
+- 'Claude Code xhigh: +10.8 pp resolved, -9.0 pp verified-final-state.'
+- 'Junie: +7.8 pp resolved, test-based trace labels -90 to -99 pp.'
+Plus the gate result: with certified signals and m=30 gold outcomes per arm, ship accuracy on sam
+- novelty claim: This is the first decision-level (trial-level) validation of agent monitoring signals and judges on real agent changes. It makes three new empirical claims:
+(i) Across signals, run-level AUC carries no information about ship accuracy.
+(ii) Surrogate validity depends on the contrast class and can invert between cross-model and same-model changes.
+(iii) Harness changes break trace-based gates through instrumentation, not behavior.
+On method, it brings meta-analytic surrogate evaluation (R2_trial, 
+- self-scores (novelty/impact/feasibility): 7/8/9
+
+### [coding#2] Lever or Symptom? Validating failure-cascade discovery on coding-agent logs with natural experiments
+- one-liner: Causal graphs among behavior labels, mined from single-run agent logs with lift dashboards, Granger, Hawkes, PCMCI or LLM root-cause agents, can be scored against interventional effects from thousands of sampling-randomized branch points in multi-attempt coding logs. We expect most popular methods to rank symptoms (syntax-error loops, context exhaustion) above levers. We propose a difficulty-orthogonalized temporal method, validate it, and let Issues point each fix at the upstream decision or harness rule.
+- headline-if-works: A precision@10 bar chart. Lift and LLM root-cause analysis put symptoms such as syntax-error loops, context exhaustion and long outputs at the top, with 3 or fewer of their top 10 being levers. The difficulty-orthogonalized temporal method gets 7 or more of 10 and recovers the validated chain 'reproduction script -> output flood -> context overflow -> failure'. Its calibration slope is near the pilot's 0.82, against about 0.1 for lift.
+- novelty claim: - An interventional benchmark for temporal causal discovery and root-cause analysis on agent logs. Ground truth comes from natural randomization rather than injected faults or LLM/human labels.
+- Evaluation of multi-step mediated paths, not single decisions.
+- A log-only method that needs neither repeated attempts nor model access, unlike re-sampling or branch-point estimators. That is what most of Judgment's customers, who run closed models, can actually use.
+- self-scores (novelty/impact/feasibility): 6/7/7
+
+### [coding#3] Every Threshold Is an A/B Test: causal harness tuning from production coding sessions
+- one-liner: Coding-agent harnesses apply sharp, deterministic cutoffs: a 30,000-char Bash output is swapped for a 2 KB preview plus a file path, Grep is capped at 20,000 chars, Read has 25k/10k-token limits, and auto-compaction fires near 160k tokens. Regression-discontinuity designs on logs Judgment already stores therefore give unconfounded estimates of what each harness rule does to agent behavior, cost and user pushback, and tell Luna-style teams which rule to change.
+- headline-if-works: An RD plot at 30,000 chars: a +17 pp jump in reading the persisted file, yet on most crossings the agent acts on a 2 KB head preview. Next to it:
+- the mechanism bar: the decisive failure line lies beyond the first 2 KB in X% of test outputs;
+- a pooled estimate across thresholds of extra calls, tokens and pushback per crossing;
+- a replay simulator that reproduces the RD jump within +-5 pp and then predicts that a head+tail+error-line preview removes most of the harm at a stated token cost per 
+- novelty claim: Our arXiv checks found no work using regression discontinuity or natural experiments at agent harness thresholds. The closest are controlled benchmark ablations of context management, and one trading-agent production study that uses a leaderboard render boundary. New here:
+(i) mining thresholds automatically from logs;
+(ii) RD and difference-in-discontinuities estimates in real coding sessions with real users;
+(iii) using the RD effects to validate a one-step replay simulator before trusting it 
+- self-scores (novelty/impact/feasibility): 8/8/7
+
 ### [contrarian#1] Phantom Root Causes: Outcome-Blind Judging for Agent Behavior Labels
 - one-liner: Judges that can see or infer how a run ended relabel the process to fit the outcome. They name 'decisive mistakes' in runs that actually succeeded and inflate behavior-to-failure effects. Judgment's behavior labels therefore need an outcome-swap certification test, outcome-blind evidence extraction and a correction for outcome-dependent (differential) label error.
 - headline-if-works: Target: told that a resolved run failed, a frontier judge names a 'decisive mistake' in at least 50% of such runs (at most 15% blind). On identical trajectories, at least 3 of 6 code-verifiable process labels move by 10pp or more. Behavior-to-failure effects computed from outcome-visible labels are at least 2x the code-verified effects. Outcome-blind extraction cuts |h| by at least 80% with at most 2pp accuracy loss and fewer tokens. The single chart: per-rubric hindsight coefficients with CIs (
@@ -54,6 +87,65 @@ Full details: ideas/gen_<lens>.json, item number in brackets.
 - headline-if-works: Under the documented loop, an unchanged agent is certified as fixing 39% of flaky mined failures (72% within five fix attempts), and a model 10.8pp worse passes the gate 13-31% of the time. Target: PCV holds false certification at or below 5% for every flakiness profile, and certifies the real +10.8pp improvement with power of at least 0.8 using 10 or fewer paired reruns per sampled case. Chart: false-certification rate vs case flakiness for the documented loop vs PCV, with placebo, regression a
 - novelty claim: Quantifies on real agent reruns how selection on the outcome at each stage of the loop inflates fix efficacy and lets regressions through: regression to the mean in mined-failure suites, retry-gate asymmetry, must-fail-first filtering, iterate-until-pass and alert-triggered monitoring. Supplies a design with anytime-valid guarantees under arbitrary per-case flakiness, plus closed-form false-certification rates for the documented loop as a function of the flakiness distribution. Introduces pre-tr
 - self-scores (novelty/impact/feasibility): 6/8/9
+
+### [data_efficiency#1] Did the Fix Hold, or Did the Judge Move? A Label-Free Validity Test for Cheap-Judge Rate Readouts After Agent Deploys
+- one-liner: After an agent deploy, a cheap distilled judge can keep its AUROC while its label-rate readout of the behavior change is off by a factor of 2 to 6, and textbook label-shift correction fixes some behaviors and wrecks others. Training one cheap judge per evidence channel (agent prose vs actions and tool outputs) makes the readout over-identified. Under pure label shift every channel's corrected estimate must agree, so their disagreement is a label-free test of which 'fix held' readouts to trust and where to spend a few dozen teacher labels.
+- headline-if-works: Across ~30 real deploy pairs, cheap-judge readouts of behavior-rate change are off by more than 3pp in a large share of (judge, deploy) cells even where AUROC is unchanged. With zero new labels, the cross-channel test flags those cells with AUROC >= 0.8, while whole-input shift tests (which fire on every deploy) and source alignment metrics (which carry no signal) fail to. Spending 50 teacher labels only on flagged cells gives fix-effect estimates within ~2pp, with nominal CI coverage, at about 
+- novelty claim: (i) Finding: under agent deploys, cheap judges' discrimination is stable while their prevalence readouts are not, and whole-input shift detectors fire on every deploy, so neither standard safeguard flags a wrong 'fix held' readout. We would show this across many real deploy pairs and split the error into label shift vs conditional shift. (ii) Method: channel-split judges make prevalence estimation over-identified. A Hausman/J-style statistic on the disagreement of channel-wise label-shift (MLLS/
+- self-scores (novelty/impact/feasibility): 7/8/8
+
+### [data_efficiency#2] Escalations Are Labels: Learning System One's Evidence Extractors from the Agent Judge's Own Verdicts
+- one-liner: Every time Judgment's cascade escalates a trace to Agent-as-a-Judge, it pays for a trace-level verdict and then discards that verdict's training value. Treated as multiple-instance bag labels, a few hundred such verdicts let a CPU learner find where each rubric's deciding evidence sits in long traces. Choosing which traces to escalate partly by what they would teach the extractor turns the cascade into an active learner, and a light Learn-then-Test check certifies how many steps the cheap path must read.
+- headline-if-works: From ~300 escalation verdicts and no span annotations, a CPU extractor keeps ~10% of a frontier agent's steps while retaining >=95% of the deciding evidence (Judgment's Jev screener: 77% recall at 36% clean keep). It carries a certified insufficiency rate <=5% that holds on fresh traces. The risk+information escalation policy reaches that quality with about half the agent-judge calls of random backchecks, on rubrics where LLM-written extraction code recovers <50% of the evidence.
+- novelty claim: (i) Agent-judge verdicts used as bag labels to learn rubric-specific span extractors on CPU; prior MIL on agent traces learns from task outcomes, for early failure alerting. (ii) Escalation as active learning: a cascade router whose escalation score mixes risk with expected extractor improvement, plus a held-out uniform stream that keeps calibration valid. Online cascade learning distills whole-input classifiers; ours learns where to look. (iii) A Learn-then-Test certificate on the number of ste
+- self-scores (novelty/impact/feasibility): 6/8/7
+
+### [data_efficiency#3] Contrast, Not Count: Cold-Starting Rare-Behavior Judges by Hunting vs. Forging Positives
+- one-liner: A cheap judge for a behavior that appears in 1-3% of traces, distilled from a few hundred random agent-judge labels, sees about ten positives, and in our pilot it is no better than a judge that only knows which task it is. Hunting for more natural positives triples the count but does not reliably help. So we test whether forged contrast does: Claude edits real traces into sham-balanced minimal pairs, compared with hunting at equal Claude-call budgets on natural traffic only. We add a rule for when to stop distilling a rubric and route it to code or to the agent judge.
+- headline-if-works: At 100 Claude calls per behavior, sham-balanced forged pairs (or the hunt+forge hybrid) lift a CPU judge for a 1-3%-prevalence behavior on natural traffic from ~0.70 AUROC, no better than a task-only oracle, to >=0.90, and recall at 1% FPR from <=10% to >=40%. Naive forging shows the trap: ~0.99 AUROC on held-out forged pairs, an edit discriminator at >=0.95 AUC, and <0.05 gain on natural traffic. Importance-weighted hunting recovers part of the gap, and the distillability rule flags the rubrics
+- novelty claim: (i) A head-to-head comparison of hunting vs forging positives for rare behaviors in agent traces, at equal teacher cost and evaluated only on natural traffic, with a pilot showing that 'positives found' is the wrong objective. (ii) Sham-balanced, verifiable forging: edit artifacts are label-independent by construction, labels are re-checked by code where possible, and residual artifacts are measured by an edit-detectability audit. (iii) A contrast-vs-dilution ablation (a step-level max-pooled sc
+- self-scores (novelty/impact/feasibility): 6/7/8
+
+### [discovery#1] Resample, Don't Re-run: causal effects of agent decisions from single production runs
+- one-liner: Re-issue a logged LLM call K times at its exactly logged context (no tool execution, no environment restart) to learn the true propensity of the decision the agent took. A known-propensity estimator then measures how much success any open-vocabulary decision costs from ONE logged outcome per run. On 80k SWE-agent runs this recovers exact-prefix natural-experiment effects with honest CIs, where dashboard-style comparisons get signs wrong and learned-propensity double ML fails.
+- headline-if-works: A calibration plot of decision effects against exact-prefix gold:
+- Dashboard-style comparisons scatter with wrong signs (submit +27pp vs. −1.6pp; create_repro +3.8pp vs. −3.4pp).
+- Learned-propensity DML is flat (r ≤ 0.15).
+- The resampled-propensity estimator lies on the diagonal with about 94% CI coverage.
+
+A power curve shows SE against the number of resampled states: 2.3pp at 30k states, 1pp at about 160k for a 6%-prevalence decision. That is a few hundred thousand cached-prefix calls per w
+- novelty claim: New:
+- (a) Next-action resampling at the exact logged context as a source of known propensities for semantic, open-vocabulary decisions. This gives unbiased population-level effects from single production runs with no rollouts and no environment restarts.
+- (b) A measured negative result: naive and learned-propensity double-ML estimates from passive single runs do not recover exact-prefix natural-experiment effects (r ≤ 0.16).
+- (c) Finite-K bias correction (denominator Σ(B − ê)B), targeted stat
+- self-scores (novelty/impact/feasibility): 7/8/7
+
+### [discovery#2] Null Issues: placebo and spike-in audits for automated issue discovery
+- one-liner: We turn a customer's own traces into datasets where the truth is known:
+- outcomes permuted within task (a difficulty-preserving placebo);
+- stationary 'days' with nothing changing;
+- successes relabeled as failures;
+- planted effects on real, subtle behaviors.
+
+On these, any issue-discovery pipeline's false-issue, false-trend, confabulation and recall rates can be measured. Clustering-style discovery fails: in a no-LLM check on 80k runs, 67–88% of its 'failure hotspots' reappear when behavior cannot matter. A split-sample, outcome-blind, within-stratum e-BH protocol passes.
+- headline-if-works: Bar chart: issues reported on real data vs. under the difficulty-preserving placebo, for each pipeline.
+- Topics-style and root-cause-agent pipelines report almost as many 'failure drivers' when behavior provably cannot matter. The no-LLM check already shows 67–88% re-flagged, with 4.6–11.4 placebo issues against 5–12 real ones.
+- The root-cause agent reproduces most of its root causes from relabeled successes.
+- The honest protocol shows ~0 placebo issues, realized FDR ≤ 0.1, and higher recall 
+- novelty claim: - Negative-control (placebo) and spike-in audits are standard in econometrics and genomics. They have not been applied to LLM issue-discovery pipelines over agent traces.
+- New diagnostics: the difficulty-preserving within-stratum placebo, the stationary-stream false-trend test, and the outcome-swap confabulation index.
+- New protocol: honest discovery whose FDR holds under these nulls by construction. It uses conditional randomization within strata on held-out splits and comes with stability se
+- self-scores (novelty/impact/feasibility): 7/8/9
+
+### [discovery#3] Where the Hill Moves: discovering scenario-conditional decision effects
+- one-liner: The same agent decision helps in some scenarios and hurts in others. Using exact-prefix natural experiments (and resampled-propensity scores in production) for identification, we discover pre-decision scenario descriptions that flip or cancel decision effects, validate them with held-out generic-ML inference (BLP/GATES), and turn Judgment's 'scenario buckets' and global rubrics/rewards into causally grounded conditional rules.
+- headline-if-works: A GATES plot for 'create a reproduction script next' on held-out tasks. The bottom quartile shows several times the average 3pp harm, and the top quartile sits near 0 or positive. It comes with a 2–3 line natural-language rule ('skip the standalone repro script when …'). Following that rule is estimated to recover several pp of success relative to the global 'reproduce first' instruction. A forest plot shows one behavior's effect across 36 frontier configs, with sign flips. The message: the righ
+- novelty claim: Effect-modifier (heterogeneous-effect) discovery for agent decisions appears not to exist. Agent analytics estimates averages, if anything. Heterogeneous-treatment-effect tooling (causal forests, generic ML inference, policy trees) has not been combined with:
+- identification from natural experiments in passive agent logs;
+- natural-language scenario hypotheses that an LLM proposes and that are tested on held-out tasks.
+
+Two further pieces are new: cross-backbone heterogeneity of behavior effect
+- self-scores (novelty/impact/feasibility): 7/8/7
 
 ### [economics#1] The Confounding Floor: Buy Forks, Not Labels
 - one-liner: For the decision that actually matters -- which fix to ship -- cheaper or better judge labels hit a hard 'confounding floor' (on 80k SWE-agent runs, dashboard evidence picks the right fix 0/40 times whether it sees 500 or ~3,300 tasks), so we build a value-of-information allocator that prices every evidence source on Judgment's cost ladder (System One label, agent judge, human audit, task replicate, fork, free natural experiment) and spends each dollar where it most reduces decision regret.
@@ -216,6 +308,33 @@ Full details: ideas/gen_<lens>.json, item number in brackets.
 - headline-if-works: A one-sentence rubric clarification flips a double-digit share of historical labels (well above re-judge noise) and creates a fake multi-point 'regression' at the version boundary; certified migration recovers >=98% of flips while re-judging ~10-15% of history (~7-10x cheaper than backfill) with a certified <=1% residual stale rate, and a 5% seed predicts the blast radius within +-2pp before publishing.
 - novelty claim: First formulation of judge/rubric evolution as view adaptation for LLM-defined, noisy materialized views. New: (a) an edit-type taxonomy (tighten, loosen, class split/merge, reframe, paraphrase) that yields exact containment-based candidate sets when judges are consistent, with measured 'containment violations' as a label-free index of judge semantic instability; (b) LLM-synthesized flip predicates from rubric diffs used as cheap rankers; (c) sampling-based certificates on residual stale labels 
 - self-scores (novelty/impact/feasibility): 7/6/9
+
+### [temporal#1] Immortal Steps: long sessions manufacture failure modes, even within-task
+- one-liner: Any label measured 'at some point in the session' is partly a proxy for session length, and so is a pure judge false positive. Failing agent runs last longer, so this produces large, 'significant' harmful-behavior effects. Those effects survive the within-task correction the 2026 literature recommends. Landmark and sequential target-trial (time-varying hazard) estimators remove the artifact and change which behaviors look important.
+- headline-if-works: A coin-flip judge (1% per-step false positives) 'finds' an issue that cuts success by about 40% on a dashboard (z of about -18). It still shows -2.2pp (z=-8.6) under the within-task correction. After landmarking, 5 of 10 behaviors that pass that correction are indistinguishable from the coin flip. One forest plot, with the noise label as the reference row.
+- novelty claim: Four firsts:
+(a) the first demonstration that immortal-time (exposure-opportunity) bias contaminates agent behavior analytics, and that it survives the within-task, repeated-attempt designs that 2026 agent-failure papers treat as the cure for confounding;
+(b) noise-label placebos that quantify how per-span judge false positives become spurious outcome 'impact';
+(c) the first transfer of landmarking and sequential target-trial emulation (clone-censor-weight) to agent step clocks;
+(d) a validation
+- self-scores (novelty/impact/feasibility): 8/8/9
+
+### [temporal#2] Guard Trials: once a kill-switch acts, you can no longer see its mistakes
+- one-liner: Early-termination and escalation guards for long-horizon agents destroy the evidence needed to evaluate them. After enforcement, dashboards show success rising while it actually falls, and the false-kill rate drifts unseen when the agent changes. We propose score-dependent randomized holdouts with anytime-valid IPW confidence sequences, plus an online threshold controller, to certify and maintain a guard's false-intervention rate and its causal value as conditions change.
+- headline-if-works: A kill-switch calibrated to 5% false kills makes the dashboard success rate jump 29% while true success falls. After a model swap its false-kill rate silently more than doubles. Guard Trials catch the drift with anytime-valid guarantees, and the online controller restores the 5% target at a measured exploration cost. One chart: true vs dashboard vs Guard-Trial false-intervention rate over a drifting stream.
+- novelty claim: This is the first treatment of runtime interventions on agents as a selective-labels (performative) problem. It has four parts:
+(i) It documents, on real agent fleets, the survivorship illusion and the unseen drift of a guard's harm and value across agent versions.
+(ii) It introduces score-dependent randomized holdouts with anytime-valid IPW/AIPW confidence sequences for two quantities at once: the false-intervention rate, and the causal value of the intervention (restart or escalate vs continue
+- self-scores (novelty/impact/feasibility): 6/7/8
+
+### [temporal#3] Judges Peek: measuring look-ahead leakage in trace labels with byte-identical sibling prefixes
+- one-liner: Retrospective judges see how a run ends, so their labels for earlier steps can encode the outcome. This look-ahead leakage silently inflates behavior-to-failure associations and turns 'process' rewards into outcome rewards. Sibling runs that share identical prefixes by chance, through LLM sampling randomness, let us measure the leakage exactly. Prefix-only (streaming) judges remove it by construction.
+- headline-if-works: On 300 pairs of runs whose first k steps are identical, the full-trace judge labels those identical steps differently X% of the time (vs Y% test-retest). It calls them 'mistakes' Z pp more often when the run later failed. Q% of the judge-labeled behavior-to-failure association is leakage. For prefix-only judges it is zero.
+- novelty claim: Three things are new:
+(a) A natural-experiment identification of judge look-ahead leakage. Identical prefixes with different futures, produced by sampling randomness, isolate the effect of the future on labels of past steps, with no prompt manipulation.
+(b) A formal adaptedness criterion for trace labels (label in sigma(h_t)) and a leakage estimand.
+(c) Quantification of the downstream inflation of behavior effects and process-reward signal, and of the train/serve mismatch for streaming monitors
+- self-scores (novelty/impact/feasibility): 7/8/7
 
 ### [theory#1] Heritable or Lucky? A Breeder's Equation for Climbing Agent Metrics
 - one-liner: Only the decision-level ('heritable') part of a metric's covariance with success can be climbed by any agent update; dashboards, judge-alignment/AUROC and best-of-n gains also count task difficulty and environment/user luck, which on real agent logs dominate and can even reverse the sign of the hill.
