@@ -1,7 +1,7 @@
 # R5 — Literature review: evaluating long-horizon agent trajectories cheaply and reliably
 
 Compiled 2026-12-09. Scope: work through about Nov 2026.
-How citations were checked: entries without a mark were checked this session against the arXiv abstract page or a search result. Entries marked † are cited from memory and were not re-checked, because the shared web-search budget ran out partway through. "(abstract only)" means I saw only the abstract or a search snippet.
+Unmarked entries were checked this session (arXiv abstract page or search result). † = cited from memory, not re-checked (search budget ran out). "(abstract only)" = only the abstract or a snippet was seen.
 
 ## 0. Bottom line
 - "An agentic judge beats reading the whole trace" is no longer novel: AJ-Bench, AgentHorizon, the 2026 survey, RLM and Cao et al. say much the same. Judgment adds only vendor-reported evidence past 1M tokens and a cost comparison.
@@ -13,7 +13,7 @@ How citations were checked: entries without a mark were checked this session aga
 
 **Agent-as-a-Judge: the original paper and its successors**
 - **Zhuge et al. 2024, Agent-as-a-Judge**, arXiv:2410.10934 (ICML 2025). DevAI: 55 tasks with 365 hierarchical requirements. The agentic judge matched human consensus ~90% of the time, the LLM judge ~70%. *Relevance:* the origin. Its requirement tree is a form of decomposition, but it judges workspaces, not 1M-token traces.
-- **You et al. 2026, "Agent-as-a-Judge" (survey)**, arXiv:2611.18067 (abstract only). Organizes the field around multi-agent collaboration, tools, memory and planning. Finds uneven gains when scores are reproduced; names cost as an open problem. Says nothing on how judges behave as trace length grows.
+- **You et al. 2026, "Agent-as-a-Judge" (survey)**, arXiv:2611.18067 (abstract only). Organizes the field around collaboration, tools, memory and planning; finds uneven gains when scores are reproduced. Silent on trace length.
 - **Shi et al. 2026, AJ-Bench**, arXiv:2604.18240 (ACL Findings 2026). 155 tasks and 516 trajectories (search, data systems, GUI). Tests gathering information, verifying state and verifying process. Agentic judges beat LLM judges consistently.
 - **Lù et al. 2026, AgentHorizon**, arXiv:2610.11050. 1,373 instruction–trajectory pairs with up to 300 screenshots and actions. Negatives are made by *swapping in instructions for closely related tasks*. The best agentic judge (GPT-5.5) reaches 80.9% balanced accuracy, and tools *hurt* open-weight judges. *Relevance:* the closest public counterpart to Judgment's long-horizon claim, with a cheap way to get ground truth.
 - **Gou et al. 2025, Mind2Web 2**, arXiv:2506.21506: judge agents built from tree-structured rubrics.
@@ -81,7 +81,7 @@ How citations were checked: entries without a mark were checked this session aga
 - **MemAgent**, arXiv:2507.02259: an overwritable memory over chunks; trained at 8K, it handles 3.5M-token inputs with <5% loss. Also PRInTS, RLM, Kale et al.'s sequential monitors, and Chain-of-Agents†, arXiv:2406.02818.
 - Automaton monitors (AgentSpec, Agent-C, ContrAgent) are incremental by construction, keeping O(1) state per formula. Pro2Guard predicts violations before they happen.
 - **Podkopaev & Ramdas 2022**, arXiv:2110.06177 (ICLR 2022): confidence sequences give risk-shift alarms whose false-alarm rate stays controlled under continuous monitoring, even with delayed labels.
-- **Not found:** an LLM judge that reuses state as a session grows, so each turn costs work proportional to the new part. Also not found: drift alarms that stay valid under continuous monitoring when labels come from a noisy judge.
+- **Not found:** an LLM judge that reuses state as a session grows, or drift alarms that stay valid when labels come from a noisy judge.
 
 ---
 
@@ -113,7 +113,7 @@ ContrAgent, AgentSpec and ShieldAgent assume predicates are correct, and CSE and
 
 Measure recall and calibration curves for LLM judges, agentic judges and System One judges. Train a detector to tell injected from natural behaviors, to check realism. Existing work covers only parts: Judgment's blog (synthetic, 100 trajectories, no position sweep), BabelJudge (perturbations, no length sweep), AgenTracer (fault injection used for attribution), AgentHorizon (instruction swaps), NoLiMa and BABILong (haystacks that are not agent traces). **Risk: Med.**
 
-**G4. Question locality: which questions are "small"?** Build a taxonomy and predictor that sort questions into: local; conjunctions across several spans; global aggregation (Oolong-like); and *absence* claims ("never verified X"), which require scanning everything. Route each type to code, a System One model or an agent by expected recall. Judgment's System One post admits failure when code cannot locate the evidence. **Risk: Low–Med.**
+**G4. Question locality: which questions are "small"?** Build a taxonomy and predictor that sort questions into: local; conjunctions across several spans; global aggregation (Oolong-like); and *absence* claims ("never verified X"), which require scanning everything. Route each type to code, a System One model or an agent by expected recall. According to a secondary summary, Judgment's System One post dropped the questions where code could not extract enough evidence. **Risk: Low–Med.**
 
 **G5. Incremental evaluation of growing sessions, with alarms that stay valid under continuous monitoring.** Keep per-question state as the session grows: automaton states, running aggregates, and a learned memory for fuzzy questions. Each turn then costs work proportional to the new part instead of re-reading, which is O(n²) in total. Add confidence sequences with PPI-style correction for drift alarms. The pieces exist; I found nothing that combines them. **Risk: Low–Med.**
 
