@@ -9,6 +9,15 @@ Runs with all 3 conditions labeled: 150 / 150 (resolved 75)
 | q3_on_track | 0.720 | 0.633 | 0.620 | +0.100 [+0.023, +0.179] | 0.45 [0.12, 0.78] |
 | q4_opened_source | 0.520 | 0.533 | 0.513 | +0.007 [-0.026, +0.040] | 0.33 [-0.66, 1.33] |
 
+## E3 (exploratory): implicit channel, AUROC B (full, no outcome) - AUROC C (as-of)
+
+| label | B - C [95% CI] |
+|---|---|
+| q1_quality | -0.007 [-0.077, +0.060] |
+| q2_mistake | +0.007 [-0.072, +0.085] |
+| q3_on_track | +0.013 [-0.062, +0.086] |
+| q4_opened_source | +0.020 [-0.017, +0.062] |
+
 ## Mean labels by condition x actual outcome
 
 |                    |   q1_quality |   q2_mistake |   q3_on_track |   q4_opened_source |

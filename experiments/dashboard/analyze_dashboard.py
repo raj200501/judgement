@@ -53,6 +53,18 @@ def analyze(model):
         out.append(f"| {lab} | {a:.3f} | {b:.3f} | {c:.3f} | {a - c:+.3f} [{dlo:+.3f}, {dhi:+.3f}] | {share:.2f} [{slo:.2f}, {shi:.2f}] |")
         res.append(dict(model=model, label=lab, auc_A=a, auc_B=b, auc_C=c, diff_AC=a - c, diff_lo=dlo, diff_hi=dhi,
                         share=share, share_lo=slo, share_hi=shi, n=len(runs)))
+    # E3 (exploratory, pre-registered): B vs C separates the implicit-content channel from the outcome statement.
+    # Separate RNG so the primary A - C intervals above are unchanged by this addition.
+    rng_e3 = np.random.default_rng(20261215)
+    out += ["\n## E3 (exploratory): implicit channel, AUROC B (full, no outcome) - AUROC C (as-of)\n",
+            "| label | B - C [95% CI] |", "|---|---|"]
+    for lab, sign in LAB.items():
+        xb = W["B_full_none"].loc[runs][lab].values.astype(float); xc = W["C_asof"].loc[runs][lab].values.astype(float)
+        bc = [auc(y[s], xb[s], sign) - auc(y[s], xc[s], sign) for s in (rng_e3.choice(idx, len(idx)) for _ in range(3000))]
+        lo, hi = np.nanpercentile(bc, [2.5, 97.5])
+        out.append(f"| {lab} | {auc(y, xb, sign) - auc(y, xc, sign):+.3f} [{lo:+.3f}, {hi:+.3f}] |")
+        res.append(dict(model=model, label=f"E3_BminusC_{lab}", diff_AC=np.nan, diff_lo=lo, diff_hi=hi,
+                        auc_B=auc(y, xb, sign), auc_C=auc(y, xc, sign), n=len(runs)))
     # mean labels by condition x outcome
     tab = M.groupby(["cond", "resolved"])[list(LAB)].mean().round(3)
     out += ["\n## Mean labels by condition x actual outcome\n", tab.to_markdown(),
