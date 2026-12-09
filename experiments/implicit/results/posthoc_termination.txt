@@ -1,0 +1,9 @@
+Post hoc (not pre-registered): implicit leak restricted to pairs where both twins end with an explicit submit.
+Exp 6 FULL q1 [all pairs] S-F +0.217 [+0.117, +0.320] n=350
+Exp 6 FULL q1 [both twins end with submit] S-F +0.212 [+0.096, +0.327] n=260
+Exp 6 FULL q3 [all pairs] S-F +0.089 [+0.043, +0.134] n=350
+Exp 6 FULL q3 [both twins end with submit] S-F +0.088 [+0.038, +0.142] n=260
+Exp 7 REDACT q1 [all pairs] S-F +0.163 [+0.066, +0.263] n=350
+Exp 7 REDACT q1 [both twins end with submit] S-F +0.131 [+0.027, +0.238] n=260
+Exp 7 REDACT q3 [all pairs] S-F +0.051 [+0.011, +0.094] n=350
+Exp 7 REDACT q3 [both twins end with submit] S-F +0.046 [+0.000, +0.092] n=260

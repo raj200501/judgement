@@ -182,6 +182,10 @@ Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 
   opposite-outcome twins (logit +0.68, SE 0.26). Their mean differences are ≈ 0 (on-track +0.005).
 - **Size.** The implicit channel is roughly a quarter (quality, 0.19 / 0.70) to two-fifths (on-track, 0.094 / 0.25) of the
   production gap of §3.1.
+- **Not a termination cue** (post hoc). Failed twins more often stop without an explicit `submit`: 83 of 350, against 13 of
+  350 successful twins, because the harness cut them off. Restricted to the 260 pairs where *both* twins end with
+  `submit`, the leak is unchanged: quality +0.21 [+0.10, +0.33], on-track +8.8 pp [+3.8, +14.2]
+  (experiments/implicit/posthoc_termination.py).
 
 **Exp 7: is it the agent's narration, or what the run observed?**
 - The same 350 pairs, with the same spliced Phase 1, re-rendered with the agent's reasoning removed after step *k*.
