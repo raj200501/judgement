@@ -24,8 +24,12 @@ LLM judges, and no paid APIs.*
    - That creates an "early behavior predicts failure" signal (AUROC 0.67) where the true difference is exactly zero.
    - Ordinary runs: disclosing the outcome inflates the AUROC of early-step labels by **+0.09 to +0.10**. That is
      **32% (quality) to 45% (on-track)** of their apparent signal.
-   - Without the outcome statement, full-trajectory labels were as clean as labels from the prefix alone. ⏳ Exp 6 bounds
-     the implicit channel.
+   - **Hiding the verdict is not enough.** With no outcome statement anywhere, judges still read the ending off the later
+     steps: on 470 twin pairs, +0.19 quality and +9.4 pp "on track" for the identical prefix (Holm p = 1e-4). Run length
+     does not explain it, and same-outcome placebo twins show none of it.
+   - **Stripping the agent's narration is not enough either.** Most of the leak survives removing the agent's reasoning after
+     the prefix (Exp 7: 75% and 58% retained). What the run *observed* (test output, errors) carries it. Only an as-of
+     rendering, truncated at the step being labeled, removes it.
 3. **Natural experiments are calibrated where dashboards are not.**
    - Out-of-sample calibration of branch-point class effects: slope **0.90-0.96**. Dashboard-style estimates: **0.04**
      (naive) and **0.14** (within-task).
@@ -121,7 +125,7 @@ fixed effects.
 | Production gap (each twin shown its *true* outcome): quality | **+0.700 [+0.542, +0.858]** | survives Holm |
 | Same: on-track | **+0.250 [+0.158, +0.342]** | survives Holm |
 | Phantom driver: true-outcome labels vs actual outcome | quality AUROC **0.669** [0.630, 0.709]; on-track OR **2.94** [1.90, 4.55] | true difference is 0 |
-| Implicit channel (no outcome statement), S − F | quality +0.108 (p = 0.20); on-track +0.108 (Holm 0.10) | not established at n = 120; see Exp 6 |
+| Implicit channel (no outcome statement), S − F | quality +0.108 (p = 0.20); on-track +0.108 (Holm 0.10) | underpowered at n = 120; established in Exp 6 (§3.3) |
 
 Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 0.0004; implicit not detected).
 
@@ -142,15 +146,50 @@ Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 
   AUROC 0.773.
 - **Disclosure inflates it by about a third to a half of its above-chance discrimination.** The magnitude matches an
   independent agent-judge study (2611.29354: +0.103 AUC from verdict disclosure).
-- **The full trajectory without the outcome (B) is no better than the prefix (C).** Here the leak is the outcome statement,
-  not the later steps. Opus: ⏳
+- **Here, the full trajectory without the outcome (B) scored no better than the prefix (C)**: B − C is −0.007
+  [−0.077, +0.060] for quality and +0.013 [−0.062, +0.086] for on-track (exploratory E3). Exp 4 was not powered to detect
+  an implicit effect of the size Exp 6 then found (§3.3), so this is not evidence that the later steps are safe.
+- Opus: ⏳
 
-### 3.3 Exp 6: a powered test of the implicit channel, with an A/A placebo ⏳
-- **Design:** 350 new opposite-outcome twin pairs, plus 200 same-outcome twins (100 resolved/resolved, 100 failed/failed)
-  as an A/A placebo, with no outcome statement anywhere. Pooled with Exp 1 that gives 470 pairs, which is the red team's
-  power target.
+### 3.3 Exp 6 and Exp 7: the implicit channel, and what carries it (pre-registered in experiments/implicit/PREREG.md and PREREG_exp7.md)
+**Exp 6 design.**
+- 350 new opposite-outcome twin pairs, plus 200 same-outcome twins (100 resolved/resolved, 100 failed/failed) as an A/A
+  placebo. There is no outcome statement anywhere.
+- Pooled with Exp 1's 120 no-outcome pairs that gives 470 pairs, the red team's power target.
 - **Length control:** a pre-registered regression separates "the judge infers the outcome" from "the judge reacts to suffix
-  length". Failures are longer.
+  length". Failures are longer: 18.2 vs 14.9 steps.
+
+| Haiku, no outcome statement, identical displayed Phase 1 | S − F [95% CI] | Holm p |
+|---|---|---|
+| Phase-1 quality (1-7), 470 pooled pairs (primary) | **+0.189 [+0.100, +0.274]** | 0.0001 |
+| Phase-1 on track (primary) | **+9.4 pp [+5.3, +13.4]** | 0.0001 |
+| Phase-1 mistake (secondary) | −4.9 pp [−8.3, −1.5] | — |
+| Factual control: opened a source file | −0.6 pp, two-sided p = 0.54 | n.s., as predicted |
+
+- **It is not suffix length.** In the pre-registered regression the outcome coefficient is +0.209 [+0.101, +0.316]
+  (quality) and +8.5 pp [+3.8, +13.2] (on-track). The per-step length coefficient is ≈ 0 (−0.003 per step, SE 0.005).
+- **The A/A placebo is clean.** Same-outcome twins disagree on "on track" in 11.5% of pairs, against 20.3% for
+  opposite-outcome twins (logit +0.68, SE 0.26). Their mean differences are ≈ 0 (on-track +0.005).
+- **Size.** The implicit channel is roughly a quarter (quality, 0.19 / 0.70) to two-fifths (on-track, 0.094 / 0.25) of the
+  production gap of §3.1.
+
+**Exp 7: is it the agent's narration, or what the run observed?**
+- The same 350 pairs, with the same spliced Phase 1, re-rendered with the agent's reasoning removed after step *k*.
+  Commands and outputs are kept.
+- If the agent's own "the fix works" carried the leak, an agent could raise its process scores by narrating success. That
+  is a reward-hacking route for judge-based rewards.
+
+| Haiku, same 350 pairs | FULL (Exp 6) | REDACT (no narration after the prefix) | REDACT / FULL |
+|---|---|---|---|
+| Phase-1 quality, S − F | +0.217 [+0.111, +0.320] | **+0.163 [+0.063, +0.260]**, Holm p = 0.002 | 0.75 [0.29, 1.52] |
+| Phase-1 on track, S − F | +8.9 pp [+4.3, +13.7] | **+5.1 pp [+1.1, +9.1]**, Holm p = 0.011 | 0.58 [0.12, 1.36] |
+
+- **Pre-registered reading: observations carry the leak.** Removing the narration leaves most of it. The narration's own
+  share (FULL − REDACT: +0.05 [−0.07, +0.18] quality, +3.7 pp [−2.0, +9.4] on-track) cannot be told apart from zero.
+- **What it means.** The judge infers the ending from what the run saw: test output, errors, repeated edits. Neither
+  hiding the verdict nor stripping narration makes a process label clean. Truncating the rendering at the labeled step does.
+- **Exploratory.** Without the narration, the whole-run quality score tracked the outcome *more* (S − F +1.34 vs +1.15;
+  difference −0.19 [−0.32, −0.04]). The agent's own narration blurs the judge's view of how the run ended.
 
 ## 4. Judge-free phantom drivers ⏳
 - **Immortal steps** (experiments/immortal/): a label that can fire at any step is likelier in longer runs, and longer runs
@@ -232,7 +271,8 @@ Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 
    - Any label that claims to be about step *t* should be computed from the prefix up to *t*.
    - Cost: as-of labels keep most of the real early signal (AUROC 0.695 vs 0.787 with leakage).
    - Benefit: they remove the leaked third to half of it.
-   - At minimum, never show the verdict to process judges. ⏳ Exp 6 says whether that suffices.
+   - Hiding the verdict is not enough (Exp 6), and neither is removing the agent's narration (Exp 7). The later
+     observations carry the leak.
 2. **Twin invariance audit as a product feature.**
    - TrajectoryStore's prefix dedup already finds twins.
    - For each judge question, report a *leakage coefficient*: the mean twin difference, with a CI and an A/A baseline from
@@ -270,7 +310,8 @@ Simulation tests in `hindsight_audit/tests/` check that:
 ## 9. Reproducibility and audit trail
 - **Pre-registrations**, committed before any labels: experiments/hindsight/PREREG.md (Exp 1-2),
   experiments/decisions/PREREG.md (Exp 3), experiments/dashboard/PREREG.md (Exp 4),
-  experiments/replication_openhands/PREREG.md (Exp 5), experiments/implicit/PREREG.md (Exp 6).
+  experiments/replication_openhands/PREREG.md (Exp 5), experiments/implicit/PREREG.md (Exp 6),
+  experiments/implicit/PREREG_exp7.md (Exp 7).
 - **Deviations** are appended to each pre-registration and listed in each RESULTS file.
 - **Adversarial review**, by four independent agents:
   - research/notes/redteam_methods.md and research/notes/redteam_interpretation.md;
@@ -316,5 +357,5 @@ From the novelty audit (78 arXiv queries, every cited id verified):
   - Natural-experiment effects are local to nodes where the policy actually branches (a LATE-like estimand), and are
     mostly first actions.
   - At depth > 0 they are identified only if earlier reasoning differences are ignorable.
-- **Statistics:** the implicit channel at n = 120 was underpowered (Exp 6 addresses this), and Exp 3's per-node truths are
-  noisy (55% of nodes have no successes).
+- **Statistics:** Exp 6 and 7 use one judge (Haiku), and Exp 3's per-node truths are noisy (55% of nodes have no
+  successes).
