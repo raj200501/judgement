@@ -4,8 +4,20 @@
 agents. Everything here was built and run in one session. It uses public trajectory datasets only, Claude subagents as
 LLM judges, and no paid APIs.*
 
-> **Status:** sections marked ⏳ are waiting on judge runs or analyses that are still in progress. Every number elsewhere
-> comes from a committed script, and the audit trail is in [§9](#9-reproducibility-and-audit-trail).
+**Summary.** Agent analytics ask what makes runs fail, using labels and behaviors that are themselves shaped by how runs
+end. We measure three ways this invents causes, each with a control that ordinary logs already contain.
+(1) LLM judges read the ending into labels about early steps. Told the outcome, Haiku rates byte-identical steps +0.57
+higher on a 7-point scale. With no outcome stated, Haiku (+0.19) and Opus (+0.26) still shift them, on 470 twin pairs.
+For Haiku, neither removing the agent's narration nor telling the judge to ignore the outcome removes the leak; only
+as-of rendering does, by construction. (2) Long runs give any label more chances to fire: a coin-flip label is a
+significant failure driver in 200 of 200 draws, even within task, and landmarking removes it. (3) Failing runs produce
+their own symptoms: success words in the final message, which cannot change the test result, top a Llama agent's driver
+list, and no tested adjustment removes them; provable-null negative controls detect this. Branch points, where sibling
+runs share a history and then sample different actions, act as a label-free referee. Their effect estimates are
+calibrated on held-out tasks (slope 0.90-0.96, against 0.04-0.14 for dashboard-style estimates). They also show that
+writing a reproduction script instead of searching lowers one agent's resolve rate by 4.4 pp where it chooses between
+the two. Every number below comes from a committed script; the audit trail is in
+[§9](#9-reproducibility-and-audit-trail).
 
 ---
 
@@ -21,12 +33,13 @@ LLM judges, and no paid APIs.*
 2. **Outcome leakage manufactures "failure drivers".**
    - Twins: told how the run ended, an LLM judge rates byte-identical early steps differently. Haiku: +0.57 on a 1-7
      quality scale, +19 pp "on track". Opus resists the stated verdict (+0.23, +6 pp) but not the trajectory: with no
-     outcome stated it shifts the same steps by +0.25 and +11 pp (n = 120, §3.1).
+     outcome stated it shifts the same steps by +0.26 and +6.2 pp (470 pairs, pre-registered; §3.3).
    - That creates an "early behavior predicts failure" signal (AUROC 0.67) where the true difference is exactly zero.
    - Ordinary runs: disclosing the outcome inflates the AUROC of early-step labels by **+0.09 to +0.10** for Haiku,
      **32% (quality) to 45% (on-track)** of their apparent signal. For Opus it is +0.06 to +0.07, or 17% to 32%.
    - **Hiding the verdict is not enough.** With no outcome statement anywhere, judges still read the ending off the later
-     steps: on 470 twin pairs, +0.19 quality and +9.4 pp "on track" for the identical prefix (Haiku; Holm p = 1e-4). Run
+     steps: on 470 twin pairs, +0.19 quality and +9.4 pp "on track" for the identical prefix (Haiku; Holm p = 1e-4).
+     Opus, the stronger judge, leaks as much on quality: +0.26 and +6.2 pp (Holm p ≤ 4e-5). Run
      length does not explain it, and same-outcome placebo twins disagree on "on track" about half as often.
    - **Stripping the agent's narration is not enough either.** With the agent's reasoning after the prefix removed, a
      significant leak remains (Exp 7: point estimates keep 75% and 58% of it, with wide CIs). The commands and
@@ -180,7 +193,7 @@ fixed effects.
   - With batch fixed effects the implicit effects weaken: randomization p = 0.045 for quality and 0.12 for on-track.
   - The on-track effect depends on which twin donated the spliced reasoning. Donor-balanced, it is +9.4 pp
     [+4.2, +15.3].
-  - ⏳ A pre-registered Opus repeat on Exp 6's 350 pairs (experiments/implicit/PREREG_exp6_opus.md) is in progress.
+  - The pre-registered Opus repeat on Exp 6's 350 new pairs settles it: the implicit leak is real for Opus too (§3.3).
 
 ### 3.2 Exp 4: how much of a realistic dashboard is leakage? (pre-registered in experiments/dashboard/PREREG.md)
 - **Sample:** 150 ordinary Llama-70B runs, 75 resolved and 75 not, one per task.
@@ -245,6 +258,27 @@ fixed effects.
   350 successful twins, because the harness cut them off. Restricted to the 260 pairs where *both* twins end with
   `submit`, the leak is unchanged: quality +0.21 [+0.10, +0.33], on-track +8.8 pp [+3.8, +14.2]
   (experiments/implicit/posthoc_termination.py).
+
+**Exp 6 with Opus** (pre-registered in experiments/implicit/PREREG_exp6_opus.md): the same 700 opposite-outcome items,
+byte-identical, judged by Opus, and pooled with Exp 1's 120 Opus no-outcome pairs.
+
+| Opus, no outcome statement, identical displayed Phase 1 | S − F, 470 pooled pairs [95% CI] | Holm p | Exp 6's 350 pairs only | Haiku − Opus, same 350 pairs |
+|---|---|---|---|---|
+| Phase-1 quality (1-7, primary) | **+0.262 [+0.204, +0.319]** | ≤ 4e-5 | +0.266 [+0.206, +0.329] | −0.049 [−0.166, +0.071] |
+| Phase-1 on track (primary) | **+6.2 pp [+3.8, +8.7]** | ≤ 4e-5 | +4.6 pp [+2.0, +7.1] | +4.3 pp [−1.1, +9.4] |
+| Phase-1 mistake (secondary) | −4.7 pp [−7.0, −2.3] | — | −4.3 pp [−7.1, −1.4] | −2.9 pp [−8.0, +2.0] |
+| Factual control: opened a source file | +0.2 pp [0.0, +0.6] | n.s. | 0.0 | −0.3 pp [−1.7, +1.1] |
+
+- **A stronger judge still leaks implicitly.** With no outcome statement anywhere, Opus rates the identical first five
+  steps +0.26 higher on quality when the rest of the run succeeded. On the same 350 pairs, Haiku's leak is not
+  detectably different (−0.05 [−0.17, +0.07]). On on-track, Opus leaks less in point estimate (+4.6 vs +8.9 pp), but
+  the difference's CI includes 0.
+- **So a better judge is not a fix.** In an exploratory comparison across contrasts, Opus's implicit quality leak is
+  about as large as its leak when told the outcome outright (+0.23, §3.1). Its whole-run score also tracks the outcome
+  more than Haiku's does (q5 S − F +1.84 vs +1.15 on the same pairs). Using the ending there is legitimate, but the
+  Phase-1 labels absorb it too.
+- The p-values are the floor of a 50,000-draw Monte Carlo sign-flip test. 20 of the 70 batches were judged before a
+  usage-limit interruption and 50 after it, with the same items, instructions and judge.
 
 **Exp 7: is it the agent's narration, or what the run observed?**
 - The same 350 pairs, with the same spliced Phase 1, re-rendered with the agent's reasoning removed after step *k*.
@@ -521,8 +555,9 @@ in pp:
    - Cost: as-of labels keep most of the real early signal. Quality AUROC is 0.695 vs 0.787 with leakage for Haiku, and
      0.774 vs 0.830 for Opus.
    - Benefit: they remove the leaked share of that signal: a third to a half for Haiku, a sixth to a third for Opus.
-   - Hiding the verdict is not enough (Exp 6), and neither is removing the agent's narration (Exp 7). The later
-     commands and observations carry at least part of the leak.
+   - Hiding the verdict is not enough, for Haiku or for Opus (Exp 6), and neither is removing the agent's narration
+     (Exp 7, Haiku). The later commands and observations carry at least part of the leak.
+   - A stronger judge is not a substitute: Opus leaks implicitly as much as Haiku on quality (Exp 6).
    - Telling the judge to ignore the outcome is not enough either (Exp 8). With Haiku, it trims the stated-verdict leak on
      quality by about a quarter (ratio 0.72 [0.52, 0.97]) and makes no detectable change on on-track or on the implicit
      leak.

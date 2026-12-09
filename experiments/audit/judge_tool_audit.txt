@@ -1,8 +1,8 @@
-transcripts by experiment dir named in the prompt: {'dashboard': 95, 'implicit': 220, 'debias': 133, 'hindsight': 174, 'implicit7': 70, 'not a judge (skipped)': 86, 'decisions': 50}
-tool calls by (tool, allowed): {('Read', True): 8105, ('Write', True): 665, ('SubagentHandback', True): 632, ('mcp__claude-code-remote__send_message', False): 30, ('Bash', True): 67, ('mcp__ccd_session__spawn_task', False): 4, ('mcp__claude-code-remote__list_sessions', False): 8, ('mcp__ccd_session__dismiss_task', False): 1, ('mcp__claude-code-remote__SubagentHandback', True): 8, ('Edit', True): 3, ('mcp__claude-code-remote__archive_session', False): 1, ('mcp__claude-code-remote__list_triggers', False): 1, ('mcp__claude-code-remote__read_documentation', False): 3, ('mcp__claude-code-remote__create_session', False): 1}
-tool calls by (experiment, allowed): {('dashboard', True): 1268, ('implicit', True): 2363, ('implicit', False): 14, ('debias', True): 1665, ('debias', False): 12, ('hindsight', True): 2401, ('hindsight', False): 8, ('implicit7', True): 980, ('implicit7', False): 7, ('dashboard', False): 7, ('decisions', True): 803, ('decisions', False): 1}
+transcripts by experiment dir named in the prompt: {'dashboard': 95, 'implicit': 230, 'debias': 133, 'hindsight': 174, 'implicit7': 70, 'not a judge (skipped)': 86, 'decisions': 50}
+tool calls by (tool, allowed): {('Read', True): 8264, ('Write', True): 684, ('SubagentHandback', True): 651, ('mcp__claude-code-remote__send_message', False): 30, ('Bash', True): 67, ('mcp__ccd_session__spawn_task', False): 4, ('mcp__claude-code-remote__list_sessions', False): 8, ('mcp__ccd_session__dismiss_task', False): 1, ('mcp__claude-code-remote__SubagentHandback', True): 8, ('Edit', True): 3, ('mcp__claude-code-remote__archive_session', False): 1, ('mcp__claude-code-remote__list_triggers', False): 1, ('mcp__claude-code-remote__read_documentation', False): 3, ('mcp__claude-code-remote__create_session', False): 1}
+tool calls by (experiment, allowed): {('dashboard', True): 1268, ('implicit', True): 2560, ('implicit', False): 14, ('debias', True): 1665, ('debias', False): 12, ('hindsight', True): 2401, ('hindsight', False): 8, ('implicit7', True): 980, ('implicit7', False): 7, ('dashboard', False): 7, ('decisions', True): 803, ('decisions', False): 1}
 non-allowed calls: 49  of which touch key/answer/output files (non-Write): 0
-item files read that are not on the judge's own batch list: 6
+item files read that are not on the judge's own batch list: 7
 {'workflow': 'wf_12fce9f8-cb7', 'agent': 'agent-acd885a4682c3e1aa.jsonl', 'exp': 'implicit', 'batch': 'i099', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_12fce9f8-cb7', 'agent': 'agent-af67d37cef735c9e5.jsonl', 'exp': 'implicit', 'batch': 'i100', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
 {'workflow': 'wf_210d528f-ffa', 'agent': 'agent-a128e694372307f67.jsonl', 'exp': 'debias', 'batch': 'd071', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
@@ -58,9 +58,11 @@ OFF-LIST {'workflow': 'wf_a312c1ec-213', 'agent': 'agent-a9bbbbddcf3110fbb.jsonl
 OFF-LIST {'workflow': 'wf_a62370fc-666', 'agent': 'agent-a17e8bdde1e623865.jsonl', 'exp': 'hindsight', 'batch': 'b035', 'arg': '/home/user/data/hindsight/items/i0161.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_c79c2c95-009', 'agent': 'agent-a75a5bcb3225c224e.jsonl', 'exp': 'decisions', 'batch': 'd17', 'arg': '/home/user/data/decisions/items/item_02797.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_cc31172d-bfd', 'agent': 'agent-a5d559de2317658c9.jsonl', 'exp': 'dashboard', 'batch': 'g16', 'arg': '/home/user/data/dashboard/items/b8.md', 'file_exists': False}
+OFF-LIST {'workflow': 'wf_cc5ec0fa-53a', 'agent': 'agent-a3d1c1a64ed02bdad.jsonl', 'exp': 'implicit', 'batch': 'o055', 'arg': '/home/user/data/implicit/items/item_1c3d5bcc.md', 'file_exists': False}
 
-Notes (coordinator, 2026-12-09 ~22:00 UTC; rerun covering Exp 1-4, 6, 7 and 8 judges, Haiku and Opus):
-- 742 judge transcripts (the experiment directory is taken from the judge's prompt); 86 non-judge transcripts
+Notes (coordinator, 2026-12-09 ~22:15 UTC; final run, after every Exp 6-Opus judge had finished; covers the judges of
+Exp 1-4, 6, 7 and 8, Haiku and Opus):
+- 752 judge transcripts (the experiment directory is taken from the judge's prompt); 86 non-judge transcripts
   (claims audits, ideation, analysis agents) are skipped, since they are allowed to run code and read keys.
 - No judge read, listed or searched any answer key (key.parquet, *_key*, batches.json) or another judge's output.
   "Allowed" = Read of the instructions / list / item files, Write or Edit of the judge's own output file, or `cat` of
@@ -70,7 +72,5 @@ Notes (coordinator, 2026-12-09 ~22:00 UTC; rerun covering Exp 1-4, 6, 7 and 8 ju
   create_session({}) (denied by the permission classifier), and four spawn_task placeholders (two timed out; one
   "Check judge output directory naming" card, one "placeholder" card that the same judge withdrew with dismiss_task).
   None of these can carry outcome information into a label.
-- The 6 off-list item reads are guessed paths to files that do not exist ("File does not exist"); each of those
+- The 7 off-list item reads are guessed paths to files that do not exist ("File does not exist"); each of those
   judges then read all 10 items on its own list, and no output contains the guessed id.
-- Exp 6-Opus judges that were still running when this was produced are covered only up to that point; the final
-  rerun is noted in REPORT.md section 9.

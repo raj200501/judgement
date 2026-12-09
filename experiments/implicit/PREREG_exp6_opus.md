@@ -21,3 +21,13 @@ already known (implicit leak present, carried mainly by observations).
 - **O2.** Judge comparison on the same 350 Exp 6 pairs: (Haiku S − F) − (Opus S − F), paired bootstrap CI.
 - **Secondary.** q2, q4 (factual control: expected ≈ 0) and q5, reported.
 - **Reading:** O1 significant means stronger judges still leak implicitly; O2 > 0 means the stronger judge leaks less.
+
+## Deviations
+
+- Judging was interrupted by a usage limit at about 03:35 UTC, when 20 of the 70 batches had been written (03:28-03:34
+  UTC). The other 50 were judged from 21:31 UTC by relaunching the same workflow script on the missing batches, with the
+  same items, instructions and judge.
+- analyze_exp6_opus.py changed once after commit aeae367, in the 21:19 UTC checkpoint (commit 7ec08a4): the two-sided
+  q4 p-value is capped at 1, a bug fix to a secondary statistic. The interim summary at that time had 40 of 700 Exp 6
+  items and no complete Exp 6 pair.
+- Final: 70/70 batches, 700 items, 350 complete pairs; pooled with Exp 1's 120 Opus no-outcome pairs, 470.

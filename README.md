@@ -13,7 +13,8 @@ offer to catch it. Everything runs on public trajectory datasets, with Claude su
      commands and observations carry at least part of it.
    - Telling the judge to ignore the outcome removes about a quarter of the stated-verdict leak and no detectable
      part of the implicit one.
-   - A stronger judge (Opus) resists the stated verdict better, but not the implicit channel.
+   - A stronger judge (Opus) resists the stated verdict better, but not the implicit channel: with no outcome stated it
+     shifts identical early steps as much as Haiku does on quality (pre-registered, 470 twin pairs).
    - Only *point-in-time* (as-of) rendering removes it.
 2. **Judge-free phantom drivers.**
    - Longer runs fail more, so any label that can fire at any step looks like a failure driver. Within-task fixed
