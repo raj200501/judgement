@@ -179,15 +179,16 @@ main h2{font-size:25px}
 <h1>Agent analytics invent failure drivers. Free experiments hidden in the logs catch them.</h1>
 <p class="lede">Three mechanisms make agent dashboards and LLM judges report causes that cannot be causes: judges read the
 ending into labels about early steps, long runs give any label more chances to fire, and failing runs produce their own
-symptoms. Trajectory twins, branch points and actions that cannot change the outcome, all found in ordinary logs, expose
-each of them without labels or extra rollouts.</p>
+symptoms. Controls that logs of repeated runs already contain (trajectory twins, branch points, and actions that
+cannot change the outcome), plus a coin-flip placebo, expose them without labels or extra rollouts. Shown here on
+public SWE-agent datasets.</p>
 <p class="note">__INTRO__</p>
 </div>
 <div class="rd" aria-label="Key figures">
 <div><b>+0.57</b>Haiku's rating of byte-identical early steps, told the run succeeded vs failed (1-7 scale). Told nothing, Opus still shifts them +0.26</div>
 <div><b>200 of 200</b>coin-flip labels flagged as failure drivers with within-task fixed effects; 2 of 200 with landmarks</div>
 <div><b>#1 of 25</b>Llama "driver" by z: success words in the final message, which cannot change the test result</div>
-<div><b>−4.4 pp</b>resolve rate when the Llama agent writes a repro script first instead of searching (natural experiments)</div>
+<div><b>−4.4 pp</b>resolve rate when the Llama agent writes a repro script instead of searching at the same decision point (natural experiments)</div>
 </div>
 <figure class="fg" style="margin:0">
 <h2>Showing the judge how the run ended inflates what its early-step labels predict</h2>
