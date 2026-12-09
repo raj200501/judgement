@@ -79,9 +79,15 @@ That is natural: you judge a session once it is over. But it opens three failure
 
 | Stage | Failure mode | Measured here |
 |---|---|---|
-| Process labels (judges, Issues) | Labels about early steps absorb the ending: the judge's hindsight, how long the run was exposed, the agent's own narration | Exp 1, 4, 6; immortal steps; provable nulls |
-| Driver analytics ("what predicts failure") | Outcome-informed labels used to explain the outcome are circular. Within-task fixed effects do not remove the problem, because the leak is within-pair | Exp 1 (H5), Exp 4 |
+| Process labels (judges, Issues) | Labels about early steps absorb the ending, through the stated verdict and through what the later steps show | Exp 1, 4, 6, 7, 8 |
+| Driver analytics ("what predicts failure") | Outcome-informed labels used to explain the outcome are circular. Exposure length makes any any-step label look harmful. Within-task fixed effects remove neither problem: the leak is within-pair, and exposure varies within task | Exp 1 (H5), Exp 4, §4 |
 | Rubric/reward validation | Agreement-based validation cannot tell whether a rewarded behavior *causes* success, and a standard rubric item (reproduce first) is causally negative for one agent | Natural experiments, Exp 3, Exp 5 |
+
+**Why it matters for rewards.**
+- Process rewards exist to credit individual steps, rather than paying every step for the luck of the whole run.
+- A process label that absorbs the ending gives byte-identical steps different rewards depending on how the run ended.
+  That reintroduces the credit-assignment problem process supervision was meant to solve.
+- The twin gap measures this directly. On identical steps the reward difference should be exactly zero.
 
 The good news is the thesis itself. Production data, stored the way Judgment's TrajectoryStore stores it (prefix-deduplicated
 trees), already contains the controls needed to catch all three, with no labels and no extra rollouts.
