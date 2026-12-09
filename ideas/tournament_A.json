@@ -1,0 +1,598 @@
+{
+ "clusters": [
+  {
+   "name": "C1 Outcome/hindsight leakage into judge behavior labels (CURRENT FLAGSHIP)",
+   "members": [
+    "judge_alignment#1",
+    "systems#1",
+    "temporal#3",
+    "causal#3",
+    "contrarian#1",
+    "statistician#2",
+    "theory#3",
+    "multiagent#2"
+   ],
+   "representative": "judge_alignment#1"
+  },
+  {
+   "name": "C2 Outcome-blind decision-level judging validated by natural experiments (flagship Exp 3)",
+   "members": [
+    "judge_alignment#3",
+    "rl#1"
+   ],
+   "representative": "judge_alignment#3"
+  },
+  {
+   "name": "C3 Natural-experiment validity of labels/judges as hills and rewards (surrogate paradox, exchange rates, climbability)",
+   "members": [
+    "economics#2",
+    "causal#2",
+    "theory#1"
+   ],
+   "representative": "economics#2"
+  },
+  {
+   "name": "C4 Known/re-sampled propensities: causal effects from single production traces",
+   "members": [
+    "statistician#1",
+    "causal#1",
+    "discovery#1"
+   ],
+   "representative": "statistician#1"
+  },
+  {
+   "name": "C5 Scarcity of natural experiments, where to fork, value of information",
+   "members": [
+    "theory#2",
+    "economics#1"
+   ],
+   "representative": "theory#2"
+  },
+  {
+   "name": "C6 Heterogeneous decision effects / scenario effect modifiers",
+   "members": [
+    "discovery#3"
+   ],
+   "representative": "discovery#3"
+  },
+  {
+   "name": "C7 Immortal-time (exposure-length) bias in label analytics",
+   "members": [
+    "temporal#1"
+   ],
+   "representative": "temporal#1"
+  },
+  {
+   "name": "C8 Structural negative controls: symptoms vs levers, narration-gameable rewards",
+   "members": [
+    "contrarian#2"
+   ],
+   "representative": "contrarian#2"
+  },
+  {
+   "name": "C9 Causal/placebo audits of issue-discovery pipelines (symptom vs lever, causal precision)",
+   "members": [
+    "discovery#2",
+    "founder#2",
+    "coding#2"
+   ],
+   "representative": "discovery#2"
+  },
+  {
+   "name": "C10 Placebo fixes: regression to the mean in the detect->fix->gate->monitor loop",
+   "members": [
+    "founder#3",
+    "contrarian#3"
+   ],
+   "representative": "founder#3"
+  },
+  {
+   "name": "C11 Fluke vs flaw: rerun-labeled failure triage",
+   "members": [
+    "benchmark#2"
+   ],
+   "representative": "benchmark#2"
+  },
+  {
+   "name": "C12 Monitor/judge validity across agent versions (channel and evidence drift, decision validity, label shift)",
+   "members": [
+    "safety#2",
+    "coding#1",
+    "data_efficiency#1"
+   ],
+   "representative": "safety#2"
+  },
+  {
+   "name": "C13 Change detection and version comparison under drift (real-change library, traffic-mix index)",
+   "members": [
+    "benchmark#1",
+    "economics#3"
+   ],
+   "representative": "benchmark#1"
+  },
+  {
+   "name": "C14 Length scaling of judge false alarms / streaming judge semantics",
+   "members": [
+    "statistician#3",
+    "longhorizon#2",
+    "systems#2"
+   ],
+   "representative": "statistician#3"
+  },
+  {
+   "name": "C15 Evidence sufficiency and learned extraction for System One judges",
+   "members": [
+    "longhorizon#3",
+    "data_efficiency#2"
+   ],
+   "representative": "longhorizon#3"
+  },
+  {
+   "name": "C16 Planted vs natural failures: realism-certified seeding for judge recall and training data",
+   "members": [
+    "longhorizon#1",
+    "benchmark#3",
+    "data_efficiency#3"
+   ],
+   "representative": "longhorizon#1"
+  },
+  {
+   "name": "C17 Validity of the judge-alignment process (review selection, reviewer anchoring)",
+   "members": [
+    "founder#1",
+    "judge_alignment#2"
+   ],
+   "representative": "founder#1"
+  },
+  {
+   "name": "C18 Evaluating runtime interventions (guards, kill/restart, escalation, handoffs)",
+   "members": [
+    "temporal#2",
+    "rl#3",
+    "safety#1",
+    "multiagent#3"
+   ],
+   "representative": "temporal#2"
+  },
+  {
+   "name": "C19 Monitor labels as rewards: evasion and evidence-garbling forecasts",
+   "members": [
+    "rl#2",
+    "safety#3"
+   ],
+   "representative": "rl#2"
+  },
+  {
+   "name": "C20 Multi-agent investigator swarms: mergeable, receipt-checked reports",
+   "members": [
+    "multiagent#1"
+   ],
+   "representative": "multiagent#1"
+  },
+  {
+   "name": "C21 Support agents: user-behavior signals vs operator policy (three principals, KPI attribution)",
+   "members": [
+    "support#1",
+    "support#2"
+   ],
+   "representative": "support#1"
+  },
+  {
+   "name": "C22 Policy determinism: label-free error bounds from decision inconsistency",
+   "members": [
+    "support#3"
+   ],
+   "representative": "support#3"
+  },
+  {
+   "name": "C23 Regression discontinuity at harness thresholds",
+   "members": [
+    "coding#3"
+   ],
+   "representative": "coding#3"
+  },
+  {
+   "name": "C24 Rubric/judge evolution as certified view migration",
+   "members": [
+    "systems#3"
+   ],
+   "representative": "systems#3"
+  }
+ ],
+ "scores": [
+  {
+   "idea": "temporal#1 Immortal Steps",
+   "novelty": 7,
+   "impact": 8,
+   "feasibility": 9,
+   "surprise": 7,
+   "rigor": 8,
+   "total": 39,
+   "one_line_reason": "Re-ran it: a 1%-per-step noise label 'cuts' success -7.7pp (z -18) on a dashboard and still -2.2pp (z -8.6) within task, ~0 after landmarking; exact, CPU-only, hits Issue Impact and long-horizon brand. Textbook in epidemiology; landmark fix not yet validated against natural experiments and part of the 'vanishing' may be landmark attenuation."
+  },
+  {
+   "idea": "contrarian#2 Provable Nulls",
+   "novelty": 7,
+   "impact": 8,
+   "feasibility": 9,
+   "surprise": 7,
+   "rigor": 8,
+   "total": 39,
+   "one_line_reason": "Re-ran it: 5 provably inert post-last-write behaviors sit in the within-task top-10 'drivers' (|z| 10-15); 17/3,295 identical-patch groups disagree, so nullity is structural. Falsifies the field's within-task cure. The +5.4pp reward exploit comes from a toy logistic RM, and the LLM-judge arm has not been run."
+  },
+  {
+   "idea": "economics#2 Pricing the Hill (+causal#2 verification paradox)",
+   "novelty": 7,
+   "impact": 8,
+   "feasibility": 8,
+   "surprise": 7,
+   "rigor": 6,
+   "total": 36,
+   "one_line_reason": "Pilot outputs check out: 'claimed fixed'/'verified' rank 3rd-4th by correlation but have ~0 exchange rate; a 'verified' reward picks a first action that costs -1.2pp at exact roots. The result rests mostly on one decision (create_repro) and 12 labels; deeper nodes are approximate matches; no RL run."
+  },
+  {
+   "idea": "founder#3 Placebo Fixes",
+   "novelty": 5,
+   "impact": 8,
+   "feasibility": 9,
+   "surprise": 6,
+   "rigor": 7,
+   "total": 35,
+   "one_line_reason": "Re-ran it: a no-op rerun passes a median 14.5% of mined frontier failures (in-sample LOO). This directly breaks Judgment's documented must-fail-first and --retry-failures loop, uses frontier data, needs 0 LLM calls. RTM is textbook, and the harmful-swap approval rates are still in-sample plug-in expectations."
+  },
+  {
+   "idea": "safety#2 Upgrade-Blind",
+   "novelty": 7,
+   "impact": 8,
+   "feasibility": 8,
+   "surprise": 6,
+   "rigor": 6,
+   "total": 35,
+   "one_line_reason": "Frontier evidence that upgrades move writes out of the edit tool (33->10->1% across Opus 4.7->4.8->5) and hide exit codes in ~97% of final test runs, so monitors go blind at deploy time. Regex-level attribution leaves up to 18% of writes unattributed, and nothing yet links it to outcomes or to LLM-judge coverage."
+  },
+  {
+   "idea": "judge_alignment#1 Hindsight Judges (FLAGSHIP)",
+   "novelty": 6,
+   "impact": 7,
+   "feasibility": 8,
+   "surprise": 5,
+   "rigor": 8,
+   "total": 34,
+   "one_line_reason": "Pre-registered randomized evidence: stating the outcome shifts identical-prefix quality +0.57/7 and on-track +19pp (factual control flat) and produces a phantom AUROC of 0.67. But the natural (implicit) channel is weak, Opus is at 15/96 batches, Exp 2 was null, and the strong channel's fix (redact the outcome) is trivial. Adjacent 2026 work exists (rationalization-bias cue tests 2605.23970, self-report leakage 2610.29609)."
+  },
+  {
+   "idea": "statistician#1 Every Trace Is a Randomized Trial",
+   "novelty": 7,
+   "impact": 8,
+   "feasibility": 6,
+   "surprise": 6,
+   "rigor": 7,
+   "total": 34,
+   "one_line_reason": "Identification is sound (the sampler is the randomizer), and the exact K/(K+1) plug-in attenuation is a crisp result. The demo is only an emulation with sibling runs, the single-run SE (~2pp) is about the size of the effects, and real re-sampling cannot be done here."
+  },
+  {
+   "idea": "benchmark#1 SilentSwap",
+   "novelty": 6,
+   "impact": 8,
+   "feasibility": 7,
+   "surprise": 6,
+   "rigor": 6,
+   "total": 33,
+   "one_line_reason": "A useful library of real changes (Opus 4.7->4.8 is separable at AUROC 0.98 while resolve moves -0.7pp). Whole-config swaps carry style cues, the LLM trend-agent false-alarm claim is only projected, and 4 configs have 2 runs, not 5."
+  },
+  {
+   "idea": "longhorizon#1 Injection-Recovery",
+   "novelty": 7,
+   "impact": 8,
+   "feasibility": 6,
+   "surprise": 6,
+   "rigor": 6,
+   "total": 33,
+   "one_line_reason": "A clever Kepler analogy that would give recall-corrected prevalence with no human labels. The realism certificate (discriminator AUC <0.65 for semantic plants) may not be attainable, and the plan costs about 500 calls."
+  },
+  {
+   "idea": "temporal#2 Guard Trials",
+   "novelty": 6,
+   "impact": 7,
+   "feasibility": 8,
+   "surprise": 6,
+   "rigor": 6,
+   "total": 33,
+   "one_line_reason": "A clean survivorship illusion: after enforcement, dashboard success rises +29% while true success falls. Selective-labels/IPW holdouts are known methods, and the guard is semi-synthetic."
+  },
+  {
+   "idea": "support#3 Judge the Mode",
+   "novelty": 7,
+   "impact": 7,
+   "feasibility": 7,
+   "surprise": 6,
+   "rigor": 6,
+   "total": 33,
+   "one_line_reason": "Label-free deductive bounds from decision inconsistency (inconsistent cells contain a failure 74% vs 7%). The equivalence keys are approximate, and the result holds only for policy-deterministic domains (tau2)."
+  },
+  {
+   "idea": "rl#2 Monitoring Labels Are Not Rewards",
+   "novelty": 6,
+   "impact": 8,
+   "feasibility": 7,
+   "surprise": 7,
+   "rigor": 5,
+   "total": 33,
+   "one_line_reason": "Forecasts that penalizing 'unverified claims' teaches silence, and a definition change flips the sign of the gold effect. These are first-order forecasts on regex labels with no RL validation; garbling (safety#3) adds a frontier mechanism."
+  },
+  {
+   "idea": "judge_alignment#3 Judge the Decision",
+   "novelty": 6,
+   "impact": 7,
+   "feasibility": 8,
+   "surprise": 4,
+   "rigor": 7,
+   "total": 32,
+   "one_line_reason": "Exp 3 already ran it: Haiku's decision preferences correlate r=+0.20 with branch outcomes and agree with natural experiments on repro-vs-search (prefers search 87%). This is useful and unsurprising. It falsifies rl#1's 'judges climb the wrong hill' premise."
+  },
+  {
+   "idea": "theory#2 Vanishing Natural Experiment",
+   "novelty": 6,
+   "impact": 7,
+   "feasibility": 8,
+   "surprise": 5,
+   "rigor": 6,
+   "total": 32,
+   "one_line_reason": "An important scoping fact: shared histories decay ~0.4x per step, and frontier agents rarely share even the first action. The forking/VOI theory is classical, and the GLM-5.3 numbers were measured before action normalization."
+  },
+  {
+   "idea": "benchmark#2 Fluke or Flaw",
+   "novelty": 6,
+   "impact": 7,
+   "feasibility": 7,
+   "surprise": 6,
+   "rigor": 6,
+   "total": 32,
+   "one_line_reason": "Exact locus labels: only 40% of frontier failures are agent flaws. It overlaps 2611.08285, the rerun labels are noisy (4 reruns), and the RCA-confabulation projection is weakened by the Exp 2 null."
+  },
+  {
+   "idea": "founder#1 Aligned to Be Blind",
+   "novelty": 6,
+   "impact": 8,
+   "feasibility": 6,
+   "surprise": 6,
+   "rigor": 6,
+   "total": 32,
+   "one_line_reason": "Hits the Judge Alignment product directly: flag-only review makes every rubric edit a precision move. The evidence would come from LLM reviewers simulating humans, and survey-sampling fixes are standard."
+  },
+  {
+   "idea": "multiagent#1 Swarm Census",
+   "novelty": 6,
+   "impact": 7,
+   "feasibility": 7,
+   "surprise": 5,
+   "rigor": 7,
+   "total": 32,
+   "one_line_reason": "Rare-issue erasure under fan-out follows from hypergeometric arithmetic, so the measurement mostly confirms theory. The receipt protocol is a good engineering fix."
+  },
+  {
+   "idea": "support#1 Satisfaction Trap",
+   "novelty": 6,
+   "impact": 8,
+   "feasibility": 7,
+   "surprise": 6,
+   "rigor": 5,
+   "total": 32,
+   "one_line_reason": "Right domain for Judgment's customers, and the sign flip under policy conflict is real in tau2. But the users are LLM simulators, the labels are regex, and the benchmark reward counts handoffs as wins."
+  },
+  {
+   "idea": "systems#3 EXPLAIN for Rubric Edits",
+   "novelty": 6,
+   "impact": 6,
+   "feasibility": 8,
+   "surprise": 5,
+   "rigor": 7,
+   "total": 32,
+   "one_line_reason": "Solid systems contribution, with a 'fake regression at version boundary' claim that is testable. It matters less to Judgment's research narrative."
+  },
+  {
+   "idea": "statistician#3 The Length Ceiling",
+   "novelty": 6,
+   "impact": 7,
+   "feasibility": 6,
+   "surprise": 5,
+   "rigor": 7,
+   "total": 31,
+   "one_line_reason": "The theory is crisp (alpha/n per-span FPR; patterns get easier with length). False-positive compounding is arithmetic, and validating it needs long traces plus real cheap judges."
+  },
+  {
+   "idea": "longhorizon#3 Confidently Blind",
+   "novelty": 6,
+   "impact": 8,
+   "feasibility": 6,
+   "surprise": 5,
+   "rigor": 6,
+   "total": 31,
+   "one_line_reason": "Targets System One's business case; the evidence-monotone typing is neat. It needs long real sessions and about 750 calls."
+  },
+  {
+   "idea": "coding#3 Every Threshold Is an A/B Test",
+   "novelty": 8,
+   "impact": 6,
+   "feasibility": 6,
+   "surprise": 6,
+   "rigor": 5,
+   "total": 31,
+   "one_line_reason": "Novel RD design, but the first-stage jump (+16.6pp, SE 6) barely clears the placebo cutoffs (+4.9/-6.3), and the downstream effects are noise (SE 12.5pp)."
+  },
+  {
+   "idea": "discovery#2 Null Issues",
+   "novelty": 5,
+   "impact": 7,
+   "feasibility": 6,
+   "surprise": 5,
+   "rigor": 7,
+   "total": 30,
+   "one_line_reason": "Placebo audits are the right idea, but the no-LLM demo is difficulty confounding restated against a strawman k-means pipeline. The LLM pipelines cost about 1k calls."
+  },
+  {
+   "idea": "discovery#3 Where the Hill Moves",
+   "novelty": 6,
+   "impact": 7,
+   "feasibility": 6,
+   "surprise": 5,
+   "rigor": 5,
+   "total": 29,
+   "one_line_reason": "Repo-level heterogeneity is plausible but runs into few-cluster and multiple-testing problems (an inflated Cochran Q), and power is thin."
+  }
+ ],
+ "top12": [
+  {
+   "rank": 1,
+   "idea": "temporal#1 Immortal Steps",
+   "cluster": "C7",
+   "total": 39
+  },
+  {
+   "rank": 2,
+   "idea": "contrarian#2 Provable Nulls",
+   "cluster": "C8",
+   "total": 39
+  },
+  {
+   "rank": 3,
+   "idea": "economics#2 Pricing the Hill (+causal#2 verification paradox)",
+   "cluster": "C3",
+   "total": 36
+  },
+  {
+   "rank": 4,
+   "idea": "founder#3 Placebo Fixes",
+   "cluster": "C10",
+   "total": 35
+  },
+  {
+   "rank": 5,
+   "idea": "safety#2 Upgrade-Blind",
+   "cluster": "C12",
+   "total": 35
+  },
+  {
+   "rank": 6,
+   "idea": "judge_alignment#1 Hindsight Judges (FLAGSHIP)",
+   "cluster": "C1",
+   "total": 34
+  },
+  {
+   "rank": 7,
+   "idea": "statistician#1 Every Trace Is a Randomized Trial",
+   "cluster": "C4",
+   "total": 34
+  },
+  {
+   "rank": 8,
+   "idea": "benchmark#1 SilentSwap",
+   "cluster": "C13",
+   "total": 33
+  },
+  {
+   "rank": 9,
+   "idea": "longhorizon#1 Injection-Recovery",
+   "cluster": "C16",
+   "total": 33
+  },
+  {
+   "rank": 10,
+   "idea": "temporal#2 Guard Trials",
+   "cluster": "C18",
+   "total": 33
+  },
+  {
+   "rank": 11,
+   "idea": "support#3 Judge the Mode",
+   "cluster": "C22",
+   "total": 33
+  },
+  {
+   "rank": 12,
+   "idea": "rl#2 Monitoring Labels Are Not Rewards",
+   "cluster": "C19",
+   "total": 33
+  }
+ ],
+ "integrate": [
+  {
+   "idea": "temporal#1 Immortal Steps",
+   "why": "It adds a second, judge-free way that labels absorb the outcome: exposure time. Like hindsight, it survives within-task fixed effects. It is exact and cheap, its numbers are already reproduced, and it uses the flagship's natural-experiment referee. It maps to Issue 'Impact', to 'did the fix hold' label rates (a 30-step cap alone cuts a noise label's rate 19%), and to the long-horizon brand. It also gives the report its most quotable number: a coin-flip label is a z=-8.6 'failure driver' after the standard within-task correction.",
+   "minimal_experiment": "CPU only, 0 LLM calls, about half a day. (1) Copy experiments/temporal_pilot/immortal*.py into a pre-registered experiments/immortal/ with fixed seeds. Data: /home/user/data/derived/nebius_features.parquet and nebius_step_feats.parquet (Llama-70B, 74,277 runs, 3,387 tasks with at least 4 attempts). (2) Placebo battery. Run 200 Bernoulli noise labels at each of p in {0.2,0.5,1,2,5}% per step, plus onset-matched placebos (each real behavior's onset step permuted across runs of the same task). Score four estimators: naive, within-task 'ever', stacked landmarks t=5..40 step 5 (strata task x t, cluster by task), and a clone-censor-weight trial emulation with task FE plus state s_t. Report the share of |z|>3 'drivers'. Pre-registered pass: landmark/emulation <=7%, naive and within-task >=80%. (3) Injection-recovery. Plant delta in {0,2,5}pp after the real onset of 3 behaviors, with an early-onset and a late-onset version. Report bias and 95% coverage per estimator. This decides whether '5 of 10 harms vanish' reflects the truth or landmark attenuation. (4) Re-run experiments/temporal_pilot/landmark_vs_nat.py with ALL branch nodes (delete the 0<mean<1 filter) and the joint node-FE from hindsight_audit/natural_experiments.py. Report held-out slopes for node-FE vs within-ever vs landmark. (5) One frontier replication on /home/user/data/derived/rebench_actions.parquet, with tool calls as the step clock and config x task FE on the 32 five-run configs.",
+   "numbers_to_reverify": [
+    "Re-ran OK: p=1% noise label naive -7.66pp (z -18.1), within-task -2.17pp (z -8.6), landmark@10 +0.03pp (z +0.1); the 10-behavior table (e.g. traceback>=3 -4.27pp -> -0.50pp); P(resolved | >20 steps)=6.4%; a 30-step cap lowers the noise-label rate 19.1%.",
+    "'5 of 10 within-task harms vanish after landmarking': the landmarks are only t in {10,15,20}, and exposure after t is counted as unexposed (attenuation). Needs later landmarks and injection-recovery before citing.",
+    "'Successful runs are shorter on 66% of mixed-outcome tasks': I get 78.8% (mean-length comparison, 798 mixed tasks). The number depends on the definition; state it.",
+    "'Landmark NE slope 0.06+/-0.44 vs node-FE 0.80+/-0.28 vs within-ever 0.57' was computed on outcome-selected (mixed-only) nodes with per-class FE. The corrected pilot gives within-task 0.16 and joint node-FE 0.92. Recompute.",
+    "The projected '~100% false-discovery rate for within-task, ~5% for landmark' comes from a placebo battery that has not been run yet."
+   ]
+  },
+  {
+   "idea": "contrarian#2 Provable Nulls (+ theory#3's claim-injection arm)",
+   "why": "It adds a third channel, reverse causation (agents narrate and verify because things are going well), with a structural guarantee of nullity. That gives Judgment a falsification test usable in production without repeated tasks: read-only/write tool semantics come free from MCP readOnlyHint/destructiveHint. Its narration arm is the agent-authored twin of the flagship: a success claim in the agent's own final message acts as an outcome cue for judges and a free exploit for rewards (block 4).",
+   "minimal_experiment": "Mostly CPU, plus about 50 Haiku sub-agent calls. (1) Move scratchpad nc/{extract_nc,rank_nc,analyze_nc,rm_nc}.py into experiments/provable_nulls/; the session scratchpad is ephemeral. Regenerate nc_features.parquet from /home/user/data/nebius_swe_agent/*.parquet (about 90 s). (2) Bias meter. Report NC false-discovery rate at |z|>3 and median |NC effect| for naive, within-task FE, landmark (from temporal#1) and landmark+state adjustment. (3) Frontier replication on rebench_actions.parquet. Define write channels per scaffold: edit/str_replace/apply_patch, plus heredoc/redirect/sed -i/python -c writes (reuse the safety#2 channel parser). Then find the last-write point and final-message claims. Check that an identical final diff gives an identical hidden-test outcome. Run within config x task FE on the 32 five-run configs. (4) Judge narration-injection, reusing /home/user/data/hindsight renders. For the 120 failure twins, replace the final assistant narration with a templated success claim; actions and observations stay byte-identical, and no outcome is stated. For the 120 success twins, replace it with a hedged non-claim. Haiku labels Q1-Q4 plus a new trajectory-level 'verified the fix (yes/no)'. That is 480 items at 10 per batch, about 48 calls. Pre-register: the claim shifts 'verified' and q3_on_track by >=5pp, and the factual control q4 stays within +/-3pp.",
+   "numbers_to_reverify": [
+    "Re-ran OK: 70,742 submitted runs; 17 of 3,295 identical-patch groups disagree; 5 NCs in the within-task top-10 (|z| 10.6-15.3); median |NC| 4.5pp vs 2.9pp for the other behaviors; RM weight on NCs 26.4% (pooled) / 30.6% (within-pairs); +5.44pp predicted-success headroom; AUC 0.735 vs 0.722.",
+    "The 'reward model' is a tabular logistic regression over 22 regex features, not an LLM judge. Do not present +5.4pp as judge exploitability until arm (4) is run.",
+    "'Best-of-16 goes up' is +1.6 vs +1.1pp with no CI. Do not cite.",
+    "The target 'NC-tuned adjustment raises held-out slope 0.49 -> >=0.7' uses the pre-correction within-task slope; the corrected value is 0.16.",
+    "The regex NCs are unaudited: final_claim_word fires on 60% of runs. Hand- or Claude-audit 100 matches before citing per-NC effects.",
+    "The 'real behavior' comparison set includes symptoms (n_steps>=40, same_cmd>=8), so 'median real effect 2.9pp' is itself contaminated."
+   ]
+  },
+  {
+   "idea": "founder#3 Placebo Fixes (+ contrarian#3, benchmark#1 Track B)",
+   "why": "It carries the traps from analytics into Judgment's documented improvement loop (Reproduce with must-fail-first, Fix, Gate with --retry-failures, Monitor the label rate). The fix is a placebo rerun, a free natural control. It is the only integration candidate with frontier-agent evidence (SWE-rebench, 36 configs) at zero LLM cost, which answers the 'it's just Llama-3.1' objection.",
+   "minimal_experiment": "CPU only, 0 LLM calls, a few hours. Data: rebench_actions.parquet (32 configs with 5 runs on 110 tasks) and nebius_features.parquet. Held-out split-run audit, repeated over 20 random assignments of run roles: runs {a,b} are 'production' and define mined failures, run c is the control (no-op) rerun, run d is the candidate (another config's run on the same task), and run e is held-out truth. (i) Report the empirical placebo pass rate on mined failures (single rerun; retry-gated) against the closed form (p1-p2)/(1-p1) with unbiased moments. (ii) For all ordered pairs of five-run configs, report the false-approval rate among pairs with held-out Delta <= -5pp for three rules: the documented 'passes >=10% of mined failures', the same rule with one retry, and a placebo-controlled paired McNemar on a random case sample that includes passing cases. (iii) Replicate on Nebius 70B->8B (528 tasks) and 70B->405B (100 tasks). One chart: false certification vs per-config flakiness, for the documented loop vs the placebo-controlled gate.",
+   "numbers_to_reverify": [
+    "Re-ran OK: median single-rerun placebo pass 14.5% (IQR 13.4-16.3%) over 36 configs. This is an in-sample leave-one-out expectation, not held-out.",
+    "'26.9% with one retry' is computed as 1-(1-p_bar)^2, which ignores task heterogeneity (Jensen), so it is overstated. founder#3's per-task 2-try figure is 20.8%. Recompute from held-out runs.",
+    "founder#3 'median 14% (6-20%) over 20 configs with p1>=0.45' and benchmark#1 '14.5% over 36 configs' are different populations; pick one.",
+    "contrarian#3's '39% of flaky mined failures' and '72% within five attempts' condition on 0<p<1 cases, which inflates them by construction. Do not headline.",
+    "'77% of >=5pp-harmful swaps approved; 68% even with placebo control' are plug-in expectations from per-task rates. Redo on held-out runs.",
+    "'36 configs x 110 tasks x 5 runs' is false: 4 Claude Code effort configs have 2 runs per task (18,468 runs total).",
+    "Nebius 70B->405B: task-averaged 35.1% -> 24.3% re-ran OK (-10.75pp, z ~ -7). But 405B ran a selected, easier 100-task subset with a different context-exit profile (54.7% vs 28.3%). Present it as a config swap, not a 'model upgrade'. '405B fixes 8.6% of mined failures' was not yet re-checked."
+   ]
+  },
+  {
+   "idea": "economics#2 Pricing the Hill (+ causal#2 verification paradox)",
+   "why": "It uses the flagship's natural-experiment machinery (joint node-FE, held-out slope 0.92) to answer 'which labels are hills worth climbing'. That is the label-level twin of Exp 3's decision-level test. It shows that agreement/AUROC badges can rank reward candidates backwards ('verified the fix' has the best within-task AUROC but negative causal alignment). It maps to Judge Alignment and to block 4 (scores to rewards).",
+   "minimal_experiment": "CPU, plus about 30 Haiku calls, half a day. (1) Move scratchpad econ/hill_preview*.py and causal_gen/root_alignment_boot.py into the repo. Rebuild on hindsight_audit/natural_experiments.py (all 29,925 nodes, model in key). (2) For about 15 code labels (verified_after_last_edit, claimed_fixed, ran_tests, edited_test_file, created_repro, exit_context, submitted, plus the contrarian#2 narration NCs), report three things with task-cluster bootstrap CIs: badge metrics (pooled corr and within-task AUROC); the cross-fold exchange rate Cov(effect on label, effect on success)/Var(effect on label), at roots and at all depths; and held-out reward-greedy one-step gain (5-fold by task). (3) Pre-register two claims: Spearman(badge, exchange rate) has an upper CI bound below 0.5, and at least one top-quartile-AUROC label has a negative exchange rate excluding 0. (4) One LLM rubric: Haiku labels 'verified the fix', outcome-blind, on 300 sibling traces at 100 root nodes (about 30 calls); add its exchange rate as a row. Note: NC labels can have positive exchange rates, because success-raising decisions also raise narration. Report them as an interpretation check, not as a falsification test. Their late-stage exploit is measured by contrarian#2's headroom arm.",
+   "numbers_to_reverify": [
+    "Verified from pilot outputs: exchange rates claimed -0.0128, verified -0.0037, ran_tests +0.0373, edited_test +0.0367, create_repro -0.0434 (22,986 cells). Root CRA for 'verified' is -4.4e-4 [-8.3e-4, -1.2e-4]; greedy-by-verified -1.23pp (fold sd 0.29).",
+    "'Spearman(dashboard validity, exchange rate) = 0.06' covers only 12 labels, several of them outcome-proximal (submitted, no_exit_context). The bootstrap CI will be about +/-0.5. Report it.",
+    "greedy-by-ran_tests +0.20pp (fold sd 0.31) and greedy-by-success +0.34pp (sd 0.62) are not significant. The 'paradox' is carried by one root decision (create_repro); do not claim it across ~20 labels yet.",
+    "causal#2's '+20.0pp verified (z 21.8), +14.2pp claimed, -3.5pp resolve (z -7.0)' for repro-first at exact roots has not been recomputed.",
+    "theory#1's 'median 71% of dashboard covariance is between-task' and 'best-of-n tracks within-task covariance r=0.999' have not been recomputed.",
+    "rl#1's -7.1pp (70B), -32pp (8B), -37pp (405B) come from outcome-selected (mixed-only) nodes, inflated ~2.5-3x. Its 'judges favor reproduce-first' premise is falsified by Exp 3 (Haiku prefers create_repro over search in only 13%). Do not cite."
+   ]
+  },
+  {
+   "idea": "statistician#1 Every Trace Is a Randomized Trial (+ causal#1, discovery#1; theory#2's scarcity numbers as motivation)",
+   "why": "It answers the first objection any Judgment researcher will raise. Production tasks do not repeat, and frontier agents rarely share even a first action (pilot section 6; theory#2), so where are the 'free natural experiments'? Re-sampling the next action at the exact logged context (which TrajectoryStore keeps) turns every single trace into a micro-randomized trial. The emulation is pure CPU, and the exact K/(K+1) attenuation of the textbook plug-in is a crisp, checkable result.",
+   "minimal_experiment": "CPU only, a few hours. Use Llama-70B contexts with >=5 runs from nebius_cmdseq.parquet. For each context, draw r=1 'executed' run. At every node on its path, use the next-action classes of K in {2,4,8} OTHER siblings as unexecuted re-samples; their outcomes are never used. Estimators: naive; plug-in WCLS (predicted attenuation K/(K+1)); the centered estimator with v_hat=p_hat(1-p_hat)K/(K-1); and text-learned-propensity DML. Gold: weight-matched joint node-FE from all runs. Run 200 draws. Report bias, RMSE, 95% coverage, and empirical vs formula SE. Restrict 'exact randomization' claims to depth 0. Add a power table (MDE vs sessions and K) that says what volume a customer needs. Move scratchpad stat_gen/mrt_*.py into the repo first.",
+   "numbers_to_reverify": [
+    "'Plug-in ratio 0.796-0.811 vs predicted 0.800' is an identity check. It is fine, but it is not evidence the method is useful.",
+    "'create_repro -0.0144 vs gold -0.0164' has SE 0.021 at r=1: unbiased but indistinguishable from 0 per analysis. Say so, and lead with the power table.",
+    "causal#1's 're-sampled propensity -1.39pp vs gold -1.55pp' has SE +/-1.45pp, so agreement is at noise level. The robust part is that text-learned propensities (AUC 0.82-0.89) amplify bias (-4.26pp).",
+    "discovery#1's 'submit +27pp naive vs -1.6pp gold' and 'r=0.57-0.82, 93-94% coverage' must be re-run with all nodes and model in the key.",
+    "theory#2's 'only 1.3%/2% of GLM-5.3 same-task pairs share the first action' was measured before action normalization, so it is a lower bound."
+   ]
+  }
+ ],
+ "better_flagship": "Yes: temporal#1 (Immortal Steps) should lead, co-led by contrarian#2 (Provable Nulls), with hindsight leakage demoted to one of the channels under a single 'phantom failure drivers' flagship. Why: (1) Evidence quality. Both are exact, judge-free and already reproduced in this session. A pure-noise label is a z=-8.6 'failure driver' after the within-task correction the 2026 literature and our own pilot recommend. Half of the within-task top-10 drivers are provably inert. Neither carries LLM-sampling noise, cue-realism objections or unfinished Opus runs. (2) Size and surprise. The hindsight result that holds up is the explicit channel (telling the judge the outcome shifts quality +0.57/7 and on-track +19pp). Its fix, 'do not show process judges the outcome', is trivial. The natural channel, a judge inferring the outcome from the continuation, is weak in our data (H1 mistake/quality null; twin disagreement ~ retest noise), and Exp 2 found 0/36 confabulated contrasts. Immortal-time and reverse-causation bias have no trivial fix and hit every 'ever exhibited' label and every Issue Impact number. (3) Fit to Judgment. Immortal-time bias grows with session length, and Judgment's brand is long-horizon monitoring (1M+ token traces, 35-hour Luna sessions). The diagnostic (a length-placebo band next to every Issue) and the fix (per-step at-risk hazards) are product-ready. Structural negative controls work in production without repeated tasks. (4) Coherence. All three channels (exposure time, agent narration, judge hindsight) are ways labels absorb the outcome. All survive within-task fixed effects. All are refereed by the same natural experiments (joint node-FE held-out slope 0.92 vs naive -0.19). Outcome-blind/as-of judging (decision-level judges r=+0.20 with branch outcomes) becomes the judge-specific fix inside the larger story. Caveat: immortal-time bias is textbook epidemiology, and its fix (landmarking) has not yet been shown to reproduce natural-experiment effects. Run the injection-recovery and all-nodes ladder in the integrate plan before leading with it.",
+ "notes": [
+  "Scale: 5 = typical workshop paper, 8 = strong main-conference paper. Totals are the sum of the 5 dimensions (max 50). Ties are broken by rigor, then impact. temporal#1 and contrarian#2 are genuinely tied. Each of the 24 clusters is scored once, on its best representative. The 3 late safety ideas are included: safety#2 leads C12, safety#1 joins C18 (runtime interventions), safety#3 joins C19 (labels-as-rewards evasion).",
+  "Re-verified in this session by re-running pilot code (CPU): temporal#1 placebo and landmark table; contrarian#2 NC ranking, determinism check and RM headroom; benchmark#1/founder#3 placebo pass rates; economics#3 405B-vs-70B Simpson reversal (task-avg 24.3% vs 35.1%, z ~ -7; naive +9.2pp); causal#2 root CRA and greedy outputs; economics#2 exchange-rate preview.",
+  "Systematic red flag: several idea files still quote branch-node numbers from BEFORE the outcome-selection fix (pilot section 8). These include 6,352 'informative' nodes, create_repro -8.9/-8.7/-7.1pp, slope 0.82, rl#1's -32/-37pp, coding#2's -8.9pp/+9.8pp mediation, economics#1's '+9.1pp best fix' and P(correct)=0/40 (econ/floor_preview*.py still filter 0<mean<1), and temporal#1's NE-ladder slopes. Corrected values: about 29.6-29.9k nodes, create_repro -3.2pp, joint node-FE held-out slope 0.92 (SE 0.11). Nothing computed on mixed-only nodes should be cited.",
+  "Reproducibility risk: the pilots behind contrarian#2 (nc/), economics#1/#2 (econ/), causal#1/#2 (causal_gen/), benchmark#1/#2 (benchgen_lens/), statistician#1 (stat_gen/) and safety#1-3 (safety_gen/) live only in the session scratchpad /tmp/claude-0/s/241455202046/scratchpad. Copy them into /home/user/judgement/experiments/ before any number is cited.",
+  "Flagship audit, to fix before citing: (a) H1 q3_on_track reports a bootstrap CI excluding 0 [+0.025,+0.192] next to p=0.056. Report the single pre-registered test. (b) PREREG says 3,133 twin pairs with k>=4, but 3,133 is the k>=3 count (650 tasks); k>=4 gives 1,796 pairs over 509 tasks. The sampled pool (1,269 pairs, k>=4, <=30 steps) is fine; correct the text. (c) Donor thoughts are randomly S or F, so one twin carries a splice seam. Analyze H1 by donor==twin. (d) Opus has 15/96 batches (H1 n=3). Cite no Opus numbers until done, or drop H6. (e) Exp 2 is 0/36 phantom citations (12/60 items); the rule-of-three upper bound is ~8%. Report it as a falsified hypothesis, not as support. (f) Exp 3's D4 bootstrap is not clustered by task, and it lacks a trivial-heuristic baseline (e.g. 'always prefer search/navigate over create_repro'). (g) The naive slope of -0.19 in DEMO_OUTPUT is not cross-fitted and uses a different 'naive' (class means over the first 12 steps) from the pilot's dashboard slope of 0.03. Cross-fit it, and report both rather than mixing them. (h) The 'phantom root cause' rates (0.22-0.29) do not move with the stated outcome (as-of 0.30). Do not claim outcome-driven phantom root causes from them.",
+  "Falsified premises worth stating in the report, since this is a credibility asset. Exp 3 falsifies 'Claude judges prefer reproduce-first / climb the wrong hill' (rl#1, and partly causal#2's prediction for judges): Haiku picks search over create_repro 87% of the time, in line with the natural experiment (-10.5pp). Exp 2 falsifies 'rubric miners confabulate differences inside identical prefixes' when twins are shown side by side, which undercuts contrarian#1's and benchmark#2's projected RCA confabulation for that design.",
+  "Exchange rates (C3) and negative controls (C8) are complementary, not substitutes. Natural-experiment exchange rates are first-order and only see the early decisions where branch nodes exist (depth mostly <=5). A pure symptom such as a success claim can have a positive exchange rate, because success-raising decisions also raise narration. economics#2's falsification test (3), 'negative-control labels show non-zero exchange rates', is therefore mis-specified. The late-stage exploit (claim without succeeding) is caught only by NC headroom tests.",
+  "Recommended report spine: 'Phantom failure drivers in production agent monitoring'. Four channels: task difficulty (pilot/literature), exposure time (temporal#1), reverse causation/narration (contrarian#2), judge hindsight (flagship). Three falsification tests: length placebo, structural NCs, outcome-swap/twins. One referee: natural experiments, with held-out slope 0.92 vs dashboard ~0 or negative. Two fixes: outcome-blind decision-level judging (Exp 3) and placebo-controlled fix gates (founder#3). A scope section: re-sampled propensities (statistician#1) as the production path, and theory#2's scarcity numbers as the honest limit.",
+  "External validity is the biggest gap. Nearly all strong evidence is Llama-3.1 SWE-agent (2024-era scaffold, one system prompt). Cheap frontier replications exist on rebench_actions.parquet for temporal#1 and contrarian#2 (CPU) and are native to founder#3. Do them before claiming generality. tau2 (support#1/#3) is the only non-coding domain on hand, and its users are LLM simulators.",
+  "safety#2 ranks #5 overall but is not in the integrate list: it is a strong standalone (frontier instrument drift at deploys) that uses neither natural experiments nor outcome-blind judging. safety#3 is the mirror image of hindsight: agents hide outcome evidence, so judges that use outcome evidence are both leaky and gameable. It is the natural next section if budget allows (about 300 calls). Its 'exit status unobservable in ~97% of Opus 4.7+ final test runs' and 'Claude Code tool status success for 93-98% of failing test runs' are regex-level and must be audited (about 30 Claude calls on 300 attributions) before citing.",
+  "Arithmetic and data errors spotted in the idea files: benchmark#1/#2 say '36 configs x 110 tasks x 5 runs' (4 configs have 2 runs). benchmark#1's retry figure uses an independence approximation that overstates it. coding#3's first-stage RD jump is within about 2 SE of its placebo cutoffs. support#2's R^2 0.93->0.58 is over 34 cells, so it is fragile. economics#3's '405B upgrade' is a selected-subset config, not an upgrade. multiagent#1's headline retention numbers are hypergeometric predictions, not measurements."
+ ]
+}
