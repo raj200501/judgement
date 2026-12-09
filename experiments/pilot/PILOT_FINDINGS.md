@@ -33,3 +33,13 @@ sampling randomness. At such branch points the next-action choice is as-if rando
 ## 4. Mechanism (mechanism_check.py) — same branch nodes, other outcomes
 Choosing `create_repro` next causes: resolve −8.95pp (z −6.4); context-overflow exit +9.8pp (z +7.7);
 +7.9 steps (z +9.4); +1.0 syntax-error-rejected edits (z +4.4). Reproduce-first burns this agent's context budget.
+
+## 5. Held-out validation (heldout_branch_validation.py) — 5-fold split by task
+Estimate per-action-class effects on train tasks, predict node-demeaned outcomes at branch nodes of held-out tasks.
+Calibration slope (ideal 1.0) / correlation:
+- node fixed-effects (natural experiment): slope +0.82 ± 0.15, corr +0.040
+- dashboard-style "trajectory has behavior" naive association: slope +0.09 ± 0.08, corr +0.007 (≈ useless)
+- within-task trajectory-level FE: slope +0.49 ± 0.26, corr +0.014
+- naive pooled over branch-node rows only: slope +0.79, corr +0.040 (restricting to branch nodes already balances tasks)
+Reading: estimates computed the way observability dashboards compute them do not predict which decision wins on new tasks;
+natural-experiment estimates do, and are roughly calibrated.
