@@ -184,7 +184,7 @@ each of them without labels or extra rollouts.</p>
 <p class="note">__INTRO__</p>
 </div>
 <div class="rd" aria-label="Key figures">
-<div><b>+0.57</b>Haiku's rating of byte-identical early steps, told the run succeeded vs failed (1-7 scale)</div>
+<div><b>+0.57</b>Haiku's rating of byte-identical early steps, told the run succeeded vs failed (1-7 scale). Told nothing, Opus still shifts them +0.26</div>
 <div><b>200 of 200</b>coin-flip labels flagged as failure drivers with within-task fixed effects; 2 of 200 with landmarks</div>
 <div><b>#1 of 25</b>Llama "driver" by z: success words in the final message, which cannot change the test result</div>
 <div><b>−4.4 pp</b>resolve rate when the Llama agent writes a repro script first instead of searching (natural experiments)</div>

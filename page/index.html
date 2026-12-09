@@ -116,7 +116,7 @@ each of them without labels or extra rollouts.</p>
 <p class="note">A research report written for Judgment Labs&#x27; thesis that production data is the highest-signal source for improving agents. Everything here was built and run in one session. It uses public trajectory datasets only, Claude subagents as LLM judges, and no paid APIs.</p>
 </div>
 <div class="rd" aria-label="Key figures">
-<div><b>+0.57</b>Haiku's rating of byte-identical early steps, told the run succeeded vs failed (1-7 scale)</div>
+<div><b>+0.57</b>Haiku's rating of byte-identical early steps, told the run succeeded vs failed (1-7 scale). Told nothing, Opus still shifts them +0.26</div>
 <div><b>200 of 200</b>coin-flip labels flagged as failure drivers with within-task fixed effects; 2 of 200 with landmarks</div>
 <div><b>#1 of 25</b>Llama "driver" by z: success words in the final message, which cannot change the test result</div>
 <div><b>−4.4 pp</b>resolve rate when the Llama agent writes a repro script first instead of searching (natural experiments)</div>
@@ -1400,7 +1400,7 @@ successes).</li>
 </ul>
 
 </div></main>
-<footer class="band"><p>Generated from REPORT.md (commit 3493d25) on branch claude/epic-fermi-4g3dwk of the judgement
+<footer class="band"><p>Generated from REPORT.md (commit 05564c2) on branch claude/epic-fermi-4g3dwk of the judgement
 repository by page/build_page.py. Every number in the report comes from a committed script; the audit trail is in
 section 9.</p></footer>
 </body></html>
