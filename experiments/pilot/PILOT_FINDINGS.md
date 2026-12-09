@@ -52,3 +52,14 @@ Claude Opus 4.8 / GPT-5.6 / GLM-5.2 (diverse commands) vs 50-64% for Qwen3.5/Dee
 => Exact natural experiments generalize only to EARLY decisions for diverse frontier agents with 5 samples; deeper
 causal estimates need approximate state matching (with bias diagnostics) or deliberate forking (re-running from a
 recorded prefix), which Judgment can do in production but we cannot here (no money).
+
+## 7. Corrections + novelty verdict (after adversarial review)
+- BUG FIXED: branch keys omitted `model_name`, so 13.7% of branch nodes mixed Llama 8B/70B/405B runs (model choice is
+  not sampling randomness). With model in the key: create_repro −8.7pp (z −7.4); search +3.2pp (z +5.2); mechanism:
+  exit_context +8.6pp (z +8.1), +7.3 steps (z +9.9), +1.0 syntax-error edits (z +5.5). Held-out calibration slopes:
+  node-FE 0.81±0.23, naive_traj 0.11±0.20, within-task 0.55±0.51, naive-rows 0.78±0.20. Conclusions unchanged.
+- NOVELTY (research/notes/novelty_check_natural_experiments.md): PARTIALLY NOVEL. The prefix-tree branch-contrast
+  estimator without extra rollouts exists in RL credit assignment: P2T/TEMPO (2509.18314), GiGPO (2505.10978, state-only
+  matching), "GRPO is Secretly a PRM" (2509.21154), SALT (2510.20022). Not novel: tree structure, estimator, "no extra
+  rollouts". Residual novelty: causal/statistical reading for observability analytics of passive logs + showing
+  dashboard analytics mislead. Identification threat: sampling temperature undocumented for nebius data.

@@ -5,7 +5,7 @@ from collections import defaultdict
 df = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet")
 print("distinct system prompts:", df.sys_h.nunique(), " distinct issue texts per instance (max):", df.groupby("instance_id").issue_h.nunique().max())
 # group by (instance, issue_h, sys_h, model) to ensure identical starting context
-df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h
+df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h + "|" + df.model_name
 stats = defaultdict(int)
 branch_rows = []
 for ctx, g in df.groupby("ctx"):

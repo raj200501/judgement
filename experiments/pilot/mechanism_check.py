@@ -6,7 +6,7 @@ ft = pd.read_parquet("/home/user/data/derived/nebius_features.parquet", columns=
 cs = cs.reset_index(drop=True); ft = ft.reset_index(drop=True)
 cs["exit_ctx"] = ft.exit_status.str.contains("exit_context").astype(float).values
 cs["steps"] = ft.n_steps.values; cs["synerr"] = ft.n_syntax_err_edits.values
-cs["ctx"] = cs.instance_id + "|" + cs.issue_h + "|" + cs.sys_h
+cs["ctx"] = cs.instance_id + "|" + cs.issue_h + "|" + cs.sys_h + "|" + cs.model_name
 rows = []
 for ctx, g in cs.groupby("ctx"):
     if len(g) < 4: continue
