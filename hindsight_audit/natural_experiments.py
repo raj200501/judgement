@@ -69,3 +69,59 @@ def heldout_calibration(R, n_folds=5, seed=0):
     res = P.y - slope * P.pred
     se = float(np.sqrt(((P.pred * res).groupby(P.group).sum() ** 2).sum()) / den) if den > 0 else np.nan
     return dict(slope=slope, se=se, n=len(P))
+
+def class_branch_nodes(contexts, groups, histories, classes, outcomes, min_runs=3, max_depth=12):
+    """Decision nodes straight from logs. Runs of one context whose history keys agree on steps 0..d-1 are siblings at
+    depth d; they are split by the class of their step-d action. A node is kept when >= 2 classes have >= min_runs
+    runs. For exact identification use history keys that hash everything the agent saw and wrote (reasoning text,
+    action, observation); at depth 0 the history is just the prompt, so the first action is randomized by sampling.
+    Returns (nodes, R): nodes has one row per node; R has one row per (node, run) with columns node, group, depth,
+    cls, y, run -- the input of joint_effects / heldout_calibration / contrast_effect."""
+    from collections import defaultdict
+    by = defaultdict(list)
+    for i, c in enumerate(contexts): by[c].append(i)
+    nodes, rows = [], []
+    for ctx, idx0 in by.items():
+        if len(idx0) < 2 * min_runs: continue
+        frontier = {(): idx0}
+        for d in range(max_depth):
+            new = {}
+            for pref, idx in frontier.items():
+                at = [i for i in idx if len(histories[i]) > d and len(classes[i]) > d]
+                byc = defaultdict(list)
+                for i in at: byc[classes[i][d]].append(i)
+                big = {c: v for c, v in byc.items() if len(v) >= min_runs}
+                if len(big) >= 2:
+                    nid = len(nodes)
+                    nodes.append(dict(node=nid, context=ctx, group=groups[idx[0]], depth=d, n=len(at),
+                                      branches={c: len(v) for c, v in big.items()}))
+                    for i in at:
+                        rows.append(dict(node=nid, group=groups[i], depth=d, cls=classes[i][d], y=float(outcomes[i]), run=i))
+                ch = defaultdict(list)
+                for i in at: ch[histories[i][d]].append(i)
+                for k, v in ch.items():
+                    if len(v) >= 2 * min_runs: new[pref + (k,)] = v
+            frontier = new
+            if not frontier: break
+    return pd.DataFrame(nodes), pd.DataFrame(rows)
+
+def contrast_effect(R, a, b, min_runs=3, n_boot=2000, seed=0):
+    """Effect of choosing class a instead of b at nodes where both have >= min_runs sibling runs: per-node success-rate
+    difference, weighted by 1/(1/n_a + 1/n_b), with a 95% CI from a bootstrap clustered by group. Also returns the
+    share of those siblings that chose a, so effect * share is the gain available by never choosing the worse class."""
+    G = R[R.cls.isin([a, b])].groupby(["node", "cls"]).agg(n=("y", "size"), s=("y", "mean"), group=("group", "first")).reset_index()
+    W = G.pivot(index="node", columns="cls", values=["n", "s"]).dropna()
+    if len(W) == 0 or a not in W["n"].columns or b not in W["n"].columns:
+        return dict(n_nodes=0)
+    W = W[(W["n"][a] >= min_runs) & (W["n"][b] >= min_runs)]
+    if len(W) == 0: return dict(n_nodes=0)
+    d = (W["s"][a] - W["s"][b]).values; w = (1 / (1 / W["n"][a] + 1 / W["n"][b])).values
+    grp = G.drop_duplicates("node").set_index("node").loc[W.index, "group"].values
+    est = float(np.sum(w * d) / np.sum(w))
+    rng = np.random.default_rng(seed); ug = np.unique(grp); gi = {u: np.where(grp == u)[0] for u in ug}
+    bs = []
+    for _ in range(n_boot):
+        take = np.concatenate([gi[u] for u in rng.choice(ug, len(ug))]); bs.append(np.sum(w[take] * d[take]) / np.sum(w[take]))
+    lo, hi = np.percentile(bs, [2.5, 97.5])
+    share_a = float(W["n"][a].sum() / (W["n"][a].sum() + W["n"][b].sum()))
+    return dict(n_nodes=int(len(W)), n_groups=int(len(ug)), effect=est, lo=float(lo), hi=float(hi), share_a=share_a)

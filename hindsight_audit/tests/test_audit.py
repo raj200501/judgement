@@ -54,3 +54,28 @@ def test_swap_audit():
 
 if __name__ == "__main__":
     test_node_effects_recover_planted_effect(); test_twins_and_leaky_judge(); test_swap_audit(); print("all tests passed")
+
+def _class_logs(seed=0, n_ctx=400, runs=10, effect=-0.10):
+    """Depth-0 sampled choice between 'search' and 'repro' (p=0.5 each); 'repro' changes success by `effect`.
+    Later steps are random. Task difficulty varies by context."""
+    rng = np.random.default_rng(seed)
+    ctx, grp, hist, cls, ys = [], [], [], [], []
+    for c in range(n_ctx):
+        base = rng.uniform(0.2, 0.7)
+        for r in range(runs):
+            first = "repro" if rng.random() < 0.5 else "search"
+            later = [str(rng.integers(0, 3)) for _ in range(3)]
+            ys.append(float(rng.random() < np.clip(base + (effect if first == "repro" else 0.0), 0.01, 0.99)))
+            ctx.append(c); grp.append(c); hist.append([first] + later); cls.append([first] + ["other"] * 3)
+    return ctx, grp, hist, cls, ys
+
+def test_class_branch_nodes_recover_effect_and_null():
+    from hindsight_audit import class_branch_nodes, contrast_effect
+    for eff in (-0.10, 0.0):
+        N, R = class_branch_nodes(*_class_logs(effect=eff))
+        e = contrast_effect(R[R.depth == 0], "repro", "search")
+        assert e["n_nodes"] > 300, e
+        assert e["lo"] < eff < e["hi"], (eff, e)
+        assert abs(e["share_a"] - 0.5) < 0.05
+        if eff == 0.0:
+            assert e["lo"] < 0 < e["hi"]

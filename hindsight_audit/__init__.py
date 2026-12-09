@@ -14,6 +14,6 @@ from .trajectory import Step, Trajectory
 from .twins import find_twins, branch_nodes, TwinPair, BranchNode
 from .audit import paired_effect, twin_gap, outcome_swap_effect, phantom_auc
 from .asof import asof_view
-from .natural_experiments import node_effects, heldout_calibration
+from .natural_experiments import node_effects, joint_effects, heldout_calibration, class_branch_nodes, contrast_effect
 __all__ = ["Step", "Trajectory", "find_twins", "branch_nodes", "TwinPair", "BranchNode", "paired_effect", "twin_gap",
-           "outcome_swap_effect", "phantom_auc", "asof_view", "node_effects", "heldout_calibration"]
+           "outcome_swap_effect", "phantom_auc", "asof_view", "node_effects", "joint_effects", "heldout_calibration", "class_branch_nodes", "contrast_effect"]
