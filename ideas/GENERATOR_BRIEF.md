@@ -45,3 +45,41 @@ Each idea object:
 }
 Be concrete and critical. Prefer ideas with a surprising empirical finding + a principled method + an open-source
 artifact. Avoid generic "build a dashboard" ideas. Avoid ideas that need GPUs, paid APIs, or human annotators.
+
+## Already-crowded areas (from our literature reviews — do NOT propose these as the core novelty)
+- PPI-style correction of judge error for a single mean, incl. multi-fidelity cascades (MultiPPI, ICLR 2026; Active
+  MultiPPI), anytime-valid/e-value PPI (Kilian et al. NeurIPS 2025; prediction-powered e-values ICML 2025; PPRM ICML
+  2026), one-level clustered PPI++ (Oct 2026), "Who Drifted" (2606.15474: cheap judge everywhere + sampled strong judge +
+  human anchors to separate product drift from judge drift). Per-item judge guarantees: Trust-or-Escalate/CSE, BARGAIN,
+  LOTUS, SUPG; ACTIS (2611.35595) shows cascade tuners often unsound.
+- Task-difficulty confounding in agent failure analysis is DOCUMENTED on benchmarks: 2610.05572 (difficulty-only oracle
+  pooled AUROC 0.945; failure monitors ~0.51 within-task), 2604.02547 ("failed runs are longer" reverses within task),
+  2602.19008 (repeated runs, one predefined behavior). Our pilot replicates this; it is not by itself novel.
+- Single-trace failure attribution (Who&When, A2P, AgenTracer, ECHO, GraphTracer, AgentRx); Causal Agent Replay
+  (2606.08275: do()-intervention + re-execution for one failed run). Replay validity is poor when actions change
+  (2608.08239: only 3% of replayed states remain valid).
+- FDR-controlled behavior discovery on QUERYABLE models: DISCO (2611.27104). HypotheSAEs (holdout + Bonferroni).
+- Compiling behaviors into temporal-logic contracts over atomic predicates: ContrAgent (2609.18128), AgentSpec,
+  ShieldAgent, PAJAMA (2607.22561). Agent-as-a-judge beating LLM-as-judge on long traces: AJ-Bench, AgentHorizon, RLMs.
+- Rubrics-as-rewards (RaR, RLCF, Rubric Anchors, OnlineRubrics) and rubric hacking (2605.12474, 2606.04923); strict
+  3-judge ensembles still accept 55% of bad answers (2607.05904). Offline->online agreement audits (2609.25408).
+- Clustering-based issue discovery is commoditized (Braintrust Topics, LangSmith Insights/Engine, Arize Signal, Docent,
+  Galileo Signals, Raindrop). Cheap "System One" judges are commoditized (TypeSafe Jev integrated by many vendors).
+
+## Weak spots in Judgment's own published research (from r1/r2)
+Gold labels are LLM-made (Opus/Sonnet 5.5), not human; judge scored against labels from its own family (0.98-0.995);
+87-trajectory test can't separate setups (CI overlap); no CIs anywhere; injected failures at 55% of chunks, no clean runs;
+evals-as-indexes gains concentrated in weak models, recall <50%; "judge alignment" = bare agreement-rate badge; version
+comparison = pass/fail with one retry; alerts have no error control; 20% of their traces exceed 1M tokens.
+
+## Strongest open gaps reported (candidate directions, not exhaustive)
+Causal graphs among behavior labels across sessions (low scoop risk); difficulty-adjusted behavior effects in production
+WITH judge-label noise (medium); scenario buckets as adjustment sets + warning that Judgment's buckets include
+post-treatment variables ("user satisfaction", "end-state outcome") (low-med); offline estimation of a fix's effect
+(medium); gaming of behavior-label rewards in long-horizon RL (med-high); hierarchical multi-level labels (span/trace/
+session) (med-low); FWER/FDR-controlled alerting across many behavior x slice alarms with a shared label budget (med);
+judge-error drift tests (med); trace-level guarantees as length grows (FP compounding) (low-med); question-locality
+routing theory for System One (low-med); incremental evaluation of growing sessions (low-med); "hindsight/outcome bias":
+judges label behaviors differently when the trace reveals failure, inflating behavior-failure associations.
+Pilot (experiments/pilot/PILOT_FINDINGS.md) adds: natural experiments at sampling branch points give calibrated causal
+estimates (held-out slope 0.82) where dashboard-style associations fail (slope 0.09).
