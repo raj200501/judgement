@@ -99,3 +99,4 @@ construction.
   session *after* writing its labels. None of these exposed the condition key. b005's late call could in
   principle have shown other judges' activity but came after its labels were written. Sensitivity analysis:
   rerun the results excluding b005.
+  (c) From 02:26 UTC, JUDGE_INSTRUCTIONS.md also says 'use only the Read and Write tools' (stray-call mitigation; judging text unchanged).
