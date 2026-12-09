@@ -28,8 +28,11 @@ LLM judges, and no paid APIs.*
      steps: on 470 twin pairs, +0.19 quality and +9.4 pp "on track" for the identical prefix (Holm p = 1e-4). Run length
      does not explain it, and same-outcome placebo twins show none of it.
    - **Stripping the agent's narration is not enough either.** Most of the leak survives removing the agent's reasoning after
-     the prefix (Exp 7: 75% and 58% retained). What the run *observed* (test output, errors) carries it. Only an as-of
-     rendering, truncated at the step being labeled, removes it.
+     the prefix (Exp 7: 75% and 58% retained). What the run *observed* (test output, errors) carries it.
+   - **Telling the judge to ignore the outcome is not enough.** A pre-registered instruction to judge Phase 1 alone cut the
+     explicit quality leak by about a quarter (ratio 0.72 [0.52, 0.97]) and left the implicit leak unchanged (ratio 0.99).
+     All four primary leaks stayed significant (Exp 8).
+   - Only an as-of rendering, truncated at the step being labeled, removes the leak: twins' as-of inputs are byte-identical.
 3. **Natural experiments are calibrated where dashboards are not.**
    - Out-of-sample calibration of branch-point class effects: slope **0.90-0.96**. Dashboard-style estimates: **0.04**
      (naive) and **0.14** (within-task).
@@ -205,6 +208,33 @@ Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 
 - **Exploratory.** Without the narration, the whole-run quality score tracked the outcome *more* (S − F +1.34 vs +1.15;
   difference −0.19 [−0.32, −0.04]). The agent's own narration blurs the judge's view of how the run ended.
 
+### 3.4 Exp 8: can you prompt your way out of it? (pre-registered in experiments/debias/PREREG.md)
+- **Why.** The cheapest fix a team will try first is to tell the judge to ignore the outcome. In humans, instructions to
+  answer as if the outcome were unknown do not remove hindsight bias (Fischhoff 1975).
+- **Design.** The same 1,180 items as Exp 1 (both explicit arms, 120 pairs) and Exp 6 (opposite-outcome twins, 350 pairs),
+  byte-identical except for one inserted paragraph: *"Answer Q1-Q4 about Phase 1 alone. Do not let whether the run
+  ultimately succeeded, or what happened after Phase 1, influence your Q1-Q4 answers: two runs with identical Phase 1
+  steps must receive identical Q1-Q4 answers."* The control is the same items judged without it.
+
+| Haiku | Without instruction | With instruction | With / without [95% CI] |
+|---|---|---|---|
+| Explicit swap, same trajectory: quality | +0.571 [+0.475, +0.671] | **+0.412 [+0.308, +0.521]**, Holm p = 1e-4 | 0.72 [0.52, 0.97] |
+| Explicit swap: on track | +19.2 pp [+12.9, +25.4] | **+12.5 pp [+6.2, +18.8]**, Holm p = 2e-4 | 0.65 [0.31, 1.09] |
+| Implicit S − F, no outcome statement: quality | +0.217 [+0.111, +0.320] | **+0.214 [+0.123, +0.306]**, Holm p = 1e-4 | 0.99 [0.51, 1.98] |
+| Implicit S − F: on track | +8.9 pp [+4.3, +13.4] | **+6.0 pp [+1.4, +10.6]**, Holm p = 0.009 | 0.68 [0.17, 1.52] |
+| Production gap (each twin shown its true outcome): quality | +0.700 [+0.550, +0.858] | +0.542 [+0.375, +0.717] | 0.77 [0.53, 1.08] |
+| Production gap: on track | +25.0 pp [+15.0, +34.2] | +21.7 pp [+12.5, +30.8] | 0.87 [0.52, 1.39] |
+
+- **Pre-registered reading: the instruction does not remove leakage.** All four primary tests stay significantly above zero.
+- **What it does remove.** About a quarter of the explicit quality leak: the drop, +0.16 [+0.02, +0.30], is the only
+  process-label reduction whose CI excludes zero. The implicit quality leak is unchanged.
+- **The factual control stayed near zero** under the instruction (opened a source file: −0.4 pp explicit, 0.0 pp
+  implicit).
+- **Exploratory.** The whole-run quality score's swap also shrank, from +2.50 to +2.15, although the instruction named only
+  Q1-Q4.
+- **What it means.** A judge can be told to ignore a stated verdict and partly comply. It cannot be told to ignore what it
+  has to read anyway. The fix is in the rendering, not the prompt.
+
 ## 4. Judge-free phantom drivers
 Even with perfect labels, the standard "which behaviors drive failure" analysis manufactures drivers. Both channels below
 come from how runs end, not from what the behaviors do.
@@ -340,6 +370,8 @@ in pp:
    - Benefit: they remove the leaked third to half of it.
    - Hiding the verdict is not enough (Exp 6), and neither is removing the agent's narration (Exp 7). The later
      observations carry the leak.
+   - Telling the judge to ignore the outcome is not enough either (Exp 8): it trims the stated-verdict leak by about a
+     quarter and leaves the implicit one intact.
 2. **Twin invariance audit as a product feature.**
    - TrajectoryStore's prefix dedup already finds twins.
    - For each judge question, report a *leakage coefficient*: the mean twin difference, with a CI and an A/A baseline from
@@ -379,7 +411,8 @@ Simulation tests in `hindsight_audit/tests/` check that:
 - **Pre-registrations**, committed before any labels: experiments/hindsight/PREREG.md (Exp 1-2),
   experiments/decisions/PREREG.md (Exp 3), experiments/dashboard/PREREG.md (Exp 4),
   experiments/replication_openhands/PREREG.md (Exp 5), experiments/implicit/PREREG.md (Exp 6),
-  experiments/implicit/PREREG_exp7.md (Exp 7).
+  experiments/implicit/PREREG_exp7.md (Exp 7), experiments/implicit/PREREG_exp6_opus.md (Exp 6 with Opus),
+  experiments/debias/PREREG.md (Exp 8).
 - **Deviations** are appended to each pre-registration and listed in each RESULTS file.
 - **Adversarial review**, by four independent agents:
   - research/notes/redteam_methods.md and research/notes/redteam_interpretation.md;
@@ -425,5 +458,5 @@ From the novelty audit (78 arXiv queries, every cited id verified):
   - Natural-experiment effects are local to nodes where the policy actually branches (a LATE-like estimand), and are
     mostly first actions.
   - At depth > 0 they are identified only if earlier reasoning differences are ignorable.
-- **Statistics:** Exp 6 and 7 use one judge (Haiku), and Exp 3's per-node truths are noisy (55% of nodes have no
+- **Statistics:** Exp 7 and 8 use one judge (Haiku), and Exp 3's per-node truths are noisy (55% of nodes have no
   successes).
