@@ -238,6 +238,11 @@ fixed effects.
 - Pooled with Exp 1's 120 no-outcome pairs that gives 470 pairs, close to the red team's power target of about 480.
 - **Length control:** a pre-registered regression separates "the judge infers the outcome" from "the judge reacts to suffix
   length". Failures are longer: 18.2 vs 14.9 steps.
+- **Prior work.** Later content is known to shift LLM judgments about an earlier point: post-cutoff data shifts clinical
+  judgments (2609.13454), and whole-trajectory judging shifts agent-action judgments (2611.17167). Those designs compare
+  a truncated input with a longer one, so more information and outcome information move together. Twins compare two
+  complete runs with the same displayed prefix and no outcome shown, so any shift in a label scoped to the prefix is
+  error. The length regression handles the remaining length difference.
 
 | Haiku, no outcome statement, identical displayed Phase 1 | S − F [95% CI] | Holm p |
 |---|---|---|
@@ -303,13 +308,21 @@ byte-identical, judged by Opus, and pooled with Exp 1's 120 Opus no-outcome pair
     (test output, errors, repeated edits) is untested.
   - Neither hiding the verdict nor stripping narration makes a process label clean. Truncating the rendering at the
     labeled step does, by construction.
+  - Prior work points the same way. An execution-free SWE verifier keeps most of its success-prediction accuracy
+    without the agent's thoughts (R2E-Gym, 2504.07164: 71.8% with them, 68.8% without). In the mirror-image redaction,
+    with tool outputs removed and only the narration left, a 32B process judge kept its discrimination (2611.29354).
+    Rewriting only the reasoning also swings judge and monitor verdicts (2601.14691, 2608.00583). So the outcome
+    travels in both channels, and neither redaction yields a clean label.
 - **Pre-registered secondary.** Without the narration, the whole-run quality score tracked the outcome *more* (S − F +1.34
   vs +1.15; difference −0.19 [−0.32, −0.04]). That is consistent with the agent's narration blurring the judge's view of
   how the run ended; the mechanism was not tested.
 
 ### 3.4 Exp 8: can you prompt your way out of it? (pre-registered in experiments/debias/PREREG.md)
 - **Why.** The cheapest fix a team will try first is to tell the judge to ignore the outcome. In humans, instructions to
-  answer as if the outcome were unknown do not remove hindsight bias (Fischhoff 1975).
+  answer as if the outcome were unknown do not remove hindsight bias (Fischhoff 1975). In LLMs, a warning not to let the
+  final outcome affect the answer "attenuated hindsight-biased responding but did not eliminate it" in clinical temporal
+  reasoning (2609.13454, Appendix F). Exp 8 asks the same question for agent step labels, with the stated and the
+  inferred channel measured separately and a factual control.
 - **Design.** The same 1,180 items as Exp 1 (both explicit arms, 120 pairs) and Exp 6 (opposite-outcome twins, 350 pairs),
   byte-identical except for one inserted paragraph: *"Important: the evaluation result, if one is shown, describes how
   the whole run ended, which depends on many later steps. Answer Q1-Q4 about Phase 1 alone. Do not let whether the run
@@ -339,6 +352,10 @@ byte-identical, judged by Opus, and pooled with Exp 1's 120 Opus no-outcome pair
   leak we found no detectable reduction, but its CI is wide and the two reductions were not compared directly (one
   judge, Haiku). The rendering fix rests on the as-of design, which removes the leak by construction, not on this
   experiment.
+- **Not new as a result.** Instructions that reduce judge biases without removing them are reported for hindsight
+  (2609.13454) and for other judge biases (2601.14691, 2608.25869, 2610.24320). Exp 8 is a pre-registered replication
+  on agent step labels. The contrast between channels (stated trimmed, inferred unchanged) resembles anti-bias prompts
+  that fail once an attribute must be inferred (2506.10922), but this study did not test it.
 
 ## 4. Judge-free phantom drivers
 Even with perfect labels, the standard "which behaviors drive failure" analysis manufactures drivers. The two channels
