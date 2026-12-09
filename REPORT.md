@@ -334,7 +334,8 @@ with its own fix and its own free check:
 - **The frontier replication failed the pre-registered bar.**
   - Data: the SWE-rebench leaderboard, 32 agent configs, 16,408 runs on 110 tasks.
   - Within config × task, 0 of 9 nulls reach \|z\| > 3. The median \|effect\| is 0.6 pp.
-  - It is not a power problem: a Llama subsample matched in size still flags 72% of them. The effects are just smaller.
+  - It is not a power problem (exploratory check): a Llama subsample matched in size still flags 72% of them. The
+    frontier effects are just smaller.
   - The per-agent dashboard view (config fixed effects only) still flags 3 of 9: post-write searching and re-reading,
     −6 to −10 pp.
 - **Mechanism (exploratory).**

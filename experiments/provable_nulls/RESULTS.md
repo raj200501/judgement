@@ -4,7 +4,8 @@ Pre-registration: `PREREG.md`. Its SHA-256 `929c8026…` and timestamp 2026-12-0
 `results/prereg_sha256.txt` before any outcome association was computed. PREREG.md, `nc_lib.py` and `extract_llama.py`
 are byte-identical to those hashes. CPU only; no LLM calls. The judge narration-injection arm was not run.
 `run_all.sh` reruns everything in about 4.5 minutes; the largest single process used 2.1 GB RSS. A full rerun from
-scratch reproduced every file in `results/` byte for byte.
+scratch reproduced every file in `results/` byte for byte. Check (d) was added to `explore.py` afterwards; rerunning
+it reproduces `results/exploratory.md` byte for byte.
 
 ## TL;DR
 
@@ -67,8 +68,9 @@ scratch reproduced every file in `results/` byte for byte.
 | Llama, 70B only | 65,758 | 3,086 | 12,869 | 15 | 99.51% [99.20, 99.71] | 99.63% |
 | Frontier, all configs, non-empty patch | 17,728 | 232 | 995 | 0 | 100% [98.37, 100] | 100% |
 
-The remaining 0.5% is evaluation nondeterminism (flaky tests). The harness sees only the patch, never the transcript,
-so that noise cannot depend on NC labels. It does not create NC associations.
+The task and patch are identical, so the remaining 0.5% must come from the evaluation side, such as flaky tests. The
+harness sees only the patch, never the transcript, so that noise cannot depend on NC labels. It does not create NC
+associations.
 
 ## 2. Llama-70B
 
@@ -267,8 +269,8 @@ All files live in `experiments/provable_nulls/`.
 | `extract_llama.py` | raw nebius → `/home/user/data/derived/provable_nulls/llama_{runs,landmarks}.parquet` |
 | `extract_frontier.py` | raw SWE-rebench → `frontier_runs.parquet` |
 | `analyze.py` | E1–E4, metrics, identity check → `results/{metrics,labels,identity}.csv`, `results/summary.md` |
-| `audit_regex.py` | regex audit samples |
-| `explore.py` | exploratory checks |
+| `audit_regex.py` | regex audit samples → `results/regex_audit_samples.md` |
+| `explore.py` | exploratory checks → `results/exploratory.md` |
 | `pilot/` | the four pilot scripts, verbatim |
 | `results/pilot_*.txt` | pilot outputs |
 | `run_all.sh` | one-shot rerun |
