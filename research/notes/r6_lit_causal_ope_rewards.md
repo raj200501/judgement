@@ -5,7 +5,7 @@
 **Method.** About 35 web searches plus arXiv abstract checks. The search budget ran out before the final queries, so "not found" means not found in these searches. IDs were checked on arXiv in this session unless marked † (well-known, cited from memory). Most 2026 items are unreviewed preprints.
 
 ## 0. Bottom line
-- Task difficulty confounding behavior→outcome associations is documented, but only in three Oct–Nov 2026 preprints from one group, on coding benchmarks. Versions for production logs with noisy labels: not found.
+- Task difficulty confounding behavior→outcome associations is documented, but only in three 2026 preprints (Apr–Nov) that share a senior author, on coding benchmarks. Versions for production logs with noisy labels: not found.
 - Replaying logs misjudges agent changes (Aug 2026). No estimator exists for a fix's effect on production behavior rates.
 - Offline→online validity has new surrogacy theory and one audit of 489 contrasts, the closest analog of "test fixes offline".
 - Rubric rewards are mainstream, and rubric hacking emerged in May–Sep 2026. Judge ensembles keep the errors their judges share.
@@ -152,7 +152,7 @@ No. No work found learns Granger, Hawkes or PCMCI-style graphs among user/agent/
 **G1. De-confounded behavior→outcome effects in production, with noisy labels.**
 - *Exists:* difficulty-controlled analyses on coding benchmarks (§1.1); RATE, which estimates attribute effects on reward-model scores (Reber et al., ICML 2025; arXiv 2410.11348); PPI and DSL for label error.
 - *Missing:* the effect of a behavior on user or task outcomes in production logs, adjusting for scenario and difficulty, using repeated attempts or user fixed effects, and carrying judge misclassification through.
-- *Risk:* **Medium.** Confounding is published, but only for coding and only as failure prediction.
+- *Risk:* **Medium.** Difficulty confounding is published, but only for coding benchmarks, not for production logs or judge labels.
 
 **G2. Scenario buckets as adjustment sets.**
 - *Exists:* IRT difficulty; AI predictions as covariates.
