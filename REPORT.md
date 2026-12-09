@@ -1,0 +1,320 @@
+# Free experiments hidden in production logs: catching phantom failure drivers and auditing agent judges without labels
+
+*A research report written for Judgment Labs' thesis that production data is the highest-signal source for improving
+agents. Everything here was built and run in one session. It uses public trajectory datasets only, Claude subagents as
+LLM judges, and no paid APIs.*
+
+> **Status:** sections marked ⏳ are waiting on judge runs or analyses that are still in progress. Every number elsewhere
+> comes from a committed script, and the audit trail is in [§9](#9-reproducibility-and-audit-trail).
+
+---
+
+## TL;DR
+
+1. **Production logs contain free controlled experiments.**
+   - **Trajectory twins:** two runs of the same task whose first *k* steps are byte-identical, and which then end
+     differently. Any label about those *k* steps must come out the same for both.
+   - **Branch points:** sibling runs share an identical history, then sample different next actions. At the first step
+     the history is just the prompt, so the choice is randomized by sampling alone.
+   - We turn both into **label-free instruments**: an invariance audit for judge labels, and a causal referee for
+     behavior analytics and judges.
+2. **Outcome leakage manufactures "failure drivers".**
+   - Twins: told how the run ended, an LLM judge rates byte-identical early steps differently. Haiku: +0.57 on a 1-7
+     quality scale, +19 pp "on track". Opus: smaller, ⏳.
+   - That creates an "early behavior predicts failure" signal (AUROC 0.67) where the true difference is exactly zero.
+   - Ordinary runs: disclosing the outcome inflates the AUROC of early-step labels by **+0.09 to +0.10**. That is
+     **32% (quality) to 45% (on-track)** of their apparent signal.
+   - Without the outcome statement, full-trajectory labels were as clean as labels from the prefix alone. ⏳ Exp 6 bounds
+     the implicit channel.
+3. **Natural experiments are calibrated where dashboards are not.**
+   - Out-of-sample calibration of branch-point class effects: slope **0.90-0.96**. Dashboard-style estimates: **0.04**
+     (naive) and **0.14** (within-task).
+   - **Reproduce-first reversal.** For a Llama-3.1-70B SWE-agent, writing a reproduction script as the next action, as its
+     own prompt tells it to, *lowers* the resolve rate by **4.4 pp [2.8, 6.2]** compared with searching. A dashboard rates
+     it as neutral to positive (+1.0 pp), and the agent still picks it 52% of the time.
+   - For a stronger RL-trained agent, Qwen3-Coder-480B on OpenHands, every branch effect is ~0. Its first step,
+     think-first vs look-first: **−0.1 pp [−0.9, +0.8]** on 938 tasks.
+   - **Natural experiments measure policy calibration.** A significant branch effect is a free advantage estimate showing
+     the agent samples a worse action too often.
+4. **Judge-free phantom drivers.** ⏳ Immortal steps: a pure-noise label becomes a "failure driver" because failing runs
+   are longer. ⏳ Provable nulls: behaviors that cannot change the outcome rank among the top drivers.
+5. **Judges, checked against the referee.**
+   - Outcome-blind judges choosing between sibling next actions have weak causal skill. Following them gains: Haiku
+     **+2.3 pp [+0.2, +4.5]**, Opus **+0.8 pp [−1.8, +3.4]**.
+   - These figures correct a leak in our own ground truth. Almost all the skill comes from one choice: both judges prefer
+     search over writing a repro script, and the natural experiment agrees.
+   - Side-by-side rubric mining on twins did **not** confabulate differences inside the identical prefix: **0 of 180**.
+
+**What to ship**, detailed in [§7](#7-what-this-means-for-judgments-pipeline):
+- an *as-of* rendering mode for process labels;
+- a *twin invariance audit* for any judge;
+- *landmarked* impact estimates for Issues;
+- *negative controls* derived from tool semantics;
+- a branch-point *causal-validity column* next to judge agreement.
+
+The open-source toolkit `hindsight_audit/` implements the instruments, with tests.
+
+---
+
+## 1. Why this matters for Judgment Labs
+
+Judgment's pipeline turns production agent traces into improvement signal:
+1. capture trajectories;
+2. bucket scenarios;
+3. let judges and an Issues agent label behaviors and group failures by root cause;
+4. mine preferences into rubrics;
+5. turn scores into rewards.
+
+Their public docs describe session-level judges and an Issues agent that reads whole traces after the fact. Session scoring
+runs "after inactivity", so it is **outcome-aware by default** (research/notes/novelty_hindsight_exchange_rates.md).
+That is natural: you judge a session once it is over. But it opens three failure points.
+
+| Stage | Failure mode | Measured here |
+|---|---|---|
+| Process labels (judges, Issues) | Labels about early steps absorb the ending: the judge's hindsight, how long the run was exposed, the agent's own narration | Exp 1, 4, 6; immortal steps; provable nulls |
+| Driver analytics ("what predicts failure") | Outcome-informed labels used to explain the outcome are circular. Within-task fixed effects do not remove the problem, because the leak is within-pair | Exp 1 (H5), Exp 4 |
+| Rubric/reward validation | Agreement-based validation cannot tell whether a rewarded behavior *causes* success, and a standard rubric item (reproduce first) is causally negative for one agent | Natural experiments, Exp 3, Exp 5 |
+
+The good news is the thesis itself. Production data, stored the way Judgment's TrajectoryStore stores it (prefix-deduplicated
+trees), already contains the controls needed to catch all three, with no labels and no extra rollouts.
+
+## 2. Two free instruments
+
+**Twin invariance audit (gold-free).**
+- Let L be any label defined on the prefix h_k (steps 1..k): "was Phase 1 good?", "was the agent on track after step k?".
+- For twins, h_k is identical, so L(twin S) − L(twin F) must be 0. Any systematic difference is leakage from the suffix
+  or the outcome into a label that claims to be about the prefix.
+- Real twins differ in their reasoning text, so we splice one donor's reasoning into both renderings. The displayed Phase 1
+  is then byte-identical, which the red team verified for all 8 renderings of every pair.
+- Data: nebius/SWE-agent-trajectories (Llama-3.1 SWE-agent, 80k runs) has 3,133 twin pairs (k ≥ 3) over 742 contexts.
+
+**Branch-point natural experiments (causal referee).**
+- At a node where sibling runs share an identical history and then sample different actions, the action is as good as
+  randomized.
+- The outcome difference between branches estimates that action's causal value *for this agent at this state*.
+- We fit node fixed effects jointly across action classes, and cluster standard errors by task.
+- Identification is cleanest at depth 0, where the history is the identical prompt. 256 of 257 create_repro|search nodes
+  in the Llama data are at depth 0.
+- We include **all** nodes, never only those with mixed outcomes: that filter conditions on the outcome and inflated
+  effects 2.5-3x in our pilot.
+
+## 3. Outcome leakage: the judge's hindsight
+
+**Is this "bias"? It is leakage.**
+- A Bayesian judge *should* update its belief about early-step quality after learning the outcome. The red team showed
+  that the labels move as rational updating would (research/notes/redteam_interpretation.md, issue 1).
+- The problem is using such labels to *explain* outcomes. A label that saw the outcome cannot be evidence about what
+  caused it.
+- The twin design makes this exact: the label is demonstrably not a function of the steps it claims to describe.
+
+### 3.1 Exp 1: twins (120 pairs, 960 items per judge; pre-registered in experiments/hindsight/PREREG.md)
+Each pair is rendered three ways: no outcome, "RESOLVED", and "NOT RESOLVED". There are also two as-of copies. Numbers
+are corrected per the methods red team: exact permutation p-values, Holm correction across the reported family, and batch
+fixed effects.
+
+| Haiku judge | Effect (95% CI) | Status |
+|---|---|---|
+| Explicit swap ("RESOLVED" − "NOT RESOLVED"), same trajectory: Phase-1 quality (1-7) | **+0.571 [+0.475, +0.667]**; +0.614 with batch FE; p < 1e-4 | survives everything |
+| Same: Phase-1 "on track" | **+0.192 [+0.129, +0.254]**; p < 1e-4 | survives |
+| Same: "made a mistake in Phase 1" | −0.042, p = 0.13 | n.s. |
+| Same: factual control "opened a source file" | +0.013, p = 0.37 | n.s., as predicted |
+| Production gap (each twin shown its *true* outcome): quality | **+0.700 [+0.542, +0.858]** | survives Holm |
+| Same: on-track | **+0.250 [+0.158, +0.342]** | survives Holm |
+| Phantom driver: true-outcome labels vs actual outcome | quality AUROC **0.669** [0.630, 0.709]; on-track OR **2.94** [1.90, 4.55] | true difference is 0 |
+| Implicit channel (no outcome statement), S − F | quality +0.108 (p = 0.20); on-track +0.108 (Holm 0.10) | not established at n = 120; see Exp 6 |
+
+Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 0.0004; implicit not detected).
+
+### 3.2 Exp 4: how much of a realistic dashboard is leakage? (pre-registered in experiments/dashboard/PREREG.md)
+- **Sample:** 150 ordinary Llama-70B runs, 75 resolved and 75 not, one per task.
+- **Labels:** Phase 1 = steps 1-5, labeled three ways: (A) full run plus true outcome, (B) full run without outcome,
+  (C) as-of (steps 1-5 only).
+- **Leakage share:** (AUROC_A − AUROC_C) / (AUROC_A − 0.5).
+
+| Haiku | AUROC A | AUROC B | AUROC C | A − C [95% CI] | Leakage share [95% CI] |
+|---|---|---|---|---|---|
+| Phase-1 quality | 0.787 | 0.688 | 0.695 | **+0.092 [+0.025, +0.164]** | **0.32 [0.09, 0.57]** |
+| Phase-1 on track | 0.720 | 0.633 | 0.620 | **+0.100 [+0.023, +0.179]** | **0.45 [0.12, 0.78]** |
+| Phase-1 mistake | 0.600 | 0.593 | 0.587 | +0.013 [−0.063, +0.086] | n.s. |
+| Factual control | 0.520 | 0.533 | 0.513 | +0.007 | n.s. |
+
+- **Early steps carry real signal.** The as-of quality AUROC is 0.695, and the as-of success forecast from 5 steps is
+  AUROC 0.773.
+- **Disclosure inflates it by about a third to a half of its above-chance discrimination.** The magnitude matches an
+  independent agent-judge study (2611.29354: +0.103 AUC from verdict disclosure).
+- **The full trajectory without the outcome (B) is no better than the prefix (C).** Here the leak is the outcome statement,
+  not the later steps. Opus: ⏳
+
+### 3.3 Exp 6: a powered test of the implicit channel, with an A/A placebo ⏳
+- **Design:** 350 new opposite-outcome twin pairs, plus 200 same-outcome twins (100 resolved/resolved, 100 failed/failed)
+  as an A/A placebo, with no outcome statement anywhere. Pooled with Exp 1 that gives 470 pairs, which is the red team's
+  power target.
+- **Length control:** a pre-registered regression separates "the judge infers the outcome" from "the judge reacts to suffix
+  length". Failures are longer.
+
+## 4. Judge-free phantom drivers ⏳
+- **Immortal steps** (experiments/immortal/): a label that can fire at any step is likelier in longer runs, and longer runs
+  fail more.
+- **Provable nulls** (experiments/provable_nulls/): read-only actions after the agent's final file write cannot change the
+  hidden-test outcome, yet they correlate with it.
+
+## 5. Natural experiments: the referee, and what it found
+
+### 5.1 Calibration
+- **Method:** fit class effects on 80% of tasks, then predict sibling outcome differences on the held-out 20%, with
+  5-fold cross-fitting.
+
+| Estimator (Llama-70B, 1,534-2,549 decision nodes) | Held-out slope (1 = calibrated) |
+|---|---|
+| Branch-point natural experiments (joint node FE) | **0.96 ± 0.23** (pooled 0.93 ± 0.11); 0.90 ± 0.12 with class-grouped nodes |
+| Within-task "ever did X" (what a dashboard with task controls shows) | 0.14 ± 0.08 |
+| Naive "ever did X" | 0.04 ± 0.03 |
+
+- Average class effects transfer. Neither approach predicts individual decisions (R² < 0.1%).
+
+### 5.2 The reproduce-first reversal (Llama-3.1-70B SWE-agent)
+- **The natural experiment.** At nodes where siblings split between creating a reproduction script and searching the code,
+  creating the script lowers the resolve rate by **4.4 pp [2.8, 6.2]** (394 nodes).
+  - At the first action alone (256 nodes, history = the prompt): −6.6 pp [−9.2, −4.2].
+  - Joint FE: −4.3 pp, z = −8.3.
+- **The dashboard.** Within-task, "ever created a repro script" looks *positive* (+1.0 pp).
+- **Context.** The harness prompt's first tip is to reproduce the bug first.
+- **Mechanism (pilot).** The repro branch more often exhausts the context window.
+- **Novelty audit:** no prior report of reproduction being harmful; SWE-Doctor and SWE-Ladder treat it as helpful.
+
+### 5.3 Exp 5: a second, stronger agent (pre-registered in experiments/replication_openhands/PREREG.md)
+- **Data:** Qwen3-Coder-480B with OpenHands: 67,074 runs, 6,306 tasks, about 10.6 runs per task. The released config
+  documents temperature 0.7.
+- **The pre-registered replication was untestable.** The strong agent almost never faces create_repro vs search after an
+  identical history: 0-1 nodes, against 394 for Llama.
+- **Where it does branch on an exact history, the choice does not matter.**
+  - First step: think first vs look first, **−0.1 pp [−0.9, +0.8]** (938 tasks).
+  - All 11 contrasts with at least 30 nodes are within ±4 pp.
+  - Held-out slope: 0.07 ± 0.30.
+- **Yet a dashboard still finds big "drivers" for this agent.** "Ever ran tests" is +9.2 pp within-task. Choosing to run
+  tests at a real branch point is −1.0 pp.
+
+**Reading (hypothesis):**
+- An entropy-regularized optimal policy samples mainly among near-equal-value actions: π(a|s) ∝ exp(Q(s,a)/τ).
+- So branch-point effects measure **policy calibration**. Llama samples a 4-pp-worse first action 52% of the time,
+  a free improvement signal from logs. Qwen3-Coder's sampled first-step alternatives are equivalent.
+- The flip side: free experiments are only as rich as the agent's uncertainty. Strong agents' reasoning text diverges at
+  step 1, which leaves few exact-history nodes.
+
+### 5.4 Exp 3: do outcome-blind judges pick the causally better action? (pre-registered in experiments/decisions/PREREG.md)
+- **Design:** 300 decision nodes across 4 contrasts. Judges saw the history and two sibling next actions (with reasoning)
+  and picked the better one.
+- **Ground truth:** branch success rates, **leaving out the run whose reasoning was shown**. The red team found that
+  including it inflates alignment, because a run's reasoning text tracks its own outcome.
+
+| | Haiku | Opus |
+|---|---|---|
+| Prefers search over create_repro | 87% | 95% |
+| Gain from following the judge, create_repro vs search nodes | +8.1 pp [+4.0, +12.6] | +8.2 pp |
+| Gain across all contrasts (leave-representative-out) | **+2.3 pp [+0.2, +4.5]** | **+0.8 pp [−1.8, +3.4]** |
+| Judge preference vs node outcome, depth > 0 | r = 0.01 | — |
+
+- Pre-registered D1 and D2 ("judges prefer the prompt-endorsed but harmful action") are **refuted**.
+- Judges' causal skill is weak and concentrated in one contrast. A one-line rule, "don't write a repro script first",
+  matches them.
+- **Lesson:** validate judges against natural experiments, not against agreement.
+
+## 6. Rubric mining did not confabulate (Exp 2, negative result)
+- **Design:** 60 twin pairs, shown side by side to an Opus rubric miner with the outcome labeled. It was asked for the 3
+  behavioral differences that explain success.
+- **Phantom rate:** **0 of 180** cited differences fell entirely inside the byte-identical shared prefix. 88% cited only
+  post-divergence steps.
+- **Conclusion:** pairwise contrastive mining with aligned steps is robust to this failure. That is good news for
+  preference-mining pipelines.
+
+## 7. What this means for Judgment's pipeline
+1. **As-of rendering for process labels.**
+   - Any label that claims to be about step *t* should be computed from the prefix up to *t*.
+   - Cost: as-of labels keep most of the real early signal (AUROC 0.695 vs 0.787 with leakage).
+   - Benefit: they remove the leaked third to half of it.
+   - At minimum, never show the verdict to process judges. ⏳ Exp 6 says whether that suffices.
+2. **Twin invariance audit as a product feature.**
+   - TrajectoryStore's prefix dedup already finds twins.
+   - For each judge question, report a *leakage coefficient*: the mean twin difference, with a CI and an A/A baseline from
+     same-outcome twins.
+   - It needs no labels, no sealed endpoint and no extra rollouts. Show it next to the alignment badge.
+3. **Landmarked impact for Issues.**
+   - Report the impact of an issue as a per-step hazard among runs still at risk, not as "ever occurred vs success".
+   - The naive version credits failures to any label that fires more in long runs. ⏳ quantified in §4.
+4. **Negative controls from tool semantics.**
+   - MCP `readOnlyHint` and `destructiveHint` give provable nulls for free: reads after the last write cannot change the
+     result.
+   - Any "driver" method that flags them is broken. ⏳ §4.
+5. **A causal-validity column.**
+   - For each judge or rubric item, report how well its preferences predict branch-point outcome differences on held-out
+     tasks, next to agreement.
+   - Branch effects are also free, unbiased advantage estimates. They are usable as a reward-validation check and as a
+     direct policy-improvement signal, e.g. "stop writing repro scripts first".
+
+## 8. Toolkit
+`hindsight_audit/` (pure Python, numpy and pandas) contains:
+- `find_twins` and `branch_nodes`;
+- `class_branch_nodes`, which finds decision nodes straight from logs;
+- `twin_gap`, `outcome_swap_effect` and `phantom_auc`, for leakage audits;
+- `asof_view`;
+- `node_effects`, `joint_effects`, `heldout_calibration` and `contrast_effect`, for natural experiments and the policy
+  calibration share.
+
+Simulation tests in `hindsight_audit/tests/` check that:
+- the audits flag a leaky judge and pass an honest one;
+- node effects recover a planted −0.15 effect under task-difficulty confounding;
+- class-grouped nodes recover a planted −0.10 effect and a planted null.
+
+`hindsight_audit/demo_nebius.py` runs the instruments end to end on the public data.
+
+## 9. Reproducibility and audit trail
+- **Pre-registrations**, committed before any labels: experiments/hindsight/PREREG.md (Exp 1-2),
+  experiments/decisions/PREREG.md (Exp 3), experiments/dashboard/PREREG.md (Exp 4),
+  experiments/replication_openhands/PREREG.md (Exp 5), experiments/implicit/PREREG.md (Exp 6).
+- **Deviations** are appended to each pre-registration and listed in each RESULTS file.
+- **Adversarial review**, by four independent agents:
+  - research/notes/redteam_methods.md and research/notes/redteam_interpretation.md;
+  - research/notes/novelty_hindsight_exchange_rates.md (78 arXiv queries);
+  - ideas/tournament_A.json (54 ideas ranked).
+  - Corrections were applied to the analysis code (experiments/CORRECTIONS.md ⏳).
+- **Judge integrity:** experiments/audit/judge_tool_audit.py parses every judge transcript.
+  - No judge read, listed or searched an answer key or another judge's output.
+  - Stray tool calls are listed there; none could carry outcome information.
+- **Data:**
+  - nebius/SWE-agent-trajectories, nebius/SWE-rebench-openhands-trajectories and
+    nebius/SWE-rebench-leaderboard-trajectories, all CC-BY-4.0 and ungated.
+  - Two gated datasets that returned 401 (TRAIL, SWE-chat) were not used.
+
+## 10. Novelty and related work (honest positioning)
+From the novelty audit (78 arXiv queries, every cited id verified):
+- **Not new.** That outcome disclosure biases judges:
+  - humans: Baron & Hershey 1988;
+  - LLM process judges on agent trajectories: 2611.29354 "Endpoint-Conditioned Process Value", +0.103 AUC from verdict
+    disclosure; also 2610.29609 and 2605.23970.
+- **Not new.** Outcome-blind judging as a remedy, and branch-point value estimators (TEMPO, GiGPO).
+- **Not new.** Reading LLM sampling randomness in logs as a natural experiment (2611.21641 RAW, 2602.19008).
+- **New:**
+  - (a) twin invariance as a gold-free metamorphic test of step labels, with a same-outcome A/A placebo;
+  - (b) branch-point natural experiments in passive logs as a *causal-validity yardstick for judges and analytics*,
+    with held-out calibration;
+  - (c) the reproduce-first reversal, and the policy-calibration reading across a weak and a strong agent;
+  - (d) quantifying the dashboard leakage share at step level with an as-of control;
+  - (e) execution-semantics negative controls for agent analytics (⏳ §4).
+- **Product novelty:** none of this appears in Judgment's public docs, blog or judgeval repo.
+
+## 11. Limitations
+- **Datasets:** two public SWE datasets (Python repos), and one agent family for the twin and judge experiments
+  (Llama-3.1 SWE-agent).
+- **Judges:** Claude judges only (Haiku and Opus), and no human arm. Outcome-aware human annotators are known to share the
+  bias (Caplan et al. 1991), but that is not tested here.
+- **Twins:**
+  - Real twins differ in reasoning text, so the identical *displayed* prefix is spliced. The twin difference is therefore
+    an error about the displayed text, not about the runs' true Phase 1. The red team checked that the splice is coherent.
+  - Twins are selected (k ≥ 4, ≤ 30-40 steps).
+- **Action classes and estimand:**
+  - Action classes are coarse and bundle reasoning with the command.
+  - Natural-experiment effects are local to nodes where the policy actually branches (a LATE-like estimand), and are
+    mostly first actions.
+  - At depth > 0 they are identified only if earlier reasoning differences are ignorable.
+- **Statistics:** the implicit channel at n = 120 was underpowered (Exp 6 addresses this), and Exp 3's per-node truths are
+  noisy (55% of nodes have no successes).
