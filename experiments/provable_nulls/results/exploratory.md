@@ -32,6 +32,8 @@ Prevalence by exit status:
 
 Share of S_L runs whose final step is after LW_c: 0.815.
 
+Runs without a post-LW_c final message (Tier-1 final-message NCs coded 0): n=11995, resolve 0.033, exit status {'submitted (exit_context)': 0.994, 'submitted (exit_format)': 0.005, 'submitted': 0.001, 'submitted (exit_cost)': 0.001}.
+
 | subset                      |     n |   resolve | label       |   prev |   beta_pp |      z |
 |:----------------------------|------:|----------:|:------------|-------:|----------:|-------:|
 | all S_L runs                | 64857 |     0.192 | pilot_hedge |  0.588 |     -2.84 | -10.03 |

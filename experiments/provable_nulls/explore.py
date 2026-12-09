@@ -2,6 +2,7 @@
 (a) Power-matched Llama: 5 random S_L runs per task (~frontier run count), E2 Tier-1 NC-FPR over 200 draws.
 (b) Mechanism of the negative post-LW-read association in Llama: E2 within exit-status strata.
 (c) Frontier E2 NC flags at |z| > 2 (sensitivity of the threshold).
+(d) Why the pilot's final_hedge NC vanished: pilot-style final-message labels within final-message strata.
 Output: results/exploratory.md
 """
 import os
@@ -75,6 +76,9 @@ def main():
             rows.append(dict(subset=name, n=len(g), resolve=round(g.y.mean(), 3), label=l, prev=round(p, 3), beta_pp=round(b, 2), z=round(z, 2)))
     out.append("## (d) Pilot-style final-message labels (last step's narration, ignoring the last-write point), Llama E2\n")
     out.append(f"Share of S_L runs whose final step is after LW_c: {S.final_after_lw.mean():.3f}.\n")
+    z0 = S[~S.final_after_lw]
+    out.append(f"Runs without a post-LW_c final message (Tier-1 final-message NCs coded 0): n={len(z0)}, "
+               f"resolve {z0.y.mean():.3f}, exit status {z0.exit_status.value_counts(normalize=True).round(3).to_dict()}.\n")
     out.append(pd.DataFrame(rows).to_markdown(index=False) + "\n")
 
     # (c) frontier |z|>2
