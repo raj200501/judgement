@@ -10,9 +10,9 @@ offer to catch it. Everything runs on public trajectory datasets, with Claude su
 1. **Outcome leakage.** A process judge that knows how a run ended rates byte-identical early steps differently.
    - That manufactures "early behavior predicts failure" signals where the true difference is exactly zero.
    - Hiding the verdict does not remove the leak, and neither does stripping the agent's narration: the later
-     observations carry it.
-   - Telling the judge to ignore the outcome removes about a quarter of the stated-verdict leak and none of the
-     implicit one.
+     commands and observations carry at least part of it.
+   - Telling the judge to ignore the outcome removes about a quarter of the stated-verdict leak and no detectable
+     part of the implicit one.
    - A stronger judge (Opus) resists the stated verdict better, but not the implicit channel.
    - Only *point-in-time* (as-of) rendering removes it.
 2. **Judge-free phantom drivers.**
@@ -52,7 +52,8 @@ computed. Deviations are appended to it and listed in the results.
 ## Reproducing
 - **Data:** the public Hugging Face datasets nebius/SWE-agent-trajectories, nebius/SWE-rebench-openhands-trajectories
   and nebius/SWE-rebench-leaderboard-trajectories, all CC-BY-4.0 and downloaded to `/home/user/data`.
-- **Python:** 3.13 with numpy, pandas, pyarrow and scikit-learn (the session used `/home/user/venv`).
+- **Python:** 3.13 with numpy, pandas, pyarrow, scipy and scikit-learn (the session used `/home/user/venv`). The
+  toolkit itself needs only numpy and pandas, plus scikit-learn for `phantom_auc`.
 - **Steps:**
   1. Each `build_*.py` renders judge items deterministically from the data. Seeds are in the scripts.
   2. Judges ran as Claude subagents that read item files and wrote JSON. Their instructions are copied in

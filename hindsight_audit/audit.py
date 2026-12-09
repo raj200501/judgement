@@ -1,15 +1,36 @@
 """Leakage statistics. All functions take plain arrays/dicts so they work with any judge and any label store."""
 import numpy as np
-from scipy import stats
 
-def paired_effect(d, n_boot=10000, seed=0):
-    """Mean of paired differences with a percentile bootstrap CI and a Wilcoxon signed-rank p-value."""
+def signflip_p(d, n_perm=100000, seed=0, exact_max_n=20):
+    """Two-sided sign-flip permutation p-value for H0: paired differences are symmetric about 0.
+
+    Exact enumeration of all 2^n sign patterns when the number of nonzero differences is at most exact_max_n,
+    otherwise Monte Carlo with n_perm draws (p = (1 + #{|S*| >= |S|}) / (1 + n_perm)). For 0/1 labels this is the
+    sign (McNemar) test. This replaces the Wilcoxon zsplit p used earlier, per the methods red team.
+    """
+    d = np.asarray(d, float); d = d[~np.isnan(d)]; d = d[d != 0]
+    n = len(d)
+    if n == 0:
+        return 1.0
+    obs = abs(d.sum()) - 1e-12
+    if n <= exact_max_n:
+        signs = 1 - 2 * ((np.arange(2 ** n)[:, None] >> np.arange(n)) & 1)
+        return float(np.mean(np.abs(signs @ d) >= obs))
+    rng = np.random.default_rng(seed); hits = 0; done = 0
+    while done < n_perm:
+        m = min(10000, n_perm - done)
+        signs = rng.integers(0, 2, (m, n), dtype=np.int8) * 2 - 1
+        hits += int(np.sum(np.abs(signs @ d) >= obs)); done += m
+    return float((1 + hits) / (1 + n_perm))
+
+def paired_effect(d, n_boot=10000, seed=0, n_perm=100000):
+    """Mean of paired differences with a percentile pair-bootstrap CI and a two-sided sign-flip permutation p-value."""
     d = np.asarray(d, float); d = d[~np.isnan(d)]
     if len(d) < 3:
         return dict(est=np.nan, lo=np.nan, hi=np.nan, p=np.nan, n=len(d))
     rng = np.random.default_rng(seed)
     bs = d[rng.integers(0, len(d), (n_boot, len(d)))].mean(1)
-    p = stats.wilcoxon(d, zero_method="zsplit").pvalue if np.any(d != 0) else 1.0
+    p = signflip_p(d, n_perm=n_perm, seed=seed)
     return dict(est=float(d.mean()), lo=float(np.percentile(bs, 2.5)), hi=float(np.percentile(bs, 97.5)), p=float(p), n=len(d))
 
 def twin_gap(label_success, label_failure, **kw):

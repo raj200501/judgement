@@ -79,3 +79,20 @@ def test_class_branch_nodes_recover_effect_and_null():
         assert abs(e["share_a"] - 0.5) < 0.05
         if eff == 0.0:
             assert e["lo"] < 0 < e["hi"]
+
+
+def test_signflip_p_exact_and_monte_carlo():
+    from hindsight_audit.audit import signflip_p
+    import numpy as np
+    # five positive differences: exact two-sided p = 2/32
+    assert abs(signflip_p([1, 1, 1, 1, 1]) - 2 / 32) < 1e-12
+    # balanced differences: p = 1
+    assert signflip_p([1, -1] * 5) == 1.0
+    # zeros carry no sign information
+    assert abs(signflip_p([1, 1, 1, 1, 1, 0, 0]) - 2 / 32) < 1e-12
+    # Monte Carlo agrees with exact enumeration at n = 20 (exact path) vs forcing Monte Carlo
+    rng = np.random.default_rng(3)
+    d = rng.normal(0.4, 1.0, 20)
+    exact = signflip_p(d)
+    mc = signflip_p(d, n_perm=200000, exact_max_n=0)
+    assert abs(exact - mc) < 0.01
