@@ -1,0 +1,23 @@
+tool calls by (tool, allowed): {('Read', True): 3222, ('Write', True): 244, ('SubagentHandback', True): 244, ('mcp__claude-code-remote__send_message', False): 8, ('mcp__claude-code-remote__list_sessions', False): 3, ('mcp__ccd_session__spawn_task', False): 1, ('Bash', True): 7, ('Edit', True): 2, ('mcp__claude-code-remote__read_documentation', False): 1, ('mcp__claude-code-remote__SubagentHandback', True): 1}
+non-allowed calls: 13  of which touch key/answer/output files (non-Write): 0
+{'workflow': 'wf_31030cf0-0c5', 'agent': 'agent-a9a44bc6b6c7f0c1f.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_31030cf0-0c5', 'agent': 'agent-ab5c9f5dbe9beab0b.jsonl', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_31030cf0-0c5', 'agent': 'agent-ac6b1d97807b22a85.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-a18bc6bad4111be19.jsonl', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-a33667c03f70e2f3a.jsonl', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-ab5690a07c7c18ea5.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-afd411c044c814d76.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_5c1fed08-c24', 'agent': 'agent-a4a5c0001cf8e1479.jsonl', 'tool': 'mcp__claude-code-remote__read_documentation', 'arg': '', 'keylike': False}
+{'workflow': 'wf_5c1fed08-c24', 'agent': 'agent-aa442f25ae19b44a9.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_d2ddf7d4-040', 'agent': 'agent-acc31cc3430349935.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_dff5b9a9-015', 'agent': 'agent-a1d038abab2a592fc.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_dff5b9a9-015', 'agent': 'agent-aa7ccb10107421e37.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_ecba1149-934', 'agent': 'agent-a20676cf0fa872a03.jsonl', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+
+Notes (coordinator, 2026-12-09 ~03:20 UTC):
+- No judge read, listed or searched any answer key (key.parquet, *_key*, batches.json) or another judge's output.
+  "Allowed" = Read of the instructions / list / item files, Write or Edit of the judge's own output file, or `cat` of
+  the instructions file via Bash.
+- Stray calls (all no-ops for the data): send_message / list_sessions with placeholder ids (denied or empty),
+  one read_documentation, and one spawn_task (dashboard Haiku batch g08) that timed out after 60 s; it proposed a note
+  about an item it had judged. None of these can carry outcome information into a label.
