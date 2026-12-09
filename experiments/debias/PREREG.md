@@ -40,3 +40,10 @@ in each item. Everything else is byte-identical to the source item:
 - **Reading:**
   - X1 and X2 stay significantly > 0: instructions do not remove leakage, and the ratio says how much they reduce it.
   - Not significant, with ratio CIs excluding 1: the instruction is an effective mitigation for that channel.
+
+## Deviations
+
+- Judging was interrupted by a usage limit at about 03:35 UTC. A summary of the partial labels was written and committed
+  in the 21:19 UTC checkpoint (commit 7ec08a4). The remaining batches were then judged with the same items,
+  instructions and judge, and analyze_exp8.py was not changed after commit aeae367 (03:28 UTC, before any Exp 8 label).
+  Final: 118/118 batches, 1,180 items.

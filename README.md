@@ -24,7 +24,7 @@ offer to catch it. Everything runs on public trajectory datasets, with Claude su
    - Sibling runs that share an identical history and then sample different actions are natural experiments.
    - Their effect estimates are calibrated on held-out tasks (slope ≈ 0.9), where dashboard-style estimates are not
      (0.04-0.14).
-   - They found that a prompt-endorsed rubric item, "reproduce the bug first", lowers one agent's resolve rate.
+   - They found that a practice the agent's own prompt endorses, "reproduce the bug first", lowers one agent's resolve rate.
 
 ## Layout
 | Path | What it is |

@@ -31,3 +31,10 @@ Committed after Exp 6's result and before any Exp 7 item was judged (2026-12-09,
   - REDACT ≈ 0: narration carries it.
   - In between: both carry it.
 - **Secondary:** q4 (factual) is unchanged. q5 (whole-run quality) is reported.
+
+## Deviations
+
+- The reading rule ("REDACT ≈ FULL") had no numeric threshold. analyze_exp7.py, committed together with the results
+  (commit cfe6c8d, 2026-12-09 03:21 UTC), applies it as "REDACT significant and the FULL - REDACT CI includes 0".
+  REPORT.md section 3.3 states this.
+- Added after the results and labeled post hoc: the termination-cue check (results/posthoc_termination.txt).

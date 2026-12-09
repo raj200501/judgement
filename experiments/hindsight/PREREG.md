@@ -90,7 +90,6 @@ construction.
 
 ## Deviations
 
-(none yet)
 - 2026-12-09 02:25 UTC (protocol notes, not analysis changes): (a) to save orchestration overhead, judge instructions
   moved from inline prompts into /home/user/data/hindsight/JUDGE_INSTRUCTIONS.md, with identical wording plus
   permission to open that file. Batches b000-b007 (opus) and b000-b003 (haiku) used the inline wording.
@@ -100,3 +99,7 @@ construction.
   principle have shown other judges' activity but came after its labels were written. Sensitivity analysis:
   rerun the results excluding b005.
   (c) From 02:26 UTC, JUDGE_INSTRUCTIONS.md also says 'use only the Read and Write tools' (stray-call mitigation; judging text unchanged).
+- 2026-12-09 (analysis changes after the methods red team, made after the results were known): the headline p-values became exact
+  sign-flip permutation tests, with Holm over the H1 x H2 family, batch fixed effects with CR2 SEs and randomization
+  tests, the pre-registered H3-H5 tests, and bookkeeping fixes. Every change, with before/after numbers, is listed in
+  experiments/CORRECTIONS.md; the original analysis sections are kept in results/summary_<model>.md.

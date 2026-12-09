@@ -48,8 +48,8 @@ LLM judges, and no paid APIs.*
      on how the behavior is defined.
    - For a stronger agent, Qwen3-Coder-480B on OpenHands, branch effects are near zero. Its first step, think-first vs
      look-first: **−0.1 pp [−0.9, +0.8]** on 938 nodes. In an exploratory scan all 11 contrasts are within ±4 pp.
-   - **Natural experiments measure policy calibration.** A significant branch effect is a free advantage estimate showing
-     the agent samples a worse action too often.
+   - **Natural experiments may measure policy calibration (a hypothesis).** A significant branch effect is a free
+     advantage estimate, which suggests the agent samples a worse action too often.
 4. **Judge-free phantom drivers.**
    - **Immortal steps.** Failing runs are longer, so a coin-flip label that fires on 1% of steps is a significant
      "failure driver" in **200 of 200** draws, even with within-task fixed effects (−2.1 pp, z ≈ −8). Landmarking flags
@@ -95,8 +95,8 @@ That is natural: you judge a session once it is over. But it opens three failure
 | Stage | Failure mode | Measured here |
 |---|---|---|
 | Process labels (judges, Issues) | Labels about early steps absorb the ending, through the stated verdict and through what the later steps show | Exp 1, 4, 6, 7, 8 |
-| Driver analytics ("what predicts failure") | Outcome-informed labels used to explain the outcome are circular. Exposure length makes any any-step label look harmful. Reverse causation makes behaviors that cannot matter look like drivers. Within-task fixed effects remove none of these: the leak is within-pair, and exposure and stopping vary within task | Exp 1 (H5), Exp 4, §4.1, §4.2 |
-| Rubric/reward validation | Agreement-based validation cannot tell whether a rewarded behavior *causes* success, and a standard rubric item (reproduce first) is causally negative for one agent | Natural experiments, Exp 3, Exp 5 |
+| Driver analytics ("what predicts failure") | Outcome-informed labels used to explain the outcome are circular. Exposure length makes any any-step label look harmful. Reverse causation makes behaviors that cannot matter look like drivers. For the Llama agent, within-task fixed effects remove none of these (they shrink the last two): the leak is within-pair, and exposure and stopping vary within task. For frontier agents, provable-null effects within config × task were small (0 of 9 flagged, against 3 of 9 with config effects only) | Exp 1 (H5), Exp 4, §4.1, §4.2 |
+| Rubric/reward validation | Agreement-based validation cannot tell whether a rewarded behavior *causes* success, and a widely recommended practice (reproduce first, which the agent's own prompt instructs) is causally negative at create_repro-vs-search decision nodes for one agent (Llama-3.1-70B SWE-agent) | Natural experiments, Exp 3, Exp 5 |
 
 **Why it matters for rewards.**
 - Process rewards exist to credit individual steps, rather than paying every step for the luck of the whole run.
@@ -104,8 +104,12 @@ That is natural: you judge a session once it is over. But it opens three failure
   That reintroduces the credit-assignment problem process supervision was meant to solve.
 - The twin gap measures this directly. On identical steps the reward difference should be exactly zero.
 
-The good news is the thesis itself. Production data, stored the way Judgment's TrajectoryStore stores it (prefix-deduplicated
-trees), already contains the controls needed to catch all three, with no labels and no extra rollouts.
+The good news is the thesis itself. Production data, stored the way Judgment's TrajectoryStore stores it, can expose the
+twins and branch points needed to test all three, with no labels and no extra rollouts, whenever the logs hold repeated
+runs of the same task. TrajectoryStore keeps content-hashed items, with each LLM call's input as an ordered list of
+hashes, so runs that share an identical prefix share the same hash sequence; the cross-run twin join is our inference. We
+showed this on public SWE-agent benchmark datasets. How many such controls real production traffic contains is untested,
+especially for strong agents, which branch less.
 
 ## 2. Two free instruments
 
@@ -196,8 +200,9 @@ fixed effects.
 - **Disclosure inflates it by about a third to a half of its above-chance discrimination.** The magnitude matches an
   independent agent-judge study (2611.29354: +0.103 AUC from verdict disclosure).
 - **Here, the full trajectory without the outcome (B) scored no better than the prefix (C)**: B − C is −0.007
-  [−0.077, +0.060] for quality and +0.013 [−0.062, +0.086] for on-track (exploratory E3). Exp 4 was not powered to detect
-  an implicit effect of the size Exp 6 then found (§3.3), so this is not evidence that the later steps are safe.
+  [−0.077, +0.060] for quality and +0.013 [−0.062, +0.086] for on-track (exploratory E3). E3 had no power analysis and
+  its CIs are wide (about ±0.07 AUROC), so they do not rule out an implicit effect like the one Exp 6 then found (§3.3).
+  This is not evidence that the later steps are safe.
 
 | Opus | AUROC A | AUROC B | AUROC C | A − C [95% CI] | Leakage share [95% CI] |
 |---|---|---|---|---|---|
@@ -206,8 +211,11 @@ fixed effects.
 | Phase-1 mistake | 0.627 | 0.607 | 0.613 | +0.013 [−0.038, +0.066] | n.s. |
 | Factual control | 0.513 | 0.513 | 0.513 | +0.000 | — |
 
-- **Opus leaks less in share, because its prefix labels carry more real signal.** Its as-of quality AUROC is 0.774, and its
-  as-of success forecast from 5 steps reaches AUROC 0.911.
+- **Opus's leakage shares are lower in point estimate** (0.17 vs 0.32 for quality, 0.32 vs 0.45 for on-track), but the
+  CIs overlap and no committed analysis tests the difference between judges. Its absolute A − C gap is also smaller
+  (+0.056 vs +0.092 for quality), so the lower share does not come only from better as-of labels. A post-hoc reading is
+  that its prefix labels carry more real signal: its as-of quality AUROC is 0.774, and its as-of success forecast from 5
+  steps reaches AUROC 0.911.
 - **Exploratory E3 for Opus:** B − C is +0.032 [−0.003, +0.068] for quality and +0.027 [−0.017, +0.070] for on-track.
 
 ### 3.3 Exp 6 and Exp 7: the implicit channel, and what carries it (pre-registered in experiments/implicit/PREREG.md and PREREG_exp7.md)
@@ -487,11 +495,14 @@ in pp:
 | Picks option A (the history donor) at depth > 0 | 65%; 60% holding the contrast fixed (p = 0.06) | 68%; 67% (p = 0.003) |
 
 - Pre-registered D1 and D2 ("judges prefer the prompt-endorsed but harmful action") are **refuted**.
-- Judges' causal skill is weak and concentrated in one contrast: most of the gain comes from create_repro-vs-search
+- For one agent (Llama-3.1-70B SWE-agent, 294 of 300 nodes) and mostly for the first action (226 of 300 nodes at depth
+  0), judges' causal skill is weak and concentrated in one contrast: most of the gain comes from create_repro-vs-search
   nodes, where both judges prefer search, as the natural experiment does.
 - At depth > 0, where the shown history comes from option A's run, judges lean toward option A (Opus significantly), and
-  their preferences do not track the branch difference.
-- **Lesson:** validate judges against natural experiments, not against agreement.
+  their preferences show no detectable tracking of the branch difference (r ≈ 0, CIs up to about +0.2; n = 74).
+- **Lesson:** natural experiments give a label-free causal check on judges, to report next to agreement. Agreement alone
+  cannot show whether a judge picks the causally better action. Exp 3 did not compare this check with agreement-based
+  validation.
 
 ## 6. Rubric mining did not confabulate differences inside the shared prefix (Exp 2, null result)
 - **Design:** 60 twin pairs, shown side by side to an Opus rubric miner with the outcome labeled. It was asked for the 3
@@ -512,27 +523,36 @@ in pp:
    - Benefit: they remove the leaked share of that signal: a third to a half for Haiku, a sixth to a third for Opus.
    - Hiding the verdict is not enough (Exp 6), and neither is removing the agent's narration (Exp 7). The later
      commands and observations carry at least part of the leak.
-   - Telling the judge to ignore the outcome is not enough either (Exp 8). It trims the stated-verdict leak by about a
-     quarter and makes no detectable change to the implicit one.
+   - Telling the judge to ignore the outcome is not enough either (Exp 8). With Haiku, it trims the stated-verdict leak on
+     quality by about a quarter (ratio 0.72 [0.52, 0.97]) and makes no detectable change on on-track or on the implicit
+     leak.
 2. **Twin invariance audit as a product feature.**
-   - TrajectoryStore's prefix dedup already finds twins.
-   - For each judge question, report a *leakage coefficient*: the mean twin difference, with a CI and an A/A baseline from
-     same-outcome twins.
+   - TrajectoryStore's per-item content hashes make finding twins a cheap join, provided the key is the commands and
+     observations rather than whole assistant messages (the sampled reasoning text differs between twins). Twins with
+     opposite outcomes may be rare for strong agents or for unique user sessions.
+   - For each judge question, report a *leakage coefficient*: the mean S − F twin difference with a CI, plus an A/A check
+     comparing the twin disagreement rate against same-outcome twins (informative for low-noise labels such as on-track;
+     same-outcome mean differences are ≈ 0 by design).
    - It needs no labels, no sealed endpoint and no extra rollouts. Show it next to the alignment badge.
 3. **Landmarked impact for Issues.**
-   - Report the impact of an issue as a per-step hazard among runs still at risk, not as "ever occurred vs success".
+   - Report the impact of an issue as a landmark contrast, not as "ever occurred vs success": eventual success of runs
+     exposed by step t−1 vs not, among runs still running at step t (t = 5, 10, …, 40).
+   - Landmarks shrink real harms (they recover 35-52% of a planted −5 pp harm), so a landmark zero is weaker evidence of
+     no harm.
    - The naive version credits failures to any label that fires more in long runs. Within-task fixed effects turn a
      coin-flip label into a significant driver in 200 of 200 draws, and landmarks in 2 of 200 (§4.1).
 4. **Negative controls from tool semantics.**
-   - MCP `readOnlyHint` and `destructiveHint` give provable nulls for free: reads after the last write cannot change the
-     result.
+   - MCP `readOnlyHint` and `destructiveHint` could supply the read/write classes for such negative controls (untested
+     here). They are self-declared hints, so the null is provable only where classification errs toward "write" and the
+     outcome depends only on the final written state, as with hidden tests on a final patch (§4.2).
    - Any "driver" method that flags them is broken. For the Llama agent, 6 of 8 are flagged within task, and landmarks
      do not help (§4.2).
 5. **A causal-validity column.**
    - For each judge or rubric item, report how well its preferences predict branch-point outcome differences on held-out
      tasks, next to agreement.
    - Branch effects are also free advantage estimates, unbiased at depth 0. They are usable as a reward-validation check
-     and as a direct policy-improvement signal, e.g. "stop writing repro scripts first" for the Llama agent.
+     and, as an untested hypothesis, as a one-step improvement signal for the current policy, e.g. preferring search over
+     a repro script at the first action for the Llama agent (−6.6 pp [−9.2, −4.2]).
 
 ## 8. Toolkit
 `hindsight_audit/` (pure Python: numpy and pandas, plus scikit-learn for `phantom_auc`) contains:
@@ -561,18 +581,28 @@ are exercised by the tests and by the experiment scripts.
   experiments/replication_openhands/PREREG.md (Exp 5), experiments/implicit/PREREG.md (Exp 6),
   experiments/implicit/PREREG_exp7.md (Exp 7), experiments/implicit/PREREG_exp6_opus.md (Exp 6 with Opus),
   experiments/debias/PREREG.md (Exp 8).
-- **Deviations** are appended to each pre-registration and listed in each RESULTS file.
+- **Deviations** are appended to the pre-registrations of Exp 1, 3, 4, 6, 6 with Opus, 7 and 8. The analysis changes
+  made to Exp 1 and Exp 3 after the red team are listed, with before/after numbers, in experiments/CORRECTIONS.md. Exp 5,
+  the immortal-steps study and the provable-nulls study list their deviations in their RESULTS.md files.
 - **Adversarial review**, by four independent agents:
   - research/notes/redteam_methods.md and research/notes/redteam_interpretation.md;
   - research/notes/novelty_hindsight_exchange_rates.md (78 arXiv queries);
-  - ideas/tournament_A.json (54 ideas ranked).
+  - ideas/tournament_A.json (54 ideas grouped into 24 clusters, each cluster scored and ranked on its best
+    representative).
   - Corrections were applied to the analysis code (experiments/CORRECTIONS.md).
-  - A claims audit checked every section against the committed results. One auditor per section flagged claims, and an
-    independent verifier tried to refute each flag. Upheld flags were fixed in the text.
-    - Wave 1: 332 claims in 10 sections, 41 flagged, 34 upheld and fixed (experiments/audit/CLAIMS_AUDIT_wave1.md).
-- **Judge integrity:** experiments/audit/judge_tool_audit.py parses every judge transcript.
+  - A claims audit checked the report against the committed results, in waves. One auditor per section flagged claims,
+    and an independent verifier tried to refute each flag. Upheld flags were fixed in the text.
+    - Wave 1, sections 2-6 and 8 except 3.2 and 5.4: 332 claims, 41 flagged, 34 upheld and fixed
+      (experiments/audit/CLAIMS_AUDIT_wave1.md).
+    - Wave 2, sections 1, 3.2, 5.4, 7 and 9-11: 209 claims, 29 flagged, 23 upheld and fixed
+      (experiments/audit/CLAIMS_AUDIT_wave2.md).
+- **Judge integrity:** experiments/audit/judge_tool_audit.py parses the transcript of every judge in Exp 1-4 and 6-8,
+  Haiku and Opus (output: experiments/audit/judge_tool_audit.txt). Its first version, run at 03:02 UTC, covered Exp 1-4
+  only. It was extended and rerun after the wave-2 claims audit flagged the gap.
   - No judge read, listed or searched an answer key or another judge's output.
-  - Stray tool calls are listed there; none could carry outcome information.
+  - The stray tool calls are listed there: session tools called with placeholder or empty arguments, all denied, empty
+    or no-ops. None could carry outcome information. Six reads of guessed item paths failed because the files do not
+    exist.
 - **Data:**
   - nebius/SWE-agent-trajectories, nebius/SWE-rebench-openhands-trajectories and
     nebius/SWE-rebench-leaderboard-trajectories, all CC-BY-4.0 and ungated.
@@ -590,14 +620,22 @@ From the novelty audit (78 arXiv queries, every cited id verified):
   - (a) twin invariance as a gold-free metamorphic test of step labels, with a same-outcome A/A placebo;
   - (b) branch-point natural experiments in passive logs as a *causal-validity yardstick for judges and analytics*,
     with held-out calibration;
-  - (c) the reproduce-first reversal, and the policy-calibration reading across a weak and a strong agent;
-  - (d) quantifying the dashboard leakage share at step level with an as-of control;
+  - (c) the reproduce-first reversal for the Llama-3.1 SWE-agent (novelty-audited). The policy-calibration reading across
+    a weak and a strong agent (§5.3) is a hypothesis offered here and was not covered by the novelty audit;
+  - (d) a step-level measurement of the dashboard leakage share against an as-of control on a realistic sample (Exp 4).
+    This was not novelty-audited, because the audit predates Exp 4. The mechanism is published (2611.29354) and the
+    audit rates as-of judging as a remedy as not new, so this is at most a step-level replication expressed as a
+    leakage share;
   - (e) execution-semantics negative controls for agent analytics (§4.2). Negative controls themselves are standard in
     epidemiology (Lipsitch et al. 2010).
-- **Product novelty:** none of this appears in Judgment's public docs, blog or judgeval repo.
+- **Product novelty:** Judgment's public docs, blog and judgeval repo do not mention hindsight, outcome blinding or as-of
+  judging (checked 2026-12-09), and judge alignment there is an agreement badge. So (a), (d) and as-of judging itself are
+  new relative to its product. That check did not cover (b), (c) or (e); the docs hold one informal invariance rule
+  ("ignore wording and formatting preferences that don't change the booking") that is adjacent to (e).
 
 ## 11. Limitations
-- **Datasets:** two public SWE datasets (Python repos), and one agent family for the twin and judge experiments
+- **Datasets:** three public SWE datasets (Python repos: Nebius SWE-agent, SWE-rebench OpenHands and the SWE-rebench
+  leaderboard), and one agent family for the twin and judge experiments
   (Llama-3.1 SWE-agent).
 - **Judges:** Claude judges only (Haiku and Opus), and no human arm. Outcome-aware human annotators are known to share the
   bias (Caplan et al. 1991), but that is not tested here.

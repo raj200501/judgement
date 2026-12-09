@@ -62,3 +62,9 @@ Committed before any Exp 6 item was judged (2026-12-09, ~03:35 UTC).
 ## Not changed by results
 The sample, rendering, questions, judge, primary statistics and the test are fixed here. Any deviation will be appended
 below with a timestamp.
+
+## Deviations
+
+- None to the sample, rendering, questions, judge or the pre-registered statistics.
+- Added after the results and labeled post hoc: the termination-cue check (results/posthoc_termination.txt, commit
+  0f770f3), and the note in REPORT.md section 3.3 that the A/A placebo is informative for the on-track label only.

@@ -48,4 +48,7 @@ A − C gap is contamination either way.
 
 ## Deviations
 
-(none yet)
+- 2026-12-09 03:21 UTC, after the Haiku results and after Exp 6: E3 (exploratory) is now also reported as a paired
+  bootstrap CI for AUROC_B - AUROC_C, to show how large an implicit effect Exp 4 could not rule out (commit cfe6c8d).
+- The Opus run (45/45 batches) was interrupted by a usage limit and finished after 21:19 UTC, with the same items,
+  instructions and analysis script.

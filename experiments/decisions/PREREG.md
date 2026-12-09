@@ -57,4 +57,9 @@ Unparseable outputs are dropped and counted. A failed batch is re-run once.
 
 ## Deviations
 
-(none yet)
+- 2026-12-09 (analysis changes after the methods red team, made after the results were known): leave-representative-out
+  (LRO) ground truth; results split by depth 0 vs depth > 0, with option-A pick rates; the pre-registered precision
+  weights applied throughout (unweighted shown alongside); the pre-registered task-cluster bootstrap in place of a node
+  bootstrap; exact tests for D1; D4 recomputed under LRO. Every change, with
+  before/after numbers, is listed in experiments/CORRECTIONS.md (Experiment 3 section). The original sections are kept in
+  results/summary_<model>.md. REPORT.md quotes the corrected numbers.

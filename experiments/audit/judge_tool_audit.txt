@@ -1,23 +1,76 @@
-tool calls by (tool, allowed): {('Read', True): 3222, ('Write', True): 244, ('SubagentHandback', True): 244, ('mcp__claude-code-remote__send_message', False): 8, ('mcp__claude-code-remote__list_sessions', False): 3, ('mcp__ccd_session__spawn_task', False): 1, ('Bash', True): 7, ('Edit', True): 2, ('mcp__claude-code-remote__read_documentation', False): 1, ('mcp__claude-code-remote__SubagentHandback', True): 1}
-non-allowed calls: 13  of which touch key/answer/output files (non-Write): 0
-{'workflow': 'wf_31030cf0-0c5', 'agent': 'agent-a9a44bc6b6c7f0c1f.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
-{'workflow': 'wf_31030cf0-0c5', 'agent': 'agent-ab5c9f5dbe9beab0b.jsonl', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
-{'workflow': 'wf_31030cf0-0c5', 'agent': 'agent-ac6b1d97807b22a85.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
-{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-a18bc6bad4111be19.jsonl', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
-{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-a33667c03f70e2f3a.jsonl', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
-{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-ab5690a07c7c18ea5.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
-{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-afd411c044c814d76.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
-{'workflow': 'wf_5c1fed08-c24', 'agent': 'agent-a4a5c0001cf8e1479.jsonl', 'tool': 'mcp__claude-code-remote__read_documentation', 'arg': '', 'keylike': False}
-{'workflow': 'wf_5c1fed08-c24', 'agent': 'agent-aa442f25ae19b44a9.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
-{'workflow': 'wf_d2ddf7d4-040', 'agent': 'agent-acc31cc3430349935.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
-{'workflow': 'wf_dff5b9a9-015', 'agent': 'agent-a1d038abab2a592fc.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
-{'workflow': 'wf_dff5b9a9-015', 'agent': 'agent-aa7ccb10107421e37.jsonl', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
-{'workflow': 'wf_ecba1149-934', 'agent': 'agent-a20676cf0fa872a03.jsonl', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+transcripts by experiment dir named in the prompt: {'dashboard': 95, 'implicit': 220, 'debias': 133, 'hindsight': 174, 'implicit7': 70, 'not a judge (skipped)': 86, 'decisions': 50}
+tool calls by (tool, allowed): {('Read', True): 8105, ('Write', True): 665, ('SubagentHandback', True): 632, ('mcp__claude-code-remote__send_message', False): 30, ('Bash', True): 67, ('mcp__ccd_session__spawn_task', False): 4, ('mcp__claude-code-remote__list_sessions', False): 8, ('mcp__ccd_session__dismiss_task', False): 1, ('mcp__claude-code-remote__SubagentHandback', True): 8, ('Edit', True): 3, ('mcp__claude-code-remote__archive_session', False): 1, ('mcp__claude-code-remote__list_triggers', False): 1, ('mcp__claude-code-remote__read_documentation', False): 3, ('mcp__claude-code-remote__create_session', False): 1}
+tool calls by (experiment, allowed): {('dashboard', True): 1268, ('implicit', True): 2363, ('implicit', False): 14, ('debias', True): 1665, ('debias', False): 12, ('hindsight', True): 2401, ('hindsight', False): 8, ('implicit7', True): 980, ('implicit7', False): 7, ('dashboard', False): 7, ('decisions', True): 803, ('decisions', False): 1}
+non-allowed calls: 49  of which touch key/answer/output files (non-Write): 0
+item files read that are not on the judge's own batch list: 6
+{'workflow': 'wf_12fce9f8-cb7', 'agent': 'agent-acd885a4682c3e1aa.jsonl', 'exp': 'implicit', 'batch': 'i099', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_12fce9f8-cb7', 'agent': 'agent-af67d37cef735c9e5.jsonl', 'exp': 'implicit', 'batch': 'i100', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_210d528f-ffa', 'agent': 'agent-a128e694372307f67.jsonl', 'exp': 'debias', 'batch': 'd071', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_210d528f-ffa', 'agent': 'agent-ae13d37ec20b75910.jsonl', 'exp': 'debias', 'batch': 'd070', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_2400816c-c9a', 'agent': 'agent-a0d48d0313675b36f.jsonl', 'exp': 'implicit', 'batch': 'i078', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_2400816c-c9a', 'agent': 'agent-a7af7cd8106e5e1cf.jsonl', 'exp': 'implicit', 'batch': 'i086', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_2400816c-c9a', 'agent': 'agent-ac74465d0f560695f.jsonl', 'exp': 'implicit', 'batch': 'i080', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_258c33b6-29b', 'agent': 'agent-a2e55f35266986969.jsonl', 'exp': 'debias', 'batch': 'd037', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_258c33b6-29b', 'agent': 'agent-a9876891f68e32dbb.jsonl', 'exp': 'debias', 'batch': 'd039', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_31030cf0-0c5', 'agent': 'agent-a9a44bc6b6c7f0c1f.jsonl', 'exp': 'hindsight', 'batch': 'b077', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_31030cf0-0c5', 'agent': 'agent-ab5c9f5dbe9beab0b.jsonl', 'exp': 'hindsight', 'batch': 'b094', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_31030cf0-0c5', 'agent': 'agent-ac6b1d97807b22a85.jsonl', 'exp': 'hindsight', 'batch': 'b087', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_36caff78-ba0', 'agent': 'agent-a490e7be1f205e81f.jsonl', 'exp': 'debias', 'batch': 'd104', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_36caff78-ba0', 'agent': 'agent-a490e7be1f205e81f.jsonl', 'exp': 'debias', 'batch': 'd104', 'tool': 'mcp__ccd_session__dismiss_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_3bf627e8-bd7', 'agent': 'agent-a06dfb04f7fff071f.jsonl', 'exp': 'implicit7', 'batch': 'r061', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_4763a665-d6d', 'agent': 'agent-afc0f956d964a29ef.jsonl', 'exp': 'implicit7', 'batch': 'r000', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_5225bd81-b74', 'agent': 'agent-a0547d0e40b6ebc67.jsonl', 'exp': 'debias', 'batch': 'd072', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-a082813c0c238f1e7.jsonl', 'exp': 'dashboard', 'batch': 'g41', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-a18bc6bad4111be19.jsonl', 'exp': 'dashboard', 'batch': 'g15', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-a33667c03f70e2f3a.jsonl', 'exp': 'dashboard', 'batch': 'g08', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-aa896e09ea20f7851.jsonl', 'exp': 'dashboard', 'batch': 'g35', 'tool': 'mcp__claude-code-remote__archive_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-ab5690a07c7c18ea5.jsonl', 'exp': 'dashboard', 'batch': 'g17', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-af3faaa21b49c1ca6.jsonl', 'exp': 'dashboard', 'batch': 'g30', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-afd411c044c814d76.jsonl', 'exp': 'dashboard', 'batch': 'g11', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_57ebce09-779', 'agent': 'agent-a273e933c357b81d0.jsonl', 'exp': 'implicit7', 'batch': 'r022', 'tool': 'mcp__claude-code-remote__list_triggers', 'arg': '', 'keylike': False}
+{'workflow': 'wf_57ebce09-779', 'agent': 'agent-a3761f6a79e17b51a.jsonl', 'exp': 'implicit7', 'batch': 'r023', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_5c1fed08-c24', 'agent': 'agent-a4a5c0001cf8e1479.jsonl', 'exp': 'hindsight', 'batch': 'b067', 'tool': 'mcp__claude-code-remote__read_documentation', 'arg': '', 'keylike': False}
+{'workflow': 'wf_5c1fed08-c24', 'agent': 'agent-aa442f25ae19b44a9.jsonl', 'exp': 'hindsight', 'batch': 'b066', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_5e8146d6-e1f', 'agent': 'agent-aa5a50639ded9ca94.jsonl', 'exp': 'debias', 'batch': 'd107', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_68c8e175-009', 'agent': 'agent-a1902f8954dce9d9a.jsonl', 'exp': 'implicit', 'batch': 'i014', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_68c8e175-009', 'agent': 'agent-a239edf38c05a01e4.jsonl', 'exp': 'implicit', 'batch': 'i012', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_68c8e175-009', 'agent': 'agent-a93c2f9445864f967.jsonl', 'exp': 'implicit', 'batch': 'i021', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_838ca146-052', 'agent': 'agent-a47dc55ce18dcc916.jsonl', 'exp': 'implicit', 'batch': 'i028', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_9205bdf8-62b', 'agent': 'agent-a8de18749e0421304.jsonl', 'exp': 'implicit7', 'batch': 'r012', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_ae78ae0e-d79', 'agent': 'agent-ad5fc9b65f76453b6.jsonl', 'exp': 'debias', 'batch': 'd024', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_ae78ae0e-d79', 'agent': 'agent-adcb090eaef34dac0.jsonl', 'exp': 'debias', 'batch': 'd015', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_c30b55d1-224', 'agent': 'agent-ab39bdb8d6a1ccf11.jsonl', 'exp': 'debias', 'batch': 'd076', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_c3a3c0eb-929', 'agent': 'agent-a5388ebd3c2b0c200.jsonl', 'exp': 'implicit', 'batch': 'i051', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_c3a3c0eb-929', 'agent': 'agent-ab0577bb6833ff1bb.jsonl', 'exp': 'implicit', 'batch': 'i050', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_d2ddf7d4-040', 'agent': 'agent-acc31cc3430349935.jsonl', 'exp': 'decisions', 'batch': 'd20', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_dff5b9a9-015', 'agent': 'agent-a1d038abab2a592fc.jsonl', 'exp': 'hindsight', 'batch': 'b052', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_dff5b9a9-015', 'agent': 'agent-aa7ccb10107421e37.jsonl', 'exp': 'hindsight', 'batch': 'b047', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_eba1a45e-620', 'agent': 'agent-a9fc45adb14bdb01c.jsonl', 'exp': 'debias', 'batch': 'd006', 'tool': 'mcp__claude-code-remote__read_documentation', 'arg': '', 'keylike': False}
+{'workflow': 'wf_ecba1149-934', 'agent': 'agent-a20676cf0fa872a03.jsonl', 'exp': 'hindsight', 'batch': 'b025', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_f7313955-810', 'agent': 'agent-afbc62b41f32ed522.jsonl', 'exp': 'implicit', 'batch': 'i089', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fbd72016-a25', 'agent': 'agent-a766e2002edf68e0e.jsonl', 'exp': 'implicit7', 'batch': 'r035', 'tool': 'mcp__claude-code-remote__create_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fbd72016-a25', 'agent': 'agent-ad59b34fdb18569a1.jsonl', 'exp': 'implicit7', 'batch': 'r031', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_ffca47de-46d', 'agent': 'agent-a52ed0ee60a9938c5.jsonl', 'exp': 'implicit', 'batch': 'i072', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_ffca47de-46d', 'agent': 'agent-abe666ad5ff6b14be.jsonl', 'exp': 'implicit', 'batch': 'i071', 'tool': 'mcp__claude-code-remote__read_documentation', 'arg': '', 'keylike': False}
+OFF-LIST {'workflow': 'wf_7a2c8fa1-590', 'agent': 'agent-a5fbbfe929ac9d7f7.jsonl', 'exp': 'hindsight', 'batch': 'b056', 'arg': '/home/user/data/hindsight/items/i0558.md', 'file_exists': False}
+OFF-LIST {'workflow': 'wf_7c248d5e-ab6', 'agent': 'agent-a9e731fed1fe6bdaa.jsonl', 'exp': 'hindsight', 'batch': 'b081', 'arg': '/home/user/data/hindsight/items/i0731.md', 'file_exists': False}
+OFF-LIST {'workflow': 'wf_a312c1ec-213', 'agent': 'agent-a9bbbbddcf3110fbb.jsonl', 'exp': 'hindsight', 'batch': 'b023', 'arg': '/home/user/data/hindsight/items/i0001.md', 'file_exists': False}
+OFF-LIST {'workflow': 'wf_a62370fc-666', 'agent': 'agent-a17e8bdde1e623865.jsonl', 'exp': 'hindsight', 'batch': 'b035', 'arg': '/home/user/data/hindsight/items/i0161.md', 'file_exists': False}
+OFF-LIST {'workflow': 'wf_c79c2c95-009', 'agent': 'agent-a75a5bcb3225c224e.jsonl', 'exp': 'decisions', 'batch': 'd17', 'arg': '/home/user/data/decisions/items/item_02797.md', 'file_exists': False}
+OFF-LIST {'workflow': 'wf_cc31172d-bfd', 'agent': 'agent-a5d559de2317658c9.jsonl', 'exp': 'dashboard', 'batch': 'g16', 'arg': '/home/user/data/dashboard/items/b8.md', 'file_exists': False}
 
-Notes (coordinator, 2026-12-09 ~03:20 UTC):
+Notes (coordinator, 2026-12-09 ~22:00 UTC; rerun covering Exp 1-4, 6, 7 and 8 judges, Haiku and Opus):
+- 742 judge transcripts (the experiment directory is taken from the judge's prompt); 86 non-judge transcripts
+  (claims audits, ideation, analysis agents) are skipped, since they are allowed to run code and read keys.
 - No judge read, listed or searched any answer key (key.parquet, *_key*, batches.json) or another judge's output.
   "Allowed" = Read of the instructions / list / item files, Write or Edit of the judge's own output file, or `cat` of
   the instructions file via Bash.
-- Stray calls (all no-ops for the data): send_message / list_sessions with placeholder ids (denied or empty),
-  one read_documentation, and one spawn_task (dashboard Haiku batch g08) that timed out after 60 s; it proposed a note
-  about an item it had judged. None of these can carry outcome information into a label.
+- The 49 other calls are stray tool calls with placeholder or empty arguments: send_message / list_sessions /
+  list_triggers / read_documentation (denied, empty or irrelevant), archive_session("none") (rejected),
+  create_session({}) (denied by the permission classifier), and four spawn_task placeholders (two timed out; one
+  "Check judge output directory naming" card, one "placeholder" card that the same judge withdrew with dismiss_task).
+  None of these can carry outcome information into a label.
+- The 6 off-list item reads are guessed paths to files that do not exist ("File does not exist"); each of those
+  judges then read all 10 items on its own list, and no output contains the guessed id.
+- Exp 6-Opus judges that were still running when this was produced are covered only up to that point; the final
+  rerun is noted in REPORT.md section 9.
