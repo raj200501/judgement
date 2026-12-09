@@ -348,7 +348,7 @@
    "surprise": 6,
    "rigor": 6,
    "total": 32,
-   "one_line_reason": "Exact locus labels: only 40% of frontier failures are agent flaws. It overlaps 2611.08285, the rerun labels are noisy (4 reruns), and the RCA-confabulation projection is weakened by the Exp 2 null."
+   "one_line_reason": "Exact locus labels: only 40% of frontier failures are agent flaws. It overlaps ReplayRCA (2610.41025), the rerun labels are noisy (at most 4 sibling reruns per failure), and the RCA-confabulation projection is weakened by the Exp 2 null."
   },
   {
    "idea": "founder#1 Aligned to Be Blind",
