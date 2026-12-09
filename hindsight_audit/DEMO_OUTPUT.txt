@@ -1,0 +1,20 @@
+loaded 80036 trajectories in 6s
+twin pairs (k>=3): 3133 over 742 contexts; median shared prefix 4
+branch nodes: 29925
+node-FE effects (contrast of class vs sibling actions at the same node; cluster SE by context):
+ action_class  n_rows  effect     se       z
+ create_repro   34935 -0.0322 0.0045 -7.1389
+ create_other    2849 -0.0187 0.0055 -3.3903
+   run_python    4291 -0.0128 0.0104 -1.2298
+         edit   54845 -0.0064 0.0057 -1.1207
+       submit     743 -0.0047 0.0078 -0.6038
+        other    7230 -0.0031 0.0053 -0.5933
+shell_inspect   17166 -0.0008 0.0027 -0.3046
+     navigate   29976  0.0081 0.0036  2.2602
+       search   58797  0.0122 0.0024  5.1424
+    run_tests     289  0.0199 0.0137  1.4541
+held-out calibration slope, node-FE (joint) estimator: 0.92 (SE 0.11, n=211121)
+held-out-style slope of naive (dashboard) class effects on node-demeaned outcomes: -0.19  (not cross-fitted; naive effects use all runs)
+done in 10s
+
+[exited with code 0]
