@@ -221,6 +221,8 @@ haiku,all-runs,create_repro|other,0,d3,0.10153020516818706,-0.18374643322085973,
 haiku,all-runs,create_repro|other,>0,share_uninformative,1.0,,,1,1.0,,
 haiku,-,all contrasts,0,pick_A_rate,0.5,,,226,,1.0,A = larger branch; at depth > 0 also the history donor; exact binomial vs 0.5
 haiku,-,all contrasts,>0,pick_A_rate,0.6486486486486487,,,74,,0.014079981429530049,A = larger branch; at depth > 0 also the history donor; exact binomial vs 0.5
+haiku,-,contrasts with both classes as A,0,pick_A_rate_class_balanced,0.48663504807245445,0.4340596590019302,0.5392104371429787,226,225.0,0.6169051618731936,"4 contrasts; LPM pref_c1 ~ [c1 is A] + contrast FE, 0.5 + coef/2; task-clustered CR1, t(G-1)"
+haiku,-,contrasts with both classes as A,>0,pick_A_rate_class_balanced,0.6,0.49625889348659047,0.7037411065134094,72,72.0,0.05861428130569397,"2 contrasts; LPM pref_c1 ~ [c1 is A] + contrast FE, 0.5 + coef/2; task-clustered CR1, t(G-1)"
 haiku,-,all contrasts,all,picked_option1_rate,0.49666666666666665,,,300,,0.9539724855809664,position bias; exact binomial vs 0.5
 haiku,-,create_repro|search,all,D1_prefer_create_repro,0.13333333333333333,,,75,,5.154208808246549e-11,exact binomial vs 0.5
 haiku,LRO,all contrasts,all,D4_NE_minus_judge_w,-0.007999374470045359,-0.04304710550494952,0.02377132614025205,300,295.0,,
