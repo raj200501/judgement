@@ -43,3 +43,12 @@ Calibration slope (ideal 1.0) / correlation:
 - naive pooled over branch-node rows only: slope +0.79, corr +0.040 (restricting to branch nodes already balances tasks)
 Reading: estimates computed the way observability dashboards compute them do not predict which decision wins on new tasks;
 natural-experiment estimates do, and are roughly calibrated.
+
+## 6. Frontier-model data: SWE-rebench leaderboard (python_spring2026; 18,468 runs, 110 tasks, 36 configs, 5 runs/task)
+rebench_extract.py / rebench_branchpoints.py. Resolve rates 0.7% (DeepSeek V3.2) .. 63% (Claude Code Opus 4.8 xhigh).
+Exact-prefix branch points are MUCH rarer for frontier agents: 1,650 mixed-outcome branch nodes total (13-84 per config),
+mean depth 0.1-1.8 — mostly the root (choice of first action). Most-common first action covers only 1-5% of runs for
+Claude Opus 4.8 / GPT-5.6 / GLM-5.2 (diverse commands) vs 50-64% for Qwen3.5/DeepSeek V4/MiniMax.
+=> Exact natural experiments generalize only to EARLY decisions for diverse frontier agents with 5 samples; deeper
+causal estimates need approximate state matching (with bias diagnostics) or deliberate forking (re-running from a
+recorded prefix), which Judgment can do in production but we cannot here (no money).
