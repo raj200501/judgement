@@ -43,9 +43,9 @@
   - *Relevance:* tests such as "does behavior *b* predict churn?" when the behavior label comes from a judge.
 - **Distribution shift.** Label-shift-efficient inference (Lee, Ma, Zhao, JMLR 2026, 2508.17780). The conformal PPI paper (2510.16166) claims validity under continuous shift.
 - **Clustered data.** **Cluster-robust PPI++** (Broska & Howes, 2610.09601, Oct 2026). Closed-form standard errors and partially labeled clusters. In their application, plain PPI++ covered less than 60% of the time. It handles one level of clustering, is asymptotic, and uses a fixed design.
-- **Many tasks.** Multi-task PPI (Emmenegger, Stahler, Podimata, 2605.29249) recalibrates the proxy across tasks, which only helps when the proxy-to-truth relationship is nonlinear. evalstats (Arawjo, 2609.35815) provides PPI versions of common tests, with guidance on family-wise error.
+- **Many tasks.** Multi-task PPI (Emmenegger, Stahler, Podimata, 2605.29249) recalibrates the proxy across tasks; asymptotically, gains beyond PPI++ require a nonlinear proxy-to-truth relationship. evalstats (Arawjo, 2609.35815) provides PPI versions of common tests, with guidance on family-wise error.
 - **Limits and evidence of failure.**
-  - Dorner, Nastl, Hardt, ICLR 2025 (2410.13341): if the judge is no more accurate than the model being evaluated, the method cuts the gold labels needed by at most half.
+  - Dorner, Nastl, Hardt, ICLR 2025 (2410.13341): if the judge is no more accurate than the model being evaluated, no debiasing method cuts the gold labels needed by more than half.
   - Fiedler (2605.06939): sharing one calibration across the models being compared can reverse the comparison.
   - J. Li, "Frozen Judges, Moving Agents" (2609.34198): judge error depends on the agent version. Carrying over the old version's calibration raised comparison error from 3.8 to 19.5 points.
   - *Implication:* savings are roughly a factor of 1/(1−ρ²), where ρ is the correlation between judge and truth. Rare behaviors with low judge sensitivity benefit little.
