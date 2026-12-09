@@ -63,6 +63,20 @@ def main():
     out.append("Prevalence by exit status:\n\n" + prev.to_markdown() + "\n")
     out.append(pd.DataFrame(rows).to_markdown(index=False) + "\n")
 
+    # (d) why the pilot's final_hedge NC vanished: pilot-style labels (last-step narration, no last-write restriction)
+    from nc_lib import HEDGE_RE, CLAIM_RE
+    S["pilot_hedge"] = S.final_narr.str.contains(HEDGE_RE)
+    S["pilot_claim"] = S.final_narr.str.contains(CLAIM_RE)
+    rows = []
+    for name, g in [("all S_L runs", S), ("final step after LW_c", S[S.final_after_lw]), ("final step is/precedes LW_c", S[~S.final_after_lw])]:
+        g = g[g.instance_id.map(g.groupby("instance_id").size()) >= 2].reset_index(drop=True)
+        r = e2(g, ["pilot_hedge", "pilot_claim"])
+        for l, (b, z, p) in r.items():
+            rows.append(dict(subset=name, n=len(g), resolve=round(g.y.mean(), 3), label=l, prev=round(p, 3), beta_pp=round(b, 2), z=round(z, 2)))
+    out.append("## (d) Pilot-style final-message labels (last step's narration, ignoring the last-write point), Llama E2\n")
+    out.append(f"Share of S_L runs whose final step is after LW_c: {S.final_after_lw.mean():.3f}.\n")
+    out.append(pd.DataFrame(rows).to_markdown(index=False) + "\n")
+
     # (c) frontier |z|>2
     lab = pd.read_csv(os.path.join(HERE, "results", "labels.csv"))
     fe2 = lab[(lab.dataset == "frontier") & (lab.estimator == "E2") & (lab.group == "NC-tier1")]

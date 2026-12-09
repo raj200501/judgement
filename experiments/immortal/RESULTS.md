@@ -306,7 +306,20 @@ reported as registered, including C4's "neither" for created_repro.
 1. **Injection rerun**: the first run of `injection_recovery.py` crashed in its summary step, after the
    simulations, because of a pandas 3 `groupby.apply` change. It was fixed and rerun from scratch with the same
    seeds. A smoke-test switch (`SMOKE_N_REP`) was added; the registered run uses 200.
-2. **End-to-end rerun**: the whole pipeline was then rerun with `run_all.sh`. __RERUN__
+2. **End-to-end rerun**: the whole pipeline was then rerun with `run_all.sh`. It completed (exit 0,
+   03:27–03:33 UTC) and reproduced every result. Of the 21 files in `results/`:
+   - 14 are byte-identical.
+   - 2 (`placebo_replicates.csv.gz`, `injection_replicates.csv.gz`) differ only in the gzip header timestamp;
+     decompressed, they are byte-identical.
+   - 3 (`placebo_battery.txt`, `injection_recovery.txt`, `referee_nat.txt`) differ only in wall-clock runtime
+     stamps.
+   - 2 (`sim_check_null.csv`, `sim_check_planted.csv`) differ by at most 2.1e-14. The first `sim_check.py` run
+     predates pinning BLAS to one thread, so the floating-point summation order differed. `sim_check.txt` is
+     identical.
+
+   Every script now pins BLAS to one thread, so reruns on this machine reproduce the tables exactly.
+3. **Provenance**: `PREREG.md` was committed in 772af85 (03:13:38 UTC), before the first real-data outcome analysis
+   (the placebo battery, from about 03:14). It has not changed since.
 
 ## Caveats
 
