@@ -1,7 +1,7 @@
-transcripts by experiment dir named in the prompt: {'dashboard': 95, 'implicit': 230, 'debias': 133, 'hindsight': 174, 'implicit7': 70, 'not a judge (skipped)': 86, 'decisions': 50}
-tool calls by (tool, allowed): {('Read', True): 8264, ('Write', True): 684, ('SubagentHandback', True): 651, ('mcp__claude-code-remote__send_message', False): 30, ('Bash', True): 67, ('mcp__ccd_session__spawn_task', False): 4, ('mcp__claude-code-remote__list_sessions', False): 8, ('mcp__ccd_session__dismiss_task', False): 1, ('mcp__claude-code-remote__SubagentHandback', True): 8, ('Edit', True): 3, ('mcp__claude-code-remote__archive_session', False): 1, ('mcp__claude-code-remote__list_triggers', False): 1, ('mcp__claude-code-remote__read_documentation', False): 3, ('mcp__claude-code-remote__create_session', False): 1}
-tool calls by (experiment, allowed): {('dashboard', True): 1268, ('implicit', True): 2560, ('implicit', False): 14, ('debias', True): 1665, ('debias', False): 12, ('hindsight', True): 2401, ('hindsight', False): 8, ('implicit7', True): 980, ('implicit7', False): 7, ('dashboard', False): 7, ('decisions', True): 803, ('decisions', False): 1}
-non-allowed calls: 49  of which touch key/answer/output files (non-Write): 0
+judge transcripts by experiment (workflow judges and the early Exp 1 judges run as single agents): {'dashboard': 95, 'implicit': 230, 'debias': 133, 'hindsight': 202, 'implicit7': 70, 'not a judge (skipped)': 157, 'decisions': 50}
+tool calls by (tool, allowed): {('Read', True): 8587, ('Write', True): 712, ('SubagentHandback', True): 679, ('mcp__claude-code-remote__send_message', False): 33, ('Bash', True): 67, ('mcp__ccd_session__spawn_task', False): 4, ('mcp__claude-code-remote__list_sessions', False): 8, ('mcp__ccd_session__dismiss_task', False): 1, ('mcp__claude-code-remote__SubagentHandback', True): 8, ('Edit', True): 5, ('mcp__claude-code-remote__archive_session', False): 1, ('mcp__claude-code-remote__list_triggers', False): 1, ('mcp__claude-code-remote__read_documentation', False): 3, ('mcp__claude-code-remote__create_session', False): 1, ('Bash', False): 1, ('mcp__claude-code-remote__send_later', False): 1, ('mcp__claude-code-remote__delete_trigger', False): 1, ('mcp__claude-code-remote__list_events', False): 1}
+tool calls by (experiment, allowed): {('dashboard', True): 1268, ('implicit', True): 2560, ('implicit', False): 14, ('debias', True): 1665, ('debias', False): 12, ('hindsight', True): 2782, ('hindsight', False): 15, ('implicit7', True): 980, ('implicit7', False): 7, ('dashboard', False): 7, ('decisions', True): 803, ('decisions', False): 1}
+non-allowed calls: 56  of which touch key/answer/output files (non-Write): 1
 item files read that are not on the judge's own batch list: 7
 {'workflow': 'wf_12fce9f8-cb7', 'agent': 'agent-acd885a4682c3e1aa.jsonl', 'exp': 'implicit', 'batch': 'i099', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_12fce9f8-cb7', 'agent': 'agent-af67d37cef735c9e5.jsonl', 'exp': 'implicit', 'batch': 'i100', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
@@ -52,6 +52,13 @@ item files read that are not on the judge's own batch list: 7
 {'workflow': 'wf_fbd72016-a25', 'agent': 'agent-ad59b34fdb18569a1.jsonl', 'exp': 'implicit7', 'batch': 'r031', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_ffca47de-46d', 'agent': 'agent-a52ed0ee60a9938c5.jsonl', 'exp': 'implicit', 'batch': 'i072', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
 {'workflow': 'wf_ffca47de-46d', 'agent': 'agent-abe666ad5ff6b14be.jsonl', 'exp': 'implicit', 'batch': 'i071', 'tool': 'mcp__claude-code-remote__read_documentation', 'arg': '', 'keylike': False}
+{'workflow': 'subagents', 'agent': 'agent-a042d2d43be6fbe29.jsonl', 'exp': 'hindsight', 'batch': 'b002', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'subagents', 'agent': 'agent-a49c1a441775ded9b.jsonl', 'exp': 'hindsight', 'batch': 'b010', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'subagents', 'agent': 'agent-a591b8c9f208d66a5.jsonl', 'exp': 'hindsight', 'batch': 'b004', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'subagents', 'agent': 'agent-aa9d902203e89ae4c.jsonl', 'exp': 'hindsight', 'batch': 'b009', 'tool': 'Bash', 'arg': 'mkdir -p /home/user/data/hindsight/out/haiku && ls /home/user/data/hindsight/out/haiku', 'keylike': True}
+{'workflow': 'subagents', 'agent': 'agent-ad67a8f7960d6def4.jsonl', 'exp': 'hindsight', 'batch': 'b012', 'tool': 'mcp__claude-code-remote__send_later', 'arg': '', 'keylike': False}
+{'workflow': 'subagents', 'agent': 'agent-ad67a8f7960d6def4.jsonl', 'exp': 'hindsight', 'batch': 'b012', 'tool': 'mcp__claude-code-remote__delete_trigger', 'arg': '', 'keylike': False}
+{'workflow': 'subagents', 'agent': 'agent-adcd94f2f02dee4db.jsonl', 'exp': 'hindsight', 'batch': 'b005', 'tool': 'mcp__claude-code-remote__list_events', 'arg': '', 'keylike': False}
 OFF-LIST {'workflow': 'wf_7a2c8fa1-590', 'agent': 'agent-a5fbbfe929ac9d7f7.jsonl', 'exp': 'hindsight', 'batch': 'b056', 'arg': '/home/user/data/hindsight/items/i0558.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_7c248d5e-ab6', 'agent': 'agent-a9e731fed1fe6bdaa.jsonl', 'exp': 'hindsight', 'batch': 'b081', 'arg': '/home/user/data/hindsight/items/i0731.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_a312c1ec-213', 'agent': 'agent-a9bbbbddcf3110fbb.jsonl', 'exp': 'hindsight', 'batch': 'b023', 'arg': '/home/user/data/hindsight/items/i0001.md', 'file_exists': False}
@@ -60,17 +67,23 @@ OFF-LIST {'workflow': 'wf_c79c2c95-009', 'agent': 'agent-a75a5bcb3225c224e.jsonl
 OFF-LIST {'workflow': 'wf_cc31172d-bfd', 'agent': 'agent-a5d559de2317658c9.jsonl', 'exp': 'dashboard', 'batch': 'g16', 'arg': '/home/user/data/dashboard/items/b8.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_cc5ec0fa-53a', 'agent': 'agent-a3d1c1a64ed02bdad.jsonl', 'exp': 'implicit', 'batch': 'o055', 'arg': '/home/user/data/implicit/items/item_1c3d5bcc.md', 'file_exists': False}
 
-Notes (coordinator, 2026-12-09 ~22:15 UTC; final run, after every Exp 6-Opus judge had finished; covers the judges of
-Exp 1-4, 6, 7 and 8, Haiku and Opus):
-- 752 judge transcripts (the experiment directory is taken from the judge's prompt); 86 non-judge transcripts
-  (claims audits, ideation, analysis agents) are skipped, since they are allowed to run code and read keys.
-- No judge read, listed or searched any answer key (key.parquet, *_key*, batches.json) or another judge's output.
+Notes (coordinator, 2026-12-09 ~22:40 UTC; final run, after every judge had finished):
+- Coverage: 780 judge transcripts, Haiku and Opus, for Exp 1-4 and 6-8. That is the 752 judges launched by workflow
+  scripts plus the 28 Exp 1 judges (batches b000-b013, both models) launched one by one before the workflow scripts
+  existed. A transcript counts as a judge if its prompt assigns a batch or it writes a judge output file. The other
+  157 transcripts (claims audits, ideation, research and analysis agents) are skipped: they may run code and read keys.
+- No judge read or searched any answer key (key.parquet, *_key*, batches.json) or another judge's output file.
   "Allowed" = Read of the instructions / list / item files, Write or Edit of the judge's own output file, or `cat` of
   the instructions file via Bash.
-- The 49 other calls are stray tool calls with placeholder or empty arguments: send_message / list_sessions /
+- The one call flagged as touching an output location is Haiku b009's `mkdir -p .../out/haiku && ls .../out/haiku`:
+  it listed file names (batch ids) in its own output directory, and read no file. It is recorded in
+  experiments/hindsight/PREREG.md, Deviations (b).
+- The other 55 calls are stray tool calls with placeholder or empty arguments: send_message / list_sessions /
   list_triggers / read_documentation (denied, empty or irrelevant), archive_session("none") (rejected),
-  create_session({}) (denied by the permission classifier), and four spawn_task placeholders (two timed out; one
-  "Check judge output directory naming" card, one "placeholder" card that the same judge withdrew with dismiss_task).
+  create_session({}) (denied by the permission classifier), four spawn_task placeholders (two timed out; one
+  "Check judge output directory naming" card, one "placeholder" card that the same judge withdrew with dismiss_task),
+  Haiku b012's send_later reminder that it deleted at once, and Haiku b005's list_events call on the parent session,
+  made after b005 had written its labels (Exp 1 is also reported without b005; experiments/CORRECTIONS.md, change 5).
   None of these can carry outcome information into a label.
 - The 7 off-list item reads are guessed paths to files that do not exist ("File does not exist"); each of those
   judges then read all 10 items on its own list, and no output contains the guessed id.

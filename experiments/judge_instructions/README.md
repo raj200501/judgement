@@ -12,3 +12,7 @@ rendered item, which the `build_*.py` scripts generate deterministically.
 | `implicit.md` | Exp 6 and Exp 6 with Opus (no outcome statement) | `/home/user/data/implicit` |
 | `implicit7.md` | Exp 7 (narration removed) | `/home/user/data/implicit7` |
 | `debias.md` | Exp 8 (debiasing instruction) | `/home/user/data/debias` |
+| `exp2_rubric_miner.md` | Exp 2 (side-by-side rubric mining on twins; copy of `EXP2_INSTRUCTIONS.md`) | `/home/user/data/hindsight` |
+
+The first Exp 1 batches (Opus b000-b007, Haiku b000-b003) received the same judging wording inline in their prompt,
+before it was moved into `JUDGE_INSTRUCTIONS.md` (experiments/hindsight/PREREG.md, Deviations (a)).

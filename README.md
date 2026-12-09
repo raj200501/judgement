@@ -11,10 +11,11 @@ offer to catch it. Everything runs on public trajectory datasets, with Claude su
    - That manufactures "early behavior predicts failure" signals where the true difference is exactly zero.
    - Hiding the verdict does not remove the leak, and neither does stripping the agent's narration: the later
      commands and observations carry at least part of it.
-   - Telling the judge to ignore the outcome removes about a quarter of the stated-verdict leak and no detectable
-     part of the implicit one.
+   - With Haiku, telling the judge to ignore the outcome trims the stated-verdict leak on quality by about a quarter
+     (ratio 0.72 [0.52, 0.97]). It makes no detectable change on on-track or on the implicit leak.
    - A stronger judge (Opus) resists the stated verdict better, but not the implicit channel: with no outcome stated it
-     shifts identical early steps as much as Haiku does on quality (pre-registered, 470 twin pairs).
+     shifts identical early steps, and its quality leak is not detectably smaller than Haiku's (pre-registered, 470
+     twin pairs).
    - Only *point-in-time* (as-of) rendering removes it.
 2. **Judge-free phantom drivers.**
    - Longer runs fail more, so any label that can fire at any step looks like a failure driver. Within-task fixed
@@ -23,8 +24,9 @@ offer to catch it. Everything runs on public trajectory datasets, with Claude su
      task and with landmarks. For frontier agents those effects are small.
 3. **A calibrated referee from the logs themselves.**
    - Sibling runs that share an identical history and then sample different actions are natural experiments.
-   - Their effect estimates are calibrated on held-out tasks (slope ≈ 0.9), where dashboard-style estimates are not
-     (0.04-0.14).
+   - For the Llama-3.1 SWE-agent, their effect estimates are calibrated on held-out tasks (slope 0.90-0.96), where
+     dashboard-style estimates are not (0.04-0.14). For a stronger agent (Qwen3-Coder on OpenHands), branch effects
+     were near zero and did not transfer (held-out slope 0.07 ± 0.30).
    - They found that a practice the agent's own prompt endorses, "reproduce the bug first", lowers one agent's resolve rate.
 
 ## Layout
@@ -40,15 +42,20 @@ offer to catch it. Everything runs on public trajectory datasets, with Claude su
 | `experiments/debias/` | Exp 8: does telling the judge to ignore the outcome work? |
 | `experiments/immortal/` | Exposure-length ("immortal steps") phantom drivers and the landmark fix |
 | `experiments/provable_nulls/` | Negative controls from execution semantics |
-| `experiments/audit/` | Judge-integrity audit over every judge transcript |
-| `experiments/judge_instructions/` | The instructions every judge subagent followed, verbatim |
+| `experiments/audit/` | Judge-integrity audit over all 780 judge transcripts, and the claims-audit records |
+| `experiments/judge_instructions/` | The judge and rubric-miner instructions, verbatim (the first Exp 1 batches got the same wording inline) |
 | `experiments/labels/` | Every raw judge label joined to its item key (`export_labels.py`) |
 | `experiments/CORRECTIONS.md` | Statistical corrections from the red team, applied to the analysis code |
-| `research/notes/` | Literature, novelty audit (78 arXiv queries), red-team reviews |
-| `ideas/` | Ideation tournament (54 ideas, ranked) |
+| `research/notes/` | Literature, novelty audits (78 arXiv queries; natural experiments; the implicit channel), red-team reviews |
+| `ideas/` | Ideation tournament (54 ideas in 24 clusters; clusters scored and ranked on their best representative) |
 
-Every experiment folder has a `PREREG.md`, committed before any label was collected or any outcome association was
-computed. Deviations are appended to it and listed in the results.
+Each numbered experiment (Exp 1-8) has a `PREREG.md` committed before its labels were collected. The immortal-steps
+and provable-nulls studies are also pre-registered, but their plans list pilot outcome associations that were already
+known. The provable-nulls plan was committed together with its results; its SHA-256 had been recorded beforehand in
+`results/prereg_sha256.txt`. The pilot folders (`experiments/pilot/`, `experiments/temporal_pilot/`), where the
+reproduce-first finding was first seen, were not pre-registered. Deviations are appended to the plans of Exp 1, 3, 4
+and 6-8; Exp 5, the immortal-steps study and the provable-nulls study list theirs under "Deviations" in the folder's
+RESULTS.md.
 
 ## Reproducing
 - **Data:** the public Hugging Face datasets nebius/SWE-agent-trajectories, nebius/SWE-rebench-openhands-trajectories
@@ -60,7 +67,10 @@ computed. Deviations are appended to it and listed in the results.
   2. Judges ran as Claude subagents that read item files and wrote JSON. Their instructions are copied in
      `experiments/judge_instructions/`. The raw labels are in `experiments/labels/` and in the per-experiment results
      folders.
-  3. Each `analyze*.py` reproduces the tables from those labels.
+  3. Each judge experiment's `analyze*.py` reproduces its tables from the raw judge outputs and item keys under
+     `/home/user/data/<exp>/` (`out/<model>/*.json` and `key.parquet`, not committed; rerun `build_*.py` to regenerate
+     the items). The same labels, joined to their keys, are committed in `experiments/labels/` as an audit trail, but
+     the scripts do not read them.
 - **No-LLM pipelines:** `experiments/immortal/run_all.sh` and `experiments/provable_nulls/run_all.sh` rerun
   end to end on CPU.
 - **Toolkit tests:** `python -c "import hindsight_audit.tests.test_audit as t; [getattr(t, f)() for f in dir(t) if f.startswith('test_')]"`
