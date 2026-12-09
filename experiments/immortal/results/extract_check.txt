@@ -1,0 +1,14 @@
+runs in raw data: 80036; runs in nebius_features: 80036; steps: 2115623
+runs with zero steps (absent from step table): 1
+n_steps                  mismatching runs: 0
+n_edits                  mismatching runs: 0
+n_search                 mismatching runs: 0
+n_traceback_obs          mismatching runs: 0
+n_syntax_err_edits       mismatching runs: 0
+n_no_matches             mismatching runs: 0
+n_python_runs            mismatching runs: 0
+n_test_runs              mismatching runs: 0
+created_repro            mismatching runs: 0
+claimed_fixed            mismatching runs: 0
+max_consecutive_repeat   mismatching runs: 0
+cmdseq lengths equal n_steps: True
