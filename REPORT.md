@@ -569,6 +569,7 @@ are exercised by the tests and by the experiment scripts.
   - Corrections were applied to the analysis code (experiments/CORRECTIONS.md).
   - A claims audit checked every section against the committed results. One auditor per section flagged claims, and an
     independent verifier tried to refute each flag. Upheld flags were fixed in the text.
+    - Wave 1: 332 claims in 10 sections, 41 flagged, 34 upheld and fixed (experiments/audit/CLAIMS_AUDIT_wave1.md).
 - **Judge integrity:** experiments/audit/judge_tool_audit.py parses every judge transcript.
   - No judge read, listed or searched an answer key or another judge's output.
   - Stray tool calls are listed there; none could carry outcome information.
