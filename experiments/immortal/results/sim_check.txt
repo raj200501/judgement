@@ -1,0 +1,29 @@
+(A) estimator algebra vs statsmodels OLS (dummies, CR0 cluster by task)
+  NAIVE  beta -0.113469 vs -0.113469 | se 0.023714 vs 0.023714 | OK
+  WT     beta -0.102991 vs -0.102991 | se 0.024495 vs 0.024495 | OK
+  LM     beta +0.003427 vs +0.003427 | se 0.034968 vs 0.034968 | OK
+  LM+Z   beta +0.003380 vs +0.003380 | se 0.035006 vs 0.035006 | OK
+  permute_within preserves within-task multisets: True
+
+(B) simulated world: 24000 runs, 1500 tasks, success 0.245, median length 12; within-task corr(length, y) on mixed tasks -0.253
+    p estimator  mean_est_pp  mean_z  share_absz_gt3  share_absz_gt196  sd_est_over_mean_se
+0.010     NAIVE      -10.168 -14.427           1.000             1.000                0.940
+0.010        WT      -10.140 -14.506           1.000             1.000                0.940
+0.010        LM        0.015   0.004           0.010             0.030                0.986
+0.050     NAIVE      -11.440 -20.247           1.000             1.000                0.839
+0.050        WT      -11.387 -20.923           1.000             1.000                0.814
+0.050        LM       -0.012  -0.024           0.005             0.035                0.968
+
+(C) planted effect (label fires i.i.d. p=2%/step; ATT = delta)
+ delta_pp estimator  mean_est_pp  bias_vs_delta_pp  cover_delta  mean_T2_pp  bias_vs_T2_pp  cover_T2
+   -5.000     NAIVE      -15.627           -10.627        0.000         NaN            NaN       NaN
+   -5.000        WT      -15.610           -10.610        0.000         NaN            NaN       NaN
+   -5.000        LM       -3.329             1.671        0.155      -3.340          0.012     0.905
+    5.000     NAIVE       -5.583           -10.583        0.000         NaN            NaN       NaN
+    5.000        WT       -5.587           -10.587        0.000         NaN            NaN       NaN
+    5.000        LM        3.892            -1.108        0.645       3.801          0.091     0.945
+
+VERDICT algebra matches statsmodels: True
+VERDICT NAIVE/WT show the phantom (|z|>3 in >=80% of noise replicates, negative mean): True
+VERDICT LM is null-calibrated (|z|>3 <=2%, |z|>1.96 in 1-10%): True
+VERDICT LM unbiased for its estimand T2 (|bias|<0.3pp, coverage>=88%): True
