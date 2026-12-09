@@ -40,8 +40,12 @@ LLM judges, and no paid APIs.*
      think-first vs look-first: **−0.1 pp [−0.9, +0.8]** on 938 tasks.
    - **Natural experiments measure policy calibration.** A significant branch effect is a free advantage estimate showing
      the agent samples a worse action too often.
-4. **Judge-free phantom drivers.** ⏳ Immortal steps: a pure-noise label becomes a "failure driver" because failing runs
-   are longer. ⏳ Provable nulls: behaviors that cannot change the outcome rank among the top drivers.
+4. **Judge-free phantom drivers.**
+   - **Immortal steps.** Failing runs are longer, so a coin-flip label that fires on 1% of steps is a significant
+     "failure driver" in **200 of 200** draws, even with within-task fixed effects (−2.1 pp, z ≈ −8). Landmarking flags
+     it in 2 of 200.
+   - On real behaviors, 7 of the 8 harmful within-task "drivers" are too large to be real.
+   - ⏳ Provable nulls: behaviors that cannot change the outcome rank among the top drivers.
 5. **Judges, checked against the referee.**
    - Outcome-blind judges choosing between sibling next actions have weak causal skill. Following them gains: Haiku
      **+2.3 pp [+0.2, +4.5]**, Opus **+0.8 pp [−1.8, +3.4]**.
@@ -191,11 +195,41 @@ Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 
 - **Exploratory.** Without the narration, the whole-run quality score tracked the outcome *more* (S − F +1.34 vs +1.15;
   difference −0.19 [−0.32, −0.04]). The agent's own narration blurs the judge's view of how the run ended.
 
-## 4. Judge-free phantom drivers ⏳
-- **Immortal steps** (experiments/immortal/): a label that can fire at any step is likelier in longer runs, and longer runs
-  fail more.
-- **Provable nulls** (experiments/provable_nulls/): read-only actions after the agent's final file write cannot change the
-  hidden-test outcome, yet they correlate with it.
+## 4. Judge-free phantom drivers
+Even with perfect labels, the standard "which behaviors drive failure" analysis manufactures drivers. Both channels below
+come from how runs end, not from what the behaviors do.
+
+### 4.1 Immortal steps: longer runs fail more, so anything that can happen at any step "predicts failure" (pre-registered in experiments/immortal/PREREG.md)
+- **Data:** 74,277 Llama-70B runs on 3,387 tasks. Runs longer than 20 steps resolve 6.4% of the time; runs of at most 20
+  steps resolve 24.1%.
+- **Placebo:** a coin-flip label that fires on 1% of steps, independent of everything (21% of runs carry it). 200 draws.
+
+| Estimator | Flags it as a driver (\|z\| > 3) | Mean "effect" |
+|---|---|---|
+| Naive: ever vs never | 200 of 200 | −7.3 pp (z ≈ −18) |
+| Within-task fixed effects (the usual fix) | **200 of 200** | −2.1 pp, 95% of draws in [−2.5, −1.6] (z ≈ −8.3) |
+| Landmarks: exposed by step t−1, among runs still running at t | 2 of 200 | −0.00 pp, 95% of draws in [−0.50, +0.41] |
+
+- **Across noise rates of 0.2-5% per step,** within-task fixed effects flag 95-100% of placebos and landmarks 0-1%.
+  Landmarks also stay at or below 1% when real behaviors' own onset times are shuffled within task.
+- **Real behaviors.** Within-task fixed effects flag all 10 regex behaviors as drivers, 8 of them harmful, e.g.
+  "≥ 3 tracebacks" −4.3 pp. Five of the eight vanish under landmarks; "≥ 3 tracebacks" becomes +0.3 [−0.3, +0.8].
+  - Landmarking shrinks real harms (it recovers 35-52% of a planted −5 pp harm), so a vanished driver could be
+    attenuation.
+  - A post-hoc check against each behavior's own measured attenuation says no: 7 of the 8 within-task harms are larger
+    than any real effect could produce.
+  - The exception is "created a repro script" (−1.7 pp [−2.4, −1.0] under landmarks), which the natural experiment
+    independently confirms (§5.2).
+- **Against the referee:** landmark class effects have a held-out calibration slope of 0.45 ± 0.09, against 0.14 ± 0.04
+  within-task and 0.89 ± 0.12 for natural experiments. Landmarking removes the phantom. It does not replace the natural
+  experiment.
+- **Not new methodology.** Immortal-time bias and landmark analysis are textbook epidemiology (Suissa 2008; Anderson,
+  Cain & Gelber 1983). What is new is measuring the problem in agent analytics, and showing that within-task fixed
+  effects do not remove it.
+
+### 4.2 Provable nulls ⏳
+- (experiments/provable_nulls/): read-only actions after the agent's final file write cannot change the hidden-test
+  outcome, yet they correlate with it.
 
 ## 5. Natural experiments: the referee, and what it found
 
@@ -210,6 +244,29 @@ Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 
 | Naive "ever did X" | 0.04 ± 0.03 |
 
 - Average class effects transfer. Neither approach predicts individual decisions (R² < 0.1%).
+
+**The behavior report card** (Llama-70B; from experiments/immortal/results/referee_classes.csv). Resolve-rate effects
+in pp:
+
+| Next-action class | Naive: ever vs never | Within-task "ever" (dashboard) | Landmarks (§4.1) | Natural experiment: class vs siblings at the same node, ± SE |
+|---|---|---|---|---|
+| submit | +21.8 | +9.3 | −3.2 | −0.8 ± 0.8 |
+| navigate (open or scroll a file) | +18.0 | +7.2 | +3.2 | +0.8 ± 0.4 |
+| other | +13.0 | +6.0 | +0.8 | −0.4 ± 0.5 |
+| edit | +17.3 | +3.9 | +0.4 | −0.6 ± 0.6 |
+| search | +5.5 | +2.4 | +2.0 | +1.1 ± 0.2 |
+| run_tests | +5.6 | +2.1 | +2.9 | +2.4 ± 1.3 |
+| create_repro | +5.4 | +1.0 | +0.8 | **−2.6 ± 0.4** |
+| run_python | +1.5 | −1.4 | −1.4 | −1.4 ± 1.1 |
+| shell_inspect | −4.5 | −0.8 | −0.1 | −0.1 ± 0.3 |
+| create_other | −11.4 | −3.2 | −1.3 | −2.0 ± 0.6 |
+
+- A within-task dashboard would report that submitting, navigating and editing "drive success" by 4-9 pp. At real
+  branch points, choosing them is worth ≈ 0.
+- Writing a reproduction script looks mildly positive on every dashboard column, and is the one clearly harmful choice.
+- **Caveat: the estimands differ.** The natural experiment is the effect of choosing the action *next* at a branch node.
+  The other columns compare runs that ever did it. Classes that nearly every run uses (navigate, edit) make "ever"
+  comparisons especially fragile. That fragility is the point.
 
 ### 5.2 The reproduce-first reversal (Llama-3.1-70B SWE-agent)
 - **The natural experiment.** At nodes where siblings split between creating a reproduction script and searching the code,
@@ -280,7 +337,8 @@ Opus judge: ⏳ final numbers (interim at 64/96 batches: explicit q1 +0.23, p = 
    - It needs no labels, no sealed endpoint and no extra rollouts. Show it next to the alignment badge.
 3. **Landmarked impact for Issues.**
    - Report the impact of an issue as a per-step hazard among runs still at risk, not as "ever occurred vs success".
-   - The naive version credits failures to any label that fires more in long runs. ⏳ quantified in §4.
+   - The naive version credits failures to any label that fires more in long runs. Within-task fixed effects turn a
+     coin-flip label into a significant driver in 200 of 200 draws, and landmarks in 2 of 200 (§4.1).
 4. **Negative controls from tool semantics.**
    - MCP `readOnlyHint` and `destructiveHint` give provable nulls for free: reads after the last write cannot change the
      result.
