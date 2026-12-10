@@ -4,7 +4,8 @@ Research on Judgment Labs' thesis that **production agent data is the highest-si
 It asks what can go wrong when you mine that data with LLM judges and behavior analytics, and what the logs themselves
 offer to catch it. Everything runs on public trajectory datasets, with Claude subagents as judges and no paid APIs.
 
-**Start with [REPORT.md](REPORT.md).**
+**Start with [REPORT.md](REPORT.md).** The same report as a self-contained web page is `page/index.html`: download it
+and open it in a browser.
 
 ## The short version
 1. **Outcome leakage.** A process judge that knows how a run ended rates byte-identical early steps differently.
@@ -42,12 +43,13 @@ offer to catch it. Everything runs on public trajectory datasets, with Claude su
 | `experiments/debias/` | Exp 8: does telling the judge to ignore the outcome work? |
 | `experiments/immortal/` | Exposure-length ("immortal steps") phantom drivers and the landmark fix |
 | `experiments/provable_nulls/` | Negative controls from execution semantics |
-| `experiments/audit/` | Judge-integrity audit over all 780 judge transcripts, and the claims-audit records |
+| `experiments/audit/` | Judge-integrity audit over all 780 judge transcripts (its output is committed; the transcripts are not), and the claims-audit records |
 | `experiments/judge_instructions/` | The judge and rubric-miner instructions, verbatim (the first Exp 1 batches got the same wording inline) |
 | `experiments/labels/` | Every raw judge label joined to its item key (`export_labels.py`) |
 | `experiments/CORRECTIONS.md` | Statistical corrections from the red team, applied to the analysis code |
 | `research/notes/` | Literature, novelty audits (78 arXiv queries; natural experiments; the implicit channel), red-team reviews |
 | `ideas/` | Ideation tournament (54 ideas in 24 clusters; clusters scored and ranked on their best representative) |
+| `page/` | The report as one self-contained HTML page, and the script that builds it from REPORT.md |
 
 Each numbered experiment (Exp 1-8) has a `PREREG.md` committed before its labels were collected. The immortal-steps
 and provable-nulls studies are also pre-registered, but their plans list pilot outcome associations that were already
@@ -74,3 +76,15 @@ RESULTS.md.
 - **No-LLM pipelines:** `experiments/immortal/run_all.sh` and `experiments/provable_nulls/run_all.sh` rerun
   end to end on CPU.
 - **Toolkit tests:** `python -c "import hindsight_audit.tests.test_audit as t; [getattr(t, f)() for f in dir(t) if f.startswith('test_')]"`
+
+## Data and attribution
+All agent trajectories come from three public datasets published by Nebius on Hugging Face under
+[CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/):
+- [nebius/SWE-agent-trajectories](https://huggingface.co/datasets/nebius/SWE-agent-trajectories)
+- [nebius/SWE-rebench-openhands-trajectories](https://huggingface.co/datasets/nebius/SWE-rebench-openhands-trajectories)
+- [nebius/SWE-rebench-leaderboard-trajectories](https://huggingface.co/datasets/nebius/SWE-rebench-leaderboard-trajectories)
+
+The trajectories themselves are not redistributed here. Files under `experiments/` contain material derived from them:
+instance ids, step indices, run outcomes, short quoted commands, and judge labels and rationales written about rendered
+trajectory prefixes.
+Two gated datasets (TRAIL, SWE-chat) were not used.

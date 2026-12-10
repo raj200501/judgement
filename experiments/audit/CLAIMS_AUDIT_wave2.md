@@ -1,5 +1,8 @@
 # Claims audit, wave 2 (sections 1, 3.2, 5.4, 7, 9-11)
 
+Line numbers refer to the report snapshot the auditors read: REPORT.md at commit 325a581
+(`git show 325a581:REPORT.md`).
+
 One auditor per section checked every claim against committed files and returned the claims it could not verify
 (MISMATCH, UNSOURCED or OVERSTATED). An independent verifier then tried to refute each flag. Upheld flags were
 fixed in REPORT.md; rejected flags were left as written.

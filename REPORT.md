@@ -93,7 +93,7 @@ instead of searching lowers its resolve rate by 4.4 pp where it chooses between 
 - *negative controls* derived from tool semantics;
 - a branch-point *causal-validity column* next to judge agreement.
 
-The open-source toolkit `hindsight_audit/` implements the instruments, with tests.
+The toolkit `hindsight_audit/` implements the instruments, with tests.
 
 ---
 

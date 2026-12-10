@@ -1,5 +1,8 @@
 # Claims audit, wave 3 (summary and TL;DR, Opus additions, passages rewritten after waves 1-2, README)
 
+Line numbers refer to the snapshot the auditors read: REPORT.md at commit 9b56012 (snapshot lines 1-687),
+then a separator, then README.md at the same commit (snapshot line 692 is README line 1).
+
 One auditor per section checked every claim against committed files and returned the claims it could not verify
 (MISMATCH, UNSOURCED or OVERSTATED). An independent verifier then tried to refute each flag. Upheld flags were
 fixed in REPORT.md; rejected flags were left as written.
