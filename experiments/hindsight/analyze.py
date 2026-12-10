@@ -786,4 +786,7 @@ def corrected_analysis(M, dq, model):
 if __name__ == "__main__":
     models = sys.argv[1:] or [os.path.basename(p) for p in glob.glob(f"{D}/out/*") if os.path.basename(p) != "exp2"]
     for m in models:
+        # Fresh stream per model, seeded as at module level, so a run over several models reproduces
+        # each model's standalone tables (bootstrap CIs and CV folds) exactly.
+        rng = np.random.default_rng(20261209)
         analyze(m)

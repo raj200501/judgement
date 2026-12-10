@@ -138,7 +138,7 @@ pre-registered). Leak share = (with outcome − as-of) / (with outcome − 0.5),
 <main class="band"><div class="wrap">
 <h2 id="tldr">TL;DR</h2>
 <ol>
-<li><strong>Production logs contain free controlled experiments.</strong>
+<li><strong>Logs of repeated agent runs contain free controlled experiments.</strong>
 <ul>
 <li><strong>Trajectory twins:</strong> two runs of the same task whose first <em>k</em> steps are byte-identical, and which then end
 differently. Any label about those <em>k</em> steps must come out the same for both.</li>
@@ -200,7 +200,7 @@ simple attenuation model (a post-hoc check).</li>
 <li><strong>Provable nulls.</strong> Nothing after the agent's last potential write (any edit, or any command not provably read-only) can change
 the test result. Yet for the Llama agent, success
 words in the final message rank #1 by z among 25 within-task &quot;drivers&quot; (+6.9 pp, z = 16). 6 of 8 such nulls are
-flagged, and landmarks do not help. For frontier agents the within-task effects are small: 0 of 9 flagged, so
+flagged within task; a valid landmark test of them was not possible (§4.2). For frontier agents the within-task effects are small: 0 of 9 flagged, so
 the pre-registered prediction failed.</li>
 </ul>
 </li>
@@ -831,7 +831,7 @@ with its own fix and its own free check:</p>
 <tr>
 <td data-l="Channel">Reverse causation (§4.2)</td>
 <td data-l="What goes wrong">Agents behave differently once they are done or lost</td>
-<td data-l="Fix">None among the adjustments tested; natural experiments (§5)</td>
+<td data-l="Fix">Not within-task fixed effects or exit-status strata; landmarks not validly tested; natural experiments (§5)</td>
 <td data-l="Free check">Provable nulls from tool semantics</td>
 </tr>
 </tbody>
@@ -887,7 +887,7 @@ independently confirms (§5.2).</li>
 within-task and 0.89 ± 0.12 for natural experiments. Landmarking removes the phantom. It does not replace the natural
 experiment.</li>
 <li><strong>Not new methodology.</strong> Immortal-time bias and landmark analysis are textbook epidemiology (Suissa 2008; Anderson,
-Cain &amp; Gelber 1983). What is new is measuring the problem in agent analytics, and showing that within-task fixed
+Cain &amp; Gelber 1983), and immortal time has been described for product conversion analytics (Fivetran blog, May 2023). What is new is measuring the problem in agent analytics, and showing that within-task fixed
 effects do not remove it.</li>
 </ul>
 <h3 id="42-provable-nulls-behaviors-that-cannot-change-the-outcome-top-the-driver-list-pre-registered-in-experimentsprovable_nullspreregmd">4.2 Provable nulls: behaviors that cannot change the outcome top the driver list (pre-registered in experiments/provable_nulls/PREREG.md)</h3>
@@ -920,8 +920,8 @@ reverse causation and selection. The agent stops writing because it is done, or 
 <th>Llama-70B, 64,857 runs on 3,272 tasks</th>
 <th>Naive</th>
 <th>Within-task FE</th>
-<th>Landmarks</th>
-<th>Landmarks + state</th>
+<th>Landmarks (look-ahead: not a valid test)</th>
+<th>Landmarks + state (same)</th>
 </tr>
 </thead>
 <tbody>
@@ -929,22 +929,22 @@ reverse causation and selection. The agent stops writing because it is done, or 
 <td data-l="Llama-70B, 64,857 runs on 3,272 tasks">Provable nulls flagged as drivers (|z| &gt; 3)</td>
 <td class="n" data-l="Naive">6 of 8</td>
 <td class="n" data-l="Within-task FE"><strong>6 of 8</strong></td>
-<td class="n" data-l="Landmarks">4 of 4</td>
-<td class="n" data-l="Landmarks + state">4 of 4</td>
+<td class="n" data-l="Landmarks (look-ahead: not a valid test)">4 of 4</td>
+<td class="n" data-l="Landmarks + state (same)">4 of 4</td>
 </tr>
 <tr>
 <td data-l="Llama-70B, 64,857 runs on 3,272 tasks">Median |effect|: nulls vs process behaviors</td>
 <td class="n" data-l="Naive">16.3 vs 8.0 pp</td>
 <td class="n" data-l="Within-task FE"><strong>4.7 vs 2.4 pp</strong></td>
-<td class="n" data-l="Landmarks">3.3 vs 1.8 pp</td>
-<td class="n" data-l="Landmarks + state">4.1 vs 0.7 pp</td>
+<td class="n" data-l="Landmarks (look-ahead: not a valid test)">3.3 vs 1.8 pp</td>
+<td class="n" data-l="Landmarks + state (same)">4.1 vs 0.7 pp</td>
 </tr>
 <tr>
 <td data-l="Llama-70B, 64,857 runs on 3,272 tasks">Nulls among the top-10 &quot;drivers&quot;</td>
 <td class="n" data-l="Naive">5 of 25 labels</td>
 <td class="n" data-l="Within-task FE">5 of 25</td>
-<td class="n" data-l="Landmarks">4 of 18</td>
-<td class="n" data-l="Landmarks + state">4 of 18</td>
+<td class="n" data-l="Landmarks (look-ahead: not a valid test)">4 of 18</td>
+<td class="n" data-l="Landmarks + state (same)">4 of 18</td>
 </tr>
 </tbody>
 </table></div>
@@ -954,11 +954,15 @@ message: +6.9 pp, z = 16.2, just ahead of &quot;same command ≥ 8 times&quot; (
 <li><strong>Reading after the final edit &quot;predicts failure&quot;.</strong> Re-reading or searching code after the final edit: −4.7 to
 −5.2 pp, z ≈ −11 to −12.</li>
 <li><strong>Two families, not five findings.</strong> Four of the five top-10 nulls are variants of &quot;read after the final write&quot;.</li>
-<li><strong>Landmarks do not fix this one.</strong>
+<li><strong>Landmarks were not validly tested here (corrected in the release audit).</strong>
 <ul>
-<li>Unlike the immortal-steps phantom of §4.1, all four nulls that have a landmark version stay flagged.</li>
-<li>Neither landmarks nor landmarks plus 7 state covariates remove it, and stratifying by exit status does not either.
-That is consistent with reverse causation being a separate channel.</li>
+<li>The landmark versions of these controls (the four post-write-read labels) define exposure by the run's final write,
+so being exposed at step t implies that the run never writes again. That is future information, which no landmark
+analysis can remove (experiments/provable_nulls/RESULTS.md, caveat 5). Their staying flagged (4 of 4) is therefore
+not evidence that landmarks fail, and the success-words null has no landmark version at all.</li>
+<li>What stands: within-task fixed effects flag 6 of 8, and among runs the agent submitted itself the nulls still
+register (mechanism, below). That fits reverse causation being a channel separate from exposure length, but it does
+not test landmarks.</li>
 <li>Branch-point natural experiments (§5) should not suffer from it, because there the action is as-if randomized by
 sampling (exactly so at depth 0). The provable-null study did not test branch points directly.</li>
 </ul>
@@ -1144,7 +1148,19 @@ already shows a harm (−2.1 pp [−2.9, −1.2]).</li>
 <li><strong>Context.</strong> The harness prompt tells the agent to reproduce the bug first (&quot;Always start by trying to replicate the
 bug&quot;).</li>
 <li><strong>Mechanism (pilot).</strong> The repro branch more often exhausts the context window.</li>
-<li><strong>Novelty audit:</strong> no prior report of reproduction being harmful; SWE-Doctor and SWE-Ladder treat it as helpful.</li>
+<li><strong>Prior work (corrected in the release audit; an earlier version said no prior report of harm existed).</strong> Evidence on
+reproducing first is mixed:
+<ul>
+<li>SWE-Doctor's preliminary study found that guiding patch generation with reproduction tests from advanced generators
+was &quot;not beneficial&quot;, with &quot;limited or negative gains&quot; (2607.00990);</li>
+<li>in SWE-agent plan ablations, moving reproduction after patching slightly raised DeepSeek-V3 from 191 to 196
+resolved, though the authors conclude that models relying on reproduction should still do it first (2604.12147);</li>
+<li>prompting agents to write or to avoid test files changed no model's resolve rate significantly (2602.07900), and
+tests from a base test-writing agent lowered a repair agent's resolve rate from 61.2% to 57.3%, while better tests
+raised it (2609.09133).</li>
+<li>The natural-experiment estimate here is a new data point for one weak agent, not the first report of harm.</li>
+</ul>
+</li>
 </ul>
 <h3 id="53-exp-5-a-second-stronger-agent-pre-registered-in-experimentsreplication_openhandspreregmd">5.3 Exp 5: a second, stronger agent (pre-registered in experiments/replication_openhands/PREREG.md)</h3>
 <ul>
@@ -1256,6 +1272,11 @@ across different tasks, where confounding, not confabulation, is the main risk f
 <li>Telling the judge to ignore the outcome is not enough either (Exp 8). With Haiku, it trims the stated-verdict leak on
 quality by about a quarter (ratio 0.72 [0.52, 0.97]) and makes no detectable change on on-track or on the implicit
 leak.</li>
+<li>Which labels need it: every leak above is on an evaluative label (quality, on track and, through the implicit
+channel, &quot;made a mistake&quot;: −4.9 pp for Haiku and −4.7 pp for Opus in Exp 6, a secondary label). The one factual
+label, &quot;opened a source file&quot;, never moved (Exp 1 +0.013, p = 0.38; Exp 6 −0.6 pp; Opus +0.2 pp). One factual
+label is thin evidence, but it suggests factual behavior tags are the safer place to start, and evaluative scores
+need as-of rendering first.</li>
 </ul>
 </li>
 <li><strong>Twin invariance audit as a product feature.</strong>
@@ -1284,8 +1305,8 @@ coin-flip label into a significant driver in 200 of 200 draws, and landmarks in 
 <li>MCP <code>readOnlyHint</code> and <code>destructiveHint</code> could supply the read/write classes for such negative controls (untested
 here). They are self-declared hints, so the null is provable only where classification errs toward &quot;write&quot; and the
 outcome depends only on the final written state, as with hidden tests on a final patch (§4.2).</li>
-<li>Any &quot;driver&quot; method that flags them is broken. For the Llama agent, 6 of 8 are flagged within task, and landmarks
-do not help (§4.2).</li>
+<li>Any &quot;driver&quot; method that flags them is broken. For the Llama agent, 6 of 8 are flagged within task (§4.2); a
+valid landmark test of these controls was not possible here.</li>
 </ul>
 </li>
 <li><strong>A causal-validity column.</strong>
@@ -1353,6 +1374,17 @@ quote that note.</li>
 </li>
 </ul>
 </li>
+<li><strong>Release audit (v1.0.0):</strong>
+<ul>
+<li>Every analysis script was rerun from the raw data and reproduced every committed table exactly; only runtime lines
+and gzip timestamps differ. Three scripts now reseed their bootstrap generator per model, so a run over several
+models matches each model's standalone run; no committed number changed.</li>
+<li>Independent statistical and novelty reviews led to corrections, each verified against the code or the cited
+paper: the landmark versions of the provable-null controls look ahead, so the claim that landmarks fail on
+reverse causation was withdrawn (§4.2); prior work on reproducing first was added (§5.2); 2608.22960 and
+2610.28886 were added to §10; and the summary now names Haiku as Exp 1's secondary judge.</li>
+</ul>
+</li>
 <li><strong>Judge integrity:</strong> experiments/audit/judge_tool_audit.py parses the transcripts of all 780 judges in Exp 1-4 and
 6-8, Haiku and Opus: 752 launched by workflow scripts and the 28 first Exp 1 judges (b000-b013) launched one by one
 (output: experiments/audit/judge_tool_audit.txt). Its first version, run at 03:02 UTC, covered the Exp 1-4 workflow
@@ -1384,6 +1416,10 @@ disclosure; also 2610.29609 and 2605.23970.</li>
 </li>
 <li><strong>Not new.</strong> Outcome-blind judging as a remedy, and branch-point value estimators (TEMPO, GiGPO).</li>
 <li><strong>Not new.</strong> Reading LLM sampling randomness in logs as a natural experiment (2611.21641 RAW, 2602.19008).</li>
+<li><strong>Not new</strong>, found in the release audit: for coding agents, prefix-conditioned identification with replay estimation,
+and judge-information manipulation showing that full-trace judges exhibit &quot;systematic collider bias&quot; (2608.22960). It
+is the closest prior work for (a) and (b) below. Twins differ in using pairs of logged runs with an A/A placebo, and
+branch points in using passive siblings with no re-execution.</li>
 <li><strong>Not new</strong>, from a second check on the implicit channel (research/notes/novelty_implicit_channel.md; 74 arXiv and 10
 web queries, every id verified):
 <ul>
@@ -1399,13 +1435,17 @@ step labels.</li>
 describe the prefix it is the leak measured here.</li>
 <li><strong>New:</strong>
 <ul>
-<li>(a) twin invariance as a gold-free metamorphic test of step labels, with a same-outcome A/A placebo. For the
+<li>(a) twin invariance as a gold-free metamorphic test of step labels, with a same-outcome A/A placebo (metamorphic
+testing of LLM judges is itself established, e.g. 2610.28886). For the
 implicit channel it is a cleaner instrument than truncation contrasts, which move more information and outcome
-information together, for a mechanism already shown in a nearby domain (2609.13454);</li>
+information together, for a mechanism already shown in clinical timelines (2609.13454) and, for full-trace judges of coding agents, as
+collider bias (2608.22960);</li>
 <li>(b) branch-point natural experiments in passive logs as a <em>causal-validity yardstick for judges</em> (novelty-audited)
-<em>and analytics</em> (rated residual novelty in a separate check, research/notes/novelty_check_natural_experiments.md);
+<em>and analytics</em> (rated residual novelty in a separate check, research/notes/novelty_check_natural_experiments.md, which ran no
+web searches and calls its verdict provisional);
 the held-out calibration (§5.1) was not novelty-audited;</li>
-<li>(c) the reproduce-first reversal for the Llama-3.1 SWE-agent (novelty-audited). The policy-calibration reading across
+<li>(c) the reproduce-first reversal for the Llama-3.1 SWE-agent, measured by natural experiments: a new data point, not
+the first evidence that reproduction can hurt (prior work in §5.2, found in the release audit). The policy-calibration reading across
 a weak and a strong agent (§5.3) is a hypothesis offered here and was not covered by the novelty audit;</li>
 <li>(d) a step-level measurement of the dashboard leakage share against an as-of control on a realistic sample (Exp 4).
 This was not novelty-audited, because the audit predates Exp 4. The mechanism is published (2611.29354) and the
@@ -1448,6 +1488,6 @@ successes).</li>
 
 </div></main>
 <footer class="band"><p>Generated by page/build_page.py from the judgement repository's REPORT.md (SHA-256 of its
-text begins 590dc4d090f9). Every number in the report comes from a committed script; the audit trail is in
+text begins af4c6736e45b). Every number in the report comes from a committed script; the audit trail is in
 section 9.</p></footer>
 </body></html>

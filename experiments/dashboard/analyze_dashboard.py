@@ -77,4 +77,7 @@ def analyze(model):
 
 if __name__ == "__main__":
     for m in (sys.argv[1:] or ["opus", "haiku"]):
+        # Fresh stream per model, seeded as at module level, so a run over several models reproduces
+        # each model's standalone tables (bootstrap CIs and CV folds) exactly.
+        rng = np.random.default_rng(20261211)
         analyze(m)

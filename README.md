@@ -1,4 +1,4 @@
-# Free experiments hidden in production logs
+# Free experiments hidden in agent logs
 
 Research on Judgment Labs' thesis that **production agent data is the highest-signal source for improving agents**.
 It asks what can go wrong when you mine that data with LLM judges and behavior analytics, and what the logs themselves
@@ -22,7 +22,7 @@ and open it in a browser.
    - Longer runs fail more, so any label that can fire at any step looks like a failure driver. Within-task fixed
      effects do not fix this; landmarking does.
    - Behaviors that provably cannot change the outcome still rank as top drivers for a Llama-70B agent, even within
-     task and with landmarks. For frontier agents those effects are small.
+     task. For frontier agents those effects are small.
 3. **A calibrated referee from the logs themselves.**
    - Sibling runs that share an identical history and then sample different actions are natural experiments.
    - For the Llama-3.1 SWE-agent, their effect estimates are calibrated on held-out tasks (slope 0.90-0.96), where

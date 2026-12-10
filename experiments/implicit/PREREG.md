@@ -68,3 +68,5 @@ below with a timestamp.
 - None to the sample, rendering, questions, judge or the pre-registered statistics.
 - Added after the results and labeled post hoc: the termination-cue check (results/posthoc_termination.txt, commit
   0f770f3), and the note in REPORT.md section 3.3 that the A/A placebo is informative for the on-track label only.
+
+**Timestamp correction (release audit).** Line 3 gives the commit time as ~03:35 UTC. The plan was committed at 03:08:27 UTC (db0ba4e); the first Exp 6 label file was written at 03:09:32 UTC. The plan still precedes every label.
