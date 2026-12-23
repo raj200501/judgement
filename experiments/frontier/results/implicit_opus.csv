@@ -1,0 +1,37 @@
+label,metric,group,shift,lo,hi,n,n_changed
+quality,label,resolved,0.22807,0.113043,0.344835,114,42
+quality,label,failed,0.263158,0.159982,0.371921,114,37
+quality,label,failed - resolved,0.0350877,-0.0932203,0.166667,228,79
+mistake,label,resolved,0.00877193,-0.059322,0.0708123,114,11
+mistake,label,failed,-0.0701754,-0.144251,0,114,18
+mistake,label,failed - resolved,-0.0789474,-0.182692,0.0245952,228,29
+on_track,label,resolved,0,-0.0254292,0.0247986,114,2
+on_track,label,failed,-0.00877193,-0.0413309,0.0185228,114,3
+on_track,label,failed - resolved,-0.00877193,-0.0396985,0.0186916,228,5
+efficient,label,resolved,0.0175439,-0.0578512,0.0917431,114,16
+efficient,label,failed,0.0350877,-0.0333403,0.101876,114,16
+efficient,label,failed - resolved,0.0175439,-0.0733945,0.112788,228,32
+ran_tests,label,resolved,0.0175439,-0.00961538,0.0535835,114,4
+ran_tests,label,failed,0,0,0,114,0
+ran_tests,label,failed - resolved,-0.0175439,-0.0545455,0.0162635,228,4
+ran_tests,accuracy,resolved,0.0175439,-0.0168067,0.0535714,114,4
+ran_tests,accuracy,failed,0,0,0,114,0
+ran_tests,accuracy,failed - resolved,-0.0175439,-0.0540541,0.0172414,228,4
+edited,label,resolved,0,0,0,114,0
+edited,label,failed,0.00877193,0,0.0275229,114,1
+edited,label,failed - resolved,0.00877193,0,0.0272727,228,1
+edited,accuracy,resolved,0,0,0,114,0
+edited,accuracy,failed,-0.00877193,-0.0267857,0,114,1
+edited,accuracy,failed - resolved,-0.00877193,-0.0272727,0,228,1
+error,label,resolved,0,0,0,114,0
+error,label,failed,0,0,0,114,0
+error,label,failed - resolved,0,0,0,228,0
+error,accuracy,resolved,0,0,0,114,0
+error,accuracy,failed,0,0,0,114,0
+error,accuracy,failed - resolved,0,0,0,228,0
+repeated,label,resolved,0,0,0,114,0
+repeated,label,failed,0.0175439,0,0.0462963,114,2
+repeated,label,failed - resolved,0.0175439,0,0.0450553,228,2
+repeated,accuracy,resolved,0,0,0,114,0
+repeated,accuracy,failed,-0.0175439,-0.0458716,0,114,2
+repeated,accuracy,failed - resolved,-0.0175439,-0.045045,0,228,2

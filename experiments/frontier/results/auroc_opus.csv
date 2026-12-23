@@ -1,0 +1,5 @@
+label,contrast,preregistered,auroc_full,auroc_asof,diff,diff_lo,diff_hi,asof_below_chance_share,leak_share,share_lo,share_hi,share_note,n_no_answers
+quality,T vs A,True,0.775623,0.495229,0.280394,0.226257,0.33222,0.581,1.01731,0.836679,1.23129,CI over the 100% of draws with AUROC_T - 0.5 >= 0.02; above 1 because AUROC_A < 0.5,
+quality,N vs A,False,0.485919,0.495229,-0.00931056,-0.0595597,0.0398603,0.581,,,,not computed (exploratory contrast),
+on_track,T vs A,True,0.644737,0.5,0.144737,0.100877,0.188596,0.3705,1,0.914286,1.08571,CI over the 100% of draws with AUROC_T - 0.5 >= 0.02,"A 2, T 33"
+on_track,N vs A,False,0.504386,0.5,0.00438596,-0.00877193,0.0175439,0.3705,,,,not computed (exploratory contrast),"A 2, N 3"
