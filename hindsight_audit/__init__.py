@@ -15,7 +15,7 @@ Core ideas
 - Provable-null negative controls: behaviors after the last potential write cannot change a test-based outcome, so
   the share of them an analysis flags is its false-positive rate.
 """
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 from .trajectory import Step, Trajectory
 from .twins import find_twins, branch_nodes, TwinPair, BranchNode, find_same_outcome_twins, SamePair, splice_text
@@ -28,6 +28,7 @@ from .controls import negative_control_scan, post_write_controls
 from .io import read_runs, iter_runs, write_runs, run_from_dict, run_to_dict
 from .adapters import (format_call, otel_to_runs, read_otel, rebench_to_run, read_rebench, chat_to_run, read_chat,
                        atif_to_run, read_atif)
+from . import examples
 __all__ = ["Step", "Trajectory", "find_twins", "branch_nodes", "TwinPair", "BranchNode", "paired_effect", "twin_gap",
            "outcome_swap_effect", "phantom_auc", "asof_view", "swap_items", "render_text", "swap_audit_table",
            "audit_judge", "JudgeAudit", "node_effects", "joint_effects", "heldout_calibration", "class_branch_nodes",
@@ -37,4 +38,4 @@ __all__ = ["Step", "Trajectory", "find_twins", "branch_nodes", "TwinPair", "Bran
            "negative_control_scan", "post_write_controls",
            "read_runs", "iter_runs", "write_runs", "run_from_dict", "run_to_dict",
            "format_call", "otel_to_runs", "read_otel", "rebench_to_run", "read_rebench", "chat_to_run", "read_chat",
-           "atif_to_run", "read_atif", "__version__"]
+           "atif_to_run", "read_atif", "examples", "__version__"]

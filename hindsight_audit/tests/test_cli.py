@@ -1,6 +1,7 @@
 """Every CLI command, called through main(argv)."""
 import json
 import math
+import re
 import shlex
 import subprocess
 import sys
@@ -223,9 +224,13 @@ def test_audits_read_yes_no_labels_and_never_pass_without_data(capsys, tmp_path)
                  for r, lk in zip(runs, leaky)]
     labels = tmp_path / "labels.csv"
     pd.DataFrame(rows).to_csv(labels, index=False)
-    code, out, _ = _run(capsys, "swap-audit", labels, "--boot", 1000)
+    # a column none of whose values can be read is listed as skipped and stops the audit unless --allow-skipped
+    code, out, err = _run(capsys, "swap-audit", labels, "--boot", 1000)
+    assert code == 2 and "column(s) note skipped" in err and "--allow-skipped" in err
+    assert re.search(r"^  note +skipped: 600 of 600 answers unreadable, e.g. 'free text'$", out, re.M)
+    code, out, _ = _run(capsys, "swap-audit", labels, "--boot", 1000, "--allow-skipped")
     line = [ln for ln in out.splitlines() if ln.strip().startswith("on_track")][0]
-    assert code == 0 and line.endswith("FLAGGED") and "note: column(s) note skipped" in out
+    assert code == 0 and line.endswith("FLAGGED") and "note" in out
     pd.DataFrame(rows[:1] + rows[len(runs):len(runs) + 1]).to_csv(labels, index=False)   # one run, both framings
     code, out, err = _run(capsys, "swap-audit", labels, "--label", "on_track")
     assert code == 2 and "n/a (fewer than 3)" in out and "pass" not in out and "could be estimated" in err
@@ -352,3 +357,20 @@ def test_help_version_and_module_entry(capsys):
         assert "run_id" in capsys.readouterr().out          # the help text documents the CSV columns
     r = subprocess.run([sys.executable, "-m", "hindsight_audit", "--version"], capture_output=True, text=True)
     assert r.returncode == 0 and __version__ in r.stdout
+
+
+def test_help_texts_state_what_each_command_assumes(capsys):
+    def help_of(*cmd):
+        with pytest.raises(SystemExit):
+            main([*cmd, "-h"])
+        return " ".join(capsys.readouterr().out.split())
+    assert "exit status: 0 success; 1 no command given; 2 usage or input error" in help_of()
+    for cmd in ("swap-audit", "twin-audit"):
+        text = help_of(cmd)
+        assert "Exit status: 0 the audit ran" in text and "3 with --fail-on-flag" in text
+        assert "--allow-skipped" in text and "--csv PATH" in text
+    assert "numbers or yes/no" in help_of("twin-audit") and "numeric label columns" not in help_of("twin-audit")
+    assert ("also keep runs with k or fewer steps; their view is the whole run, so it shows that and how the run "
+            "stopped") in help_of("asof")
+    assert "the same agent with the same prompt, run at temperature > 0" in help_of("branches")
+    assert "Find twin pairs" in help_of("twins")

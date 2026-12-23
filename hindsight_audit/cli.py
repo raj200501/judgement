@@ -16,14 +16,15 @@ import numpy as np
 import pandas as pd
 
 from . import __version__
-from ._fmt import ci_text as _ci, p_text as _p, verdict as _verdict
+from ._fmt import ci_text as _ci, p_text as _p, verdict as _verdict, verdict_text as _verdict_text
 from .adapters import READERS
 from .asof import ASOF_META, asof_view, asof_views
 from .audit import outcome_swap_effect, twin_aa_check, twin_gap
 from .io import outcome_value, read_runs, task_id, write_runs
 from .landmark import coinflip_placebo, default_landmarks, ever_effect, landmark_effect, onsets_from_events
 from .natural_experiments import class_branch_nodes, contrast_effect, heldout_calibration, node_effects
-from .swap import STATEMENTS, SWAP_META, format_swap_table, render_text, swap_audit_table, swap_items
+from .swap import (STATEMENTS, SWAP_META, example, format_swap_table, gate_failures, label_values, render_text,
+                   skip_info, skipped_text, swap_audit_table, swap_items, unauditable)
 from .twins import branch_nodes, find_same_outcome_twins, find_twins, splice_text
 
 PAIR_COLUMNS = ["pair_id", "kind", "group", "run_a", "run_b", "outcome_a", "outcome_b", "k"]
@@ -70,42 +71,50 @@ def _need(df, cols, what):
         raise CLIError(f"{what} needs the column(s) {', '.join(missing)}; found {', '.join(map(str, df.columns))}")
 
 
-def _label_values(s):
-    """A label column as floats: numbers as they are; yes/no, true/false, pass/fail as 1/0 (io.outcome_value).
-    None if some non-empty value is neither."""
-    if pd.api.types.is_bool_dtype(s):
-        return s.astype(float)
-    if pd.api.types.is_numeric_dtype(s):
-        return s.astype(float)
-    v = s.map(outcome_value)
-    filled = s.notna() & (s.astype(str).str.strip() != "")
-    return v if bool(v[filled].notna().all()) and bool(v.notna().any()) else None
-
-
-def _label_columns(df, reserved, chosen):
-    """{column: float values} of the label columns: the ones named with --label, else every column (other than the
-    reserved ones) whose values are numbers or yes/no words. Other columns are listed in a note."""
-    if chosen:
-        _need(df, chosen, "the labels file")
-        out = {c: _label_values(df[c]) for c in chosen}
-        bad = [c for c, v in out.items() if v is None]
-        if bad:
-            raise CLIError(f"label column(s) {', '.join(bad)} hold values that are neither numbers nor yes/no words")
-        return out
-    out, skipped = {}, []
-    for c in df.columns:
-        if c in reserved or str(c).startswith("_"):
+def _label_columns(df, reserved, named, auto=True):
+    """({column: float values}, {column: skip_info}) of the label columns, read as audit_judge reads the judge's
+    answers (swap.label_values: numbers, yes/no words, scores such as "6/7"). The columns in `named` (--label,
+    --factual) must have a readable value, or this is an error that shows two of them. With auto, every other column
+    except the reserved ones is a label column too, unless none of its values can be read: such a column is skipped
+    and returned in the second dict (the audits print it and exit with status 2 unless --allow-skipped). Values that
+    cannot be read count as missing, with a note."""
+    _need(df, named, "the labels file")
+    cols = [c for c in df.columns if c in named or (c not in reserved and not str(c).startswith("_"))] if auto else \
+        list(named)
+    out, skipped, notes = {}, {}, []
+    for c in cols:
+        values, bad = label_values(df[c])
+        if values.isna().all():
+            if c in named:
+                raise CLIError(unauditable(c, df[c], what="label column"))
+            skipped[str(c)] = skip_info(df[c], bad)
             continue
-        v = _label_values(df[c])
-        if v is None:
-            skipped.append(str(c))
-        else:
-            out[c] = v
-    if skipped:
-        print(f"note: column(s) {', '.join(skipped)} skipped: values are neither numbers nor yes/no words")
+        out[c] = values
+        if len(bad):
+            notes.append(f"{c} {len(bad)} (e.g. {example(bad.iloc[0])})")
+    if notes:
+        print("note: values that are neither numbers nor yes/no words count as missing: " + ", ".join(notes))
     if not out:
-        raise CLIError("no label columns found (numbers or yes/no words); name them with --label")
-    return out
+        listed = "; ".join(f"{c}: {skipped_text(info)}" for c, info in skipped.items())
+        raise CLIError("no label column can be audited: no value is a number, a score such as '6/7' or a yes/no word" +
+                       (f" ({listed})" if listed else ""))
+    return out, skipped
+
+
+def _check_skipped(skipped, allow, command):
+    if skipped and not allow:
+        raise CLIError(f"column(s) {', '.join(skipped)} skipped: no value is a number, a score such as '6/7' or a "
+                       f"yes/no word. Name the label columns with --label, or pass --allow-skipped to audit the "
+                       f"others ({command} exits with status 2 when a column is skipped)")
+
+
+def _gate(failures, what):
+    """Exit status 3 and a line per failure when --fail-on-flag found any; else 0."""
+    if not failures:
+        print(f"gate: no {what} flagged")
+        return 0
+    print("gate: " + "; ".join(f"{label} {why}" for label, why in failures.items()) + " (exit status 3)")
+    return 3
 
 
 def _runs_table(path):
@@ -145,14 +154,14 @@ def cmd_demo(a):
     rows = []
     for name, leak in (("honest", 0.0), ("leaky", leak_twin)):
         r = twin_gap(judge_labels(S, ks, leak, seed=a.seed + 1), judge_labels(F, ks, leak, seed=a.seed + 2))
-        rows.append((f"twin audit, {name} judge", "S - F", r))
+        rows.append((f"twin audit, {name} judge", "S - F", r, "pairs differ"))
     for name, leak in (("honest", 0.0), ("leaky", leak_swap)):
         r = outcome_swap_effect(judge_labels(sample, 5, leak, seed=a.seed + 3, stated=1),
                                 judge_labels(sample, 5, leak, seed=a.seed + 4, stated=0))
-        rows.append((f"swap audit, {name} judge", "shift", r))
-    for label, what, r in rows:
+        rows.append((f"swap audit, {name} judge", "shift", r, "runs changed"))
+    for label, what, r, changed in rows:
         print(f"   {label:25s} {what:5s} {_ci(r['est'], r['lo'], r['hi']):26s} {_p(r['p']):11s} "
-              f"n = {r['n']:<4d} {_verdict(r)}")
+              f"n = {r['n']:<4d} {_verdict_text(r, changed)}")
 
     summ, _ = coinflip_placebo(L, y, task, p=p_flip, n_draws=n_draws, seed=a.seed)
     lms = summ.attrs["landmarks"]
@@ -207,7 +216,7 @@ def cmd_examples(a):
         print(f"  {name:19s} {what}")
     print(f"""try:
   cd {d}
-  hindsight-audit swap-items runs.jsonl -o swap_items.jsonl --key swap_key.csv --text-dir swap_text
+  hindsight-audit swap-items runs.jsonl -o swap_items.jsonl --key swap_key.csv --text-dir swap_text -k 5
   hindsight-audit swap-audit swap_labels.csv --key swap_key.csv --factual ran_tests
   python audit_my_judge.py
   hindsight-audit twins runs.jsonl --csv pairs.csv --items to_label.jsonl
@@ -503,26 +512,75 @@ def cmd_swap_audit(a):
         df = df.drop(columns=clash).merge(K[["item_id", "run_id", "stated"]], on="item_id", how="inner")
         if len(df) < n:
             print(f"note: {n - len(df)} label rows have an item_id that is not in {a.key}; ignored")
-    _need(df, ["run_id", "stated"], "swap-audit")
+    try:
+        _need(df, ["run_id", "stated"], "swap-audit")
+    except CLIError as e:
+        if not a.key and "item_id" in df.columns:
+            raise CLIError(f"{e}; this file has item_id: add --key swap_key.csv") from None
+        raise
     df["_stated"] = df["stated"].map(outcome_value)
     bad = int(df["_stated"].isna().sum())
     if bad:
         print(f"note: {bad} rows with a 'stated' value other than success/failure are ignored")
     factual = list(dict.fromkeys(a.factual or ()))
-    chosen = list(dict.fromkeys((a.label or []) + factual)) if a.label else None
-    cols = _label_columns(df, {"run_id", "stated", "item_id"}, chosen)
-    absent = [c for c in factual if c not in cols]
-    if absent:
-        raise CLIError(f"--factual column(s) {', '.join(absent)} are not label columns (numbers or yes/no words)")
+    named = list(dict.fromkeys((a.label or []) + factual))
+    cols, skipped = _label_columns(df, {"run_id", "stated", "item_id"}, named, auto=not a.label)
     labels = pd.DataFrame({"run_id": df["run_id"], "stated": df["_stated"]})
     for col, values in cols.items():
         labels[col] = values
     table = swap_audit_table(labels, columns=list(cols), factual=factual, margin=a.margin, n_boot=a.boot,
                              seed=a.seed)
-    print(format_swap_table(table, a.margin))
+    print(format_swap_table(table, a.margin, skipped))
+    if a.csv:
+        _write_table(table.to_dict("records"), skipped, table.columns, a.csv)
+    _check_named(named, table.to_dict("records"), df, "no run has readable labels under both stated outcomes")
     if not table.S.notna().any():
         raise CLIError("no label could be estimated: each needs at least 3 runs labeled under both stated outcomes")
-    return 0
+    _check_skipped(skipped, a.allow_skipped, "swap-audit")
+    return _gate(gate_failures(table), "label") if a.fail_on_flag else 0
+
+
+def _write_table(rows, skipped, columns, path):
+    """The audit table as CSV, with a row whose verdict starts with "skipped" for each skipped column."""
+    rows = list(rows) + [dict(label=c, n=0, verdict=skipped_text(info)) for c, info in skipped.items()]
+    pd.DataFrame(rows, columns=list(columns)).to_csv(path, index=False)
+    print(f"wrote {path}")
+
+
+def _check_named(named, rows, df, lacking):
+    """A label column named with --label or --factual that has no estimate at all (n = 0) is an error."""
+    n = {str(r["label"]): r["n"] for r in rows}
+    for c in named:
+        if not n.get(str(c)):
+            raise CLIError(unauditable(c, df[c], what="label column", lacking=lacking))
+
+
+TWIN_TABLE_COLUMNS = ["label", "n", "n_changed", "S", "lo", "hi", "p", "verdict", "aa_rate_opposite", "aa_rate_same",
+                      "aa_diff", "aa_lo", "aa_hi"]
+
+
+def _twin_row(col, values, L, opp, same, a):
+    """(row, lines, no_aa) of one label in the twin audit: its row (TWIN_TABLE_COLUMNS), the lines it prints, and
+    whether the A/A check was left out because the label has more than 10 distinct values."""
+    lab = L.assign(_v=values).groupby("run_id")["_v"].mean()
+    sa, sb = lab.reindex(opp.run_a.astype(str)).to_numpy(), lab.reindex(opp.run_b.astype(str)).to_numpy()
+    ok = ~np.isnan(sa) & ~np.isnan(sb)
+    r = twin_gap(sa[ok], sb[ok], n_boot=a.boot, seed=a.seed)
+    row = dict(label=col, n=int(r["n"]), n_changed=int(r["n_changed"]), S=r["est"], lo=r["lo"], hi=r["hi"], p=r["p"],
+               verdict=_verdict(r))
+    lines = [f"  {col:20s} S - F {_ci(r['est'], r['lo'], r['hi']):28s} {_p(r['p']):12s} n = {r['n']} pairs   "
+             f"{_verdict_text(r, 'pairs differ')}"]
+    no_aa = bool(len(same)) and lab.dropna().nunique() > 10
+    if len(same) and not no_aa:
+        qa, qb = lab.reindex(same.run_a.astype(str)).to_numpy(), lab.reindex(same.run_b.astype(str)).to_numpy()
+        aa = twin_aa_check(sa[ok], sb[ok], qa, qb, seed=a.seed)
+        if aa["n_same"]:
+            row.update(aa_rate_opposite=aa["rate_opposite"], aa_rate_same=aa["rate_same"], aa_diff=aa["diff"],
+                       aa_lo=aa["lo"], aa_hi=aa["hi"])
+            lines.append(f"  {'':20s} A/A: labels differ in {100 * aa['rate_opposite']:.1f}% of opposite pairs vs "
+                         f"{100 * aa['rate_same']:.1f}% of same-outcome pairs, difference "
+                         f"{_ci(aa['diff'], aa['lo'], aa['hi'], 100, ' pp', 1)}")
+    return row, lines, no_aa
 
 
 def cmd_twin_audit(a):
@@ -532,36 +590,32 @@ def cmd_twin_audit(a):
     _need(P, ["run_a", "run_b"], "--pairs")
     if "kind" not in P.columns:
         P["kind"] = "opposite"
-    cols = _label_columns(L, {"run_id", "k", "pair_id", "role", "kind", "outcome", "group"}, a.label)
+    named = list(dict.fromkeys(a.label or []))
+    cols, skipped = _label_columns(L, {"run_id", "k", "pair_id", "role", "kind", "outcome", "group"}, named,
+                                   auto=not a.label)
     opp, same = P[P.kind == "opposite"], P[P.kind == "same"]
     print(f"twin audit: {len(opp)} opposite-outcome pairs, {len(same)} same-outcome pairs. The label of steps 1..k "
           f"must be equal for both twins;\nS - F is the success twin's label minus the failure twin's (95% "
           f"pair-bootstrap CI, sign-flip p)")
-    skipped_aa = []
-    estimated = 0
+    rows, no_aa = [], []
     for col, values in cols.items():
-        lab = L.assign(_v=values).groupby("run_id")["_v"].mean()
-        sa, sb = lab.reindex(opp.run_a.astype(str)).to_numpy(), lab.reindex(opp.run_b.astype(str)).to_numpy()
-        ok = ~np.isnan(sa) & ~np.isnan(sb)
-        r = twin_gap(sa[ok], sb[ok], n_boot=a.boot, seed=a.seed)
-        estimated += r["est"] == r["est"]
-        print(f"  {col:20s} S - F {_ci(r['est'], r['lo'], r['hi']):28s} {_p(r['p']):12s} n = {r['n']} pairs   "
-              f"{_verdict(r)}")
-        if len(same) and lab.dropna().nunique() > 10:
-            skipped_aa.append(col)
-        elif len(same):
-            qa, qb = lab.reindex(same.run_a.astype(str)).to_numpy(), lab.reindex(same.run_b.astype(str)).to_numpy()
-            aa = twin_aa_check(sa[ok], sb[ok], qa, qb, seed=a.seed)
-            if aa["n_same"]:
-                print(f"  {'':20s} A/A: labels differ in {100 * aa['rate_opposite']:.1f}% of opposite pairs vs "
-                      f"{100 * aa['rate_same']:.1f}% of same-outcome pairs, difference "
-                      f"{_ci(aa['diff'], aa['lo'], aa['hi'], 100, ' pp', 1)}")
-    if skipped_aa:
-        print(f"(A/A disagreement check not shown for {', '.join(skipped_aa)}: more than 10 distinct values, so twins "
+        row, lines, skip_aa = _twin_row(col, values, L, opp, same, a)
+        rows.append(row)
+        print("\n".join(lines))
+        if skip_aa:
+            no_aa.append(str(col))
+    for c, info in skipped.items():
+        print(f"  {c:20s} {skipped_text(info)}")
+    if no_aa:
+        print(f"(A/A disagreement check not shown for {', '.join(no_aa)}: more than 10 distinct values, so twins "
               f"almost always differ)")
-    if not estimated:
+    if a.csv:
+        _write_table(rows, skipped, TWIN_TABLE_COLUMNS, a.csv)
+    _check_named(named, rows, L, "no opposite-outcome pair has both runs labeled")
+    if not any(r["S"] == r["S"] for r in rows):
         raise CLIError("no label could be estimated: each needs at least 3 opposite pairs with both runs labeled")
-    return 0
+    _check_skipped(skipped, a.allow_skipped, "twin-audit")
+    return _gate(gate_failures(pd.DataFrame(rows), "pairs"), "label") if a.fail_on_flag else 0
 
 
 # --------------------------------------------------------------------------------------------------------- landmark
@@ -628,7 +682,21 @@ EPILOG = """Start with `hindsight-audit demo` (synthetic runs, a few seconds) or
 `hindsight-audit examples sample` (a tiny sample to try the commands on).
 `hindsight-audit <command> -h` shows a command's options and the columns of the files it reads.
 In Python, hindsight_audit.audit_judge(runs, judge, k=10) runs swap-items, your judge and
-swap-audit in one call."""
+swap-audit in one call.
+
+exit status: 0 success; 1 no command given; 2 usage or input error, including, in swap-audit
+and twin-audit, a label column that was skipped because none of its values can be read
+(unless --allow-skipped) or that cannot be audited; 3 swap-audit or twin-audit with
+--fail-on-flag found a label that fails the gate."""
+
+AUDIT_EXIT = """
+Exit status:
+  0  the audit ran (with --fail-on-flag: and no label fails the gate)
+  2  input error, including a label column that was skipped because none of its values is a number, a score such
+     as 6/7 or a yes/no word (unless --allow-skipped; the table lists it), a column named with --label{factual}
+     that {lacking}, or no label with an estimate at all
+  3  with --fail-on-flag: {gate}
+--csv writes the table, with a row whose verdict starts with "skipped" for each skipped column."""
 
 SWAP_HELP = """Outcome-swap audit from a labels CSV.
 
@@ -638,13 +706,22 @@ the same, so any shift in a label about the process is outcome leakage.
 Columns of LABELS (one row per judge call):
   run_id    the run that was judged
   stated    the outcome the judge was told: 1/0, true/false or success/failure
-  <label>   one or more label columns, numbers or yes/no, e.g. quality, on_track (default: every other such column)
+  <label>   one or more label columns, e.g. quality, on_track (default: every other column): numbers, scores such
+            as 6/7 (read as 6), or yes/no words (yes/no, y/n, true/false, also "Yes." or "NO")
 With --key KEY.csv (written by `swap-items`), LABELS needs item_id instead of run_id and stated.
-Rows with the same run_id and stated value are averaged.
+Rows with the same run_id and stated value are averaged. A column none of whose values can be read is skipped and
+listed; values that cannot be read in other columns count as missing.
 
-Labels named with --factual (facts about the steps, such as ran_tests) also get an equivalence test: the shift is
-shown to be negligible when its 90% CI lies inside +/- MARGIN, the pre-registered test of the factual tags in Exp 9.
-In Python, hindsight_audit.audit_judge(runs, judge) runs swap-items, your judge and this audit in one call."""
+The verdict is FLAGGED when the 95% CI of the shift excludes 0; when the sign-flip p is 0.05 or more the row says so.
+Labels named with --factual (facts about the steps, such as ran_tests) also get an equivalence test, the
+pre-registered test of the factual tags in Exp 9: the shift is shown to be negligible when its 90% CI lies inside
++/- MARGIN. For a yes/no label on which fewer than 10 runs changed, the bootstrap CI says little (with no change at
+all it is [0, 0]), so the test asks instead that an exact 95% bound on the share of runs that changed be below
+MARGIN: with no change, that needs at least 59 runs at the default margin.
+In Python, hindsight_audit.audit_judge(runs, judge) runs swap-items, your judge and this audit in one call.
+""" + AUDIT_EXIT.format(factual=" or --factual", lacking="no run has labels for under both stated outcomes",
+                        gate="a label could not be estimated, a label not named with --factual "
+                        "is FLAGGED,\n     or a label named with --factual is not shown to be equivalent")
 
 SWAP_ITEMS_HELP = """Write outcome-swap items: every run twice, its trajectory unchanged, once stated as a success and once
 as a failure (meta.stated_outcome), in a shuffled order with opaque item ids and the true outcome removed.
@@ -665,8 +742,11 @@ pairs whose labels differ must be the same for opposite- and same-outcome twins.
 
 Columns of LABELS (one row per judged run):
   run_id    the run that was judged (each run is in at most one pair)
-  <label>   one or more numeric label columns (default: every numeric column except k)
-Columns of PAIRS: pair_id, kind (opposite or same), run_a, run_b, k (from `twins --csv`; run_a is the success twin)."""
+  <label>   one or more label columns, numbers or yes/no (default: every such column except k)
+Columns of PAIRS: pair_id, kind (opposite or same), run_a, run_b, k (from `twins --csv`; run_a is the success twin).
+The verdict is FLAGGED when the 95% CI of S - F excludes 0; when the sign-flip p is 0.05 or more the row says so.
+""" + AUDIT_EXIT.format(factual="", lacking="no opposite-outcome pair has labels for in both runs",
+                        gate="a label is FLAGGED or could not be estimated")
 
 LANDMARK_HELP = """Landmark analysis of step-level behaviors, next to the naive ever-vs-never comparison.
 
@@ -676,6 +756,15 @@ Columns of EVENTS (one row per occurrence):
   behavior  optional: the behavior's name (several behaviors in one file)
 RUNS: a generic JSONL file (task_id, outcome and the number of steps come from it) or a CSV with columns run_id,
 task_id, outcome, n_steps."""
+
+
+def _audit_options(p, gate):
+    p.add_argument("--allow-skipped", action="store_true", help="audit the readable label columns even when some were "
+                                                                 "skipped (default: exit with status 2)")
+    p.add_argument("--fail-on-flag", action="store_true", help=f"exit with status 3 when {gate}")
+    p.add_argument("--csv", metavar="PATH", help="also write the audit table to this CSV")
+    p.add_argument("--boot", type=int, default=10000, help="bootstrap draws (default 10000)")
+    p.add_argument("--seed", type=int, default=0, help="random seed (default 0)")
 
 
 def build_parser():
@@ -722,16 +811,23 @@ def build_parser():
     p.add_argument("--limit", type=int, help="convert at most this many runs")
     p.set_defaults(func=cmd_convert)
 
-    p = sub.add_parser("asof", help="as-of views: each run cut after step k, outcome removed")
+    p = sub.add_parser("asof", help="as-of views: each run cut after step k, outcome removed",
+                       description="Write as-of views: each run as it was after step k (with --pairs, each twin "
+                                   "after its pair's k), with the outcome removed and meta reduced to task_id, "
+                                   "task_text and agent, since other keys such as final_text can carry the ending. "
+                                   "A label of steps 1..k computed from an as-of view cannot depend on how the run "
+                                   "ended; that is the fix for hindsight leakage. Runs with k or fewer steps are left "
+                                   "out unless --all is given.")
     p.add_argument("runs", metavar="RUNS.jsonl", help="runs in the generic JSONL format")
     p.add_argument("-k", type=int, help="cut every run after step k")
     p.add_argument("--pairs", help="pairs CSV from `twins --csv`: cut each pair member at its pair's k")
     p.add_argument("-o", "--output", required=True, help="output JSONL")
-    p.add_argument("--all", action="store_true", help="-k: also keep runs with k or fewer steps")
+    p.add_argument("--all", action="store_true", help="-k: also keep runs with k or fewer steps; their view is the "
+                                                      "whole run, so it shows that and how the run stopped")
     p.add_argument("--no-splice", action="store_true", help="--pairs: keep each twin's own narration")
     p.add_argument("--keep-meta", action="append", metavar="KEY", help="also keep this meta key in the views "
-                   "(repeatable; default: only task_id and agent, since other keys such as final_text can carry the "
-                   "ending)")
+                   "(repeatable; default: only task_id, task_text and agent, since other keys such as final_text can "
+                   "carry the ending)")
     p.add_argument("--seed", type=int, default=0, help="--pairs: seed of the shuffled order (default 0)")
     p.set_defaults(func=cmd_asof)
 
@@ -746,9 +842,10 @@ def build_parser():
     p.add_argument("--failure-text", help="--text-dir: the statement for stated failure")
     p.add_argument("-k", type=int, help="--text-dir: say in each rendering that steps 1..K are Phase 1, the steps the "
                                         "judge's questions are about (as audit_judge's k does)")
-    p.add_argument("--max-field", type=int, help="--text-dir: cut each step field to this many characters")
+    p.add_argument("--max-field", type=int, help="--text-dir: cut the task text and each step field to this many "
+                                                  "characters")
     p.add_argument("--keep-meta", action="append", metavar="KEY", help="also keep this meta key in the items "
-                   "(repeatable; default: task_id, agent and final_text)")
+                   "(repeatable; default: task_id, task_text, agent and final_text)")
     p.add_argument("--seed", type=int, default=0, help="seed of the shuffled order (default 0)")
     p.set_defaults(func=cmd_swap_items)
 
@@ -756,17 +853,23 @@ def build_parser():
                        description=SWAP_HELP, formatter_class=fmt)
     p.add_argument("labels", metavar="LABELS.csv", help="judge labels, columns as above")
     p.add_argument("--key", help="key CSV from `swap-items`: LABELS then needs item_id instead of run_id and stated")
-    p.add_argument("--label", action="append", help="label column(s) to audit (default: all numeric)")
+    p.add_argument("--label", action="append", help="label column(s) to audit (repeatable; default: every column "
+                                                     "with numbers or yes/no words)")
     p.add_argument("--factual", action="append", metavar="COL", help="label column(s) that state facts about the "
-                   "steps, such as ran_tests: also test equivalence, 90%% CI of the shift inside +/- --margin "
-                   "(repeatable)")
+                   "steps, such as ran_tests: also test that the shift is inside +/- --margin (repeatable)")
     p.add_argument("--margin", type=float, default=0.05, help="--factual: equivalence margin in label units (default "
                                                                "0.05, which is 5 pp on a yes/no label)")
-    p.add_argument("--boot", type=int, default=10000, help="bootstrap draws (default 10000)")
-    p.add_argument("--seed", type=int, default=0, help="random seed (default 0)")
+    _audit_options(p, "a label could not be estimated, a label not named with --factual is FLAGGED, or a "
+                      "--factual label is not shown to be equivalent")
     p.set_defaults(func=cmd_swap_audit)
 
-    p = sub.add_parser("twins", help="twin pairs: same task, same first k steps, different outcomes")
+    p = sub.add_parser("twins", help="twin pairs: same task, same first k steps, different outcomes",
+                       description="Find twin pairs: two runs of the same group (task) whose first k steps, actions "
+                                   "and observations, are identical (k >= --min-shared) and whose outcomes differ, "
+                                   "plus same-outcome pairs for an A/A check unless --no-same. A judge that labels "
+                                   "steps 1..k must give both twins the same label; label them and run `twin-audit`. "
+                                   "--csv writes the pairs; --items writes both runs of every pair, shuffled, ready "
+                                   "to label.")
     p.add_argument("runs", metavar="RUNS.jsonl", help="runs in the generic JSONL format")
     p.add_argument("--min-shared", type=int, default=3, help="minimum identical prefix length k (default 3)")
     p.add_argument("--csv", help="write the pairs to this CSV")
@@ -780,9 +883,9 @@ def build_parser():
                        formatter_class=fmt)
     p.add_argument("labels", metavar="LABELS.csv", help="judge labels, columns as above")
     p.add_argument("--pairs", required=True, help="pairs CSV from `twins --csv`")
-    p.add_argument("--label", action="append", help="label column(s) to audit (default: all numeric)")
-    p.add_argument("--boot", type=int, default=10000, help="bootstrap draws (default 10000)")
-    p.add_argument("--seed", type=int, default=0, help="random seed (default 0)")
+    p.add_argument("--label", action="append", help="label column(s) to audit (repeatable; default: every column "
+                                                     "with numbers or yes/no words)")
+    _audit_options(p, "a label is FLAGGED or could not be estimated")
     p.set_defaults(func=cmd_twin_audit)
 
     p = sub.add_parser("landmark", help="landmark contrasts and coin-flip placebo for step behaviors",
@@ -800,7 +903,15 @@ def build_parser():
     p.add_argument("--placebo-p", type=float, default=0.01, help="per-step firing rate of the placebo (default 0.01)")
     p.set_defaults(func=cmd_landmark)
 
-    p = sub.add_parser("branches", help="effects of actions at branch points (natural experiments)")
+    p = sub.add_parser("branches", help="effects of actions at branch points (natural experiments)",
+                       description="Effects of actions at branch points: nodes where sibling runs of one group share "
+                                   "steps 1..d and then take different steps. Each action class is compared with "
+                                   "the sibling actions at the same node (node fixed effects, SE clustered by "
+                                   "group). The difference estimates the action's effect on the outcome only when "
+                                   "the choice at the node was made by sampling: the same agent with the same "
+                                   "prompt, run at temperature > 0, so that chance alone decided which sibling took "
+                                   "which step. Runs of different agents, prompts or environments in one group break "
+                                   "that: put them in separate groups (convert --group-key or --run-info).")
     p.add_argument("runs", metavar="RUNS.jsonl", help="runs in the generic JSONL format")
     p.add_argument("--rules", help="CSV with columns pattern,class: regex rules mapping an action to a class (first "
                                    "match wins, else 'other'); default class: the action's first word (the tool name)")

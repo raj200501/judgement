@@ -889,7 +889,7 @@ in pp:
 SWE-rebench leaderboard exports), and installs with
 `pip install "git+https://github.com/raj200501/judgement"`. Its README is `hindsight_audit/README.md`.
 - **Trace adapters** (`hindsight-audit convert`): OpenTelemetry GenAI spans, including judgeval's `judgment.*`
-  attributes; ATIF trajectories; SWE-rebench runs; plain chat logs. They write one generic JSONL format, one run per
+  attributes and its llm spans (prompt and completion text); ATIF trajectories; SWE-rebench runs; plain chat logs. They write one generic JSONL format, one run per
   line; `--run-key judgment.session_id` makes the requests of one judgeval session a single run. The OpenTelemetry,
   judgeval and ATIF mappings are tested on synthetic fixtures only, not on real exports.
 - **Judge audits:** `find_twins` and the twin audit (`twins`, `twin-audit`), with a same-outcome A/A check; the
@@ -905,6 +905,10 @@ SWE-rebench leaderboard exports), and installs with
 - **Python API for a judge callable:** `audit_judge(runs, judge, k=10)` renders each run twice with the verdict stated
   both ways, calls the judge once per item and returns the swap-audit table, with an equivalence test for factual
   labels; a bundled synthetic sample (`hindsight-audit examples`) lets the file-based workflow run without data.
+- **Gating:** answers are read as numbers, yes/no words or scores such as 6/7. A label none of whose answers can be
+  read is reported as skipped, never as a pass, and stops the CLI (exit status 2) unless allowed. `--fail-on-flag`
+  makes the verdict the exit status (3) for use in CI. A yes/no label with fewer than 10 changed runs counts as
+  equivalent only if an exact binomial bound is inside the margin (with no change at all, 59 runs at ±5 pp).
 - **Demo:** `hindsight-audit demo` plants each failure mode in synthetic runs and shows each check catching it: a
   leaky judge flagged by the twin and swap audits while an honest one passes; a coin-flip label flagged in 100 of 100
   draws by ever-versus-never analyses and in 0 of 100 by landmarks; a planted −15 pp branch effect estimated at
@@ -912,8 +916,8 @@ SWE-rebench leaderboard exports), and installs with
 
 Paired audits report a pair-bootstrap CI and an exact (or Monte Carlo) sign-flip p-value, as in the corrected analyses.
 On the study's own data the landmark and negative-control estimators reproduce the experiment scripts to floating-point
-precision. The suite has 59 tests; CI runs 58 of them on Python 3.10-3.14 and again on the built wheel installed in a
-clean environment (the 59th needs local SWE-rebench files). They check, among other things, that the audits flag a leaky judge and
+precision. The suite has 107 tests; CI runs 106 of them on Python 3.10-3.14 and again on the built wheel installed
+in a clean environment (the 107th needs local SWE-rebench files). They check, among other things, that the audits flag a leaky judge and
 pass an honest one, that node effects recover a planted −0.15 effect within ±0.04 when task difficulty varies, that
 class-grouped nodes recover a planted −0.10 effect and a planted null, and that the sign-flip p-value matches exact
 enumeration. With fewer than 30 tasks, clustered standard errors are unreliable, and the CLI says so.

@@ -83,6 +83,58 @@ def prompt_hash(messages):
     return "prompt-" + hashlib.sha1(canonical_json(norm).encode("utf-8")).hexdigest()[:12]
 
 
+_TEXT_PARTS = ("text", "input_text", "output_text")
+
+
+def _plain_text(content):
+    """The text of message content: a string as it is; of a list of content parts, the text parts joined by newlines
+    (parts of type text, input_text or output_text, or without a type, that have a `text`; GenAI parts of type text
+    with a `content`). Tool calls, images, thinking and other parts are left out."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, dict):
+        content = [content]
+    if not isinstance(content, (list, tuple)):
+        return str(content)
+    out = []
+    for p in content:
+        if isinstance(p, str):
+            out.append(p)
+        elif isinstance(p, dict) and p.get("type", "text") in _TEXT_PARTS:
+            t = p.get("text") if isinstance(p.get("text"), str) else p.get("content")
+            out.append(t if isinstance(t, str) else "")
+    return "\n".join(t for t in out if t)
+
+
+def _message_text(m):
+    """The text of one chat message: its GenAI or Google `parts`, else its `content` (see _plain_text)."""
+    if not isinstance(m, dict):
+        return _plain_text(m)
+    return _plain_text(m["parts"] if m.get("parts") is not None else m.get("content"))
+
+
+def _system_and_user(messages):
+    """(system prompt, first user message) of a list of chat messages, as text: the system and developer messages
+    before the first user message, and that user message. A bare string counts as a user message."""
+    system, user = [], ""
+    for m in messages if isinstance(messages, (list, tuple)) else []:
+        role = "user" if isinstance(m, str) else str(m.get("role") or "").lower() if isinstance(m, dict) else ""
+        if role in ("system", "developer"):
+            system.append(_message_text(m))
+        elif role == "user":
+            user = _message_text(m)
+            break
+    return "\n\n".join(t for t in system if t), user
+
+
+def task_text(system, user):
+    """meta["task_text"]: the system prompt and the first user message, as the agent was given them, separated by a
+    blank line; "" when the trace has neither. render_text shows it under "## Task"."""
+    return "\n\n".join(t.strip() for t in (system, user) if t and t.strip())
+
+
 def _make_run(run_id, task, steps, outcome, group=None, meta=None):
     meta = dict(meta or {})
     meta["task_id"] = str(task)
@@ -253,8 +305,14 @@ def _is_tool_span(sp):
     return op is None and sp["name"].startswith("execute_tool")
 
 
+def _is_judgeval_llm(sp):
+    return str(sp["attrs"].get("judgment.span_kind", "")).lower() == "llm"
+
+
 def _is_inference_span(sp):
     a = sp["attrs"]
+    if _is_judgeval_llm(sp):
+        return True
     op = a.get("gen_ai.operation.name")
     if op is not None:
         return op in _INFERENCE_OPS
@@ -292,7 +350,9 @@ def _maybe_json(v):
 
 
 def _result_text(v):
-    """A tool result as text; a JSON-encoded string literal ("\\"a.py\\"") is unwrapped to its content."""
+    """A tool result as text; a JSON-encoded string literal ("\\"a.py\\"") is unwrapped to its content, and a JSON list
+    of text blocks ([{"type": "text", "text": ...}], as judgeval's Claude Agent SDK integration records some results)
+    is joined into text."""
     if isinstance(v, str) and len(v) >= 2 and v[0] == '"' and v[-1] == '"':
         try:
             u = json.loads(v)
@@ -300,10 +360,42 @@ def _result_text(v):
                 return u
         except ValueError:
             pass
+    if isinstance(v, str) and v.startswith("[") and v.endswith("]"):
+        u = _maybe_json(v)
+        if isinstance(u, list) and u and all(isinstance(p, dict) and p.get("type") == "text" and
+                                             isinstance(p.get("text"), str) for p in u):
+            return "\n".join(p["text"] for p in u)
     return content_text(v)
 
 
+def _completion_text(v):
+    """The assistant text of a completion as judgeval records it in gen_ai.completion (judgment.output for its Claude
+    Agent SDK integration): plain text (streamed responses, Google), or the response as JSON: an Anthropic message
+    (the text blocks of `content`), an OpenAI or Together chat completion (choices[].message.content), an OpenAI
+    Responses object (output[].content[].text of its message items), or a list of messages (the assistant ones). Tool
+    calls are left out: they are steps of their own. A string whose JSON has none of these shapes is kept as it is."""
+    raw, v = v, _maybe_json(v)
+    if isinstance(v, list) and any(isinstance(m, dict) and "role" in m for m in v):
+        return "\n".join(t for t in (_message_text(m) for m in v
+                                     if isinstance(m, dict) and m.get("role", "assistant") == "assistant") if t)
+    if isinstance(v, list) and v and all(isinstance(p, dict) and "type" in p for p in v):
+        return _plain_text(v)
+    if isinstance(v, dict) and isinstance(v.get("choices"), list):
+        msgs = [c.get("message") for c in v["choices"] if isinstance(c, dict)]
+        return "\n".join(t for t in (_message_text(m) for m in msgs if isinstance(m, dict)) if t)
+    if isinstance(v, dict) and isinstance(v.get("output"), list):
+        items = [o for o in v["output"] if isinstance(o, dict) and o.get("type", "message") == "message"]
+        return "\n".join(t for t in (_plain_text(o.get("content")) for o in items) if t)
+    if isinstance(v, dict) and ("content" in v or isinstance(v.get("text"), str)):
+        return _plain_text(v["content"]) if "content" in v else v["text"]
+    if isinstance(v, str):
+        return v
+    return "" if raw is None else str(raw)
+
+
 def _inference_text(sp):
+    """The assistant text of an inference span: the text parts of gen_ai.output.messages, else the legacy
+    gen_ai.completion.0.content, else gen_ai.completion (judgeval), else, on a judgeval llm span, judgment.output."""
     a = sp["attrs"]
     msgs = _maybe_json(a.get("gen_ai.output.messages"))
     texts = []
@@ -318,16 +410,74 @@ def _inference_text(sp):
                 texts.append(m["content"])
     elif a.get("gen_ai.completion.0.content"):
         texts.append(str(a["gen_ai.completion.0.content"]))
+    elif a.get("gen_ai.completion") is not None:
+        texts.append(_completion_text(a["gen_ai.completion"]))
+    elif _is_judgeval_llm(sp) and a.get("judgment.output") is not None:
+        texts.append(_completion_text(a["judgment.output"]))
     return "\n".join(t for t in texts if t)
 
 
+def _request_prompt(req):
+    """(system prompt, first user message) of a model request as judgeval records it: gen_ai.prompt holds the
+    request's keyword arguments as JSON (Anthropic system and messages; OpenAI messages with system or developer
+    messages; OpenAI Responses instructions and input; Google contents and config.system_instruction), and its Claude
+    Agent SDK integration puts a list of messages in judgment.input."""
+    req = _maybe_json(req)
+    if isinstance(req, (list, tuple)):
+        return _system_and_user(req)
+    if isinstance(req, str):
+        return "", req
+    if not isinstance(req, dict):
+        return "", ""
+    system = [_plain_text(req[k]) for k in ("system", "instructions") if req.get(k)]
+    config = req.get("config")
+    if isinstance(config, dict) and config.get("system_instruction"):
+        system.append(_message_text(config["system_instruction"]))
+    messages = next((req[k] for k in ("messages", "input", "contents", "prompt") if req.get(k) is not None), None)
+    if isinstance(messages, str):
+        first_system, user = "", messages
+    elif isinstance(messages, dict):
+        first_system, user = _system_and_user([dict(messages, role=messages.get("role") or "user")])
+    else:
+        first_system, user = _system_and_user(messages)
+    return "\n\n".join(t for t in system + [first_system] if t), user
+
+
+def _legacy_prompt(a):
+    """The legacy gen_ai.prompt.N.role / gen_ai.prompt.N.content attributes as a list of messages, in N order."""
+    by_n = {}
+    for k, v in a.items():
+        parts = k.split(".")
+        if len(parts) == 4 and k.startswith("gen_ai.prompt.") and parts[2].isdigit():
+            by_n.setdefault(int(parts[2]), {})[parts[3]] = v
+    return [by_n[n] for n in sorted(by_n)]
+
+
 def _inference_prompt(sp):
+    """(prompt, task text) of an inference span, or (None, "") when it records no prompt. prompt is the list of
+    messages the task id hashes: gen_ai.system_instructions and gen_ai.input.messages, else the legacy
+    gen_ai.prompt.* attributes, else the system prompt and first user message of judgeval's gen_ai.prompt (or of
+    judgment.input on a judgeval llm span). The task text is that system prompt and first user message (task_text)."""
     a = sp["attrs"]
-    parts = [_maybe_json(a[k]) for k in ("gen_ai.system_instructions", "gen_ai.input.messages") if a.get(k) is not None]
-    if not parts:
-        legacy = sorted((k, v) for k, v in a.items() if k.startswith("gen_ai.prompt."))
-        parts = [legacy] if legacy else []
-    return parts
+    keys = [k for k in ("gen_ai.system_instructions", "gen_ai.input.messages") if a.get(k) is not None]
+    if keys:
+        parts = [_maybe_json(a[k]) for k in keys]
+        system = _plain_text(parts[0]) if keys[0] == "gen_ai.system_instructions" else ""
+        first_system, user = _system_and_user(parts[-1]) if keys[-1] == "gen_ai.input.messages" else ("", "")
+        system = "\n\n".join(t for t in (system, first_system) if t)
+        return [{"role": "prompt", "content": parts}], task_text(system, user)
+    legacy = sorted((k, v) for k, v in a.items() if k.startswith("gen_ai.prompt."))
+    if legacy:
+        return [{"role": "prompt", "content": [legacy]}], task_text(*_system_and_user(_legacy_prompt(a)))
+    req = a.get("gen_ai.prompt")
+    if req is None and _is_judgeval_llm(sp):
+        req = a.get("judgment.input")
+    if req is None:
+        return None, ""
+    system, user = _request_prompt(req)
+    if not (system or user):
+        return [{"role": "prompt", "content": str(req)}], ""
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}], task_text(system, user)
 
 
 def _str_or_empty(v):
@@ -368,14 +518,21 @@ def otel_to_runs(docs, outcome_key=None, task_key=None, group_keys=(), arg_keys=
       output), as text, with a JSON-encoded string unwrapped; if none is found and the span status is ERROR,
       "[error] <status message>"; else "".
     - t: span start time in seconds since the epoch.
-    - text: assistant text of inference spans (gen_ai.operation.name chat, text_completion or generate_content) that
-      start after the previous tool span and before this one, from the text parts of gen_ai.output.messages (or the
-      legacy gen_ai.completion.0.content). Text after the last tool span goes to meta["final_text"].
+    - text: assistant text of inference spans that start after the previous tool span and before this one. A span
+      is an inference span if gen_ai.operation.name is chat, text_completion or generate_content, or judgment.span_kind
+      is "llm" (judgeval's model-call spans); without either, if it has gen_ai.output.messages or
+      gen_ai.completion.0.content. The text is that of gen_ai.output.messages, else of the legacy
+      gen_ai.completion.0.content, else of gen_ai.completion (judgeval: the response as JSON, or plain text when
+      streamed; see _completion_text), else, on a judgeval llm span, of judgment.output (its Claude Agent SDK
+      integration). Text after the last tool span goes to meta["final_text"].
     - outcome: the attribute named `outcome_key`, looked up on root spans, then other spans, then resource attributes;
       true/false, 1/0 and words such as "success"/"failure" are understood; missing -> NaN.
-    - task_id: the attribute named `task_key`, looked up the same way; else a hash of the earliest inference span's
-      gen_ai.system_instructions and gen_ai.input.messages (runs started from the same prompt share it); else the run
-      id (each run its own task, so no twins or branch points are possible).
+    - task_id: the attribute named `task_key`, looked up the same way; else a hash of the prompt of the earliest
+      inference span that records one (runs started from the same prompt share it): its gen_ai.system_instructions
+      and gen_ai.input.messages, else the legacy gen_ai.prompt.* attributes, else the system prompt and first user
+      message of judgeval's gen_ai.prompt; else the run id (each run its own task, so no twins or branch points are
+      possible).
+    - meta["task_text"]: the system prompt and first user message of that prompt (see task_text).
     - group: task_id, joined with "|" to the values of the attributes named in `group_keys` (for example
       service.version; a missing value counts as ""), so that twins and branch points are only matched within one
       agent version.
@@ -402,7 +559,7 @@ def otel_to_runs(docs, outcome_key=None, task_key=None, group_keys=(), arg_keys=
     for run_id, spans in by_run.items():
         spans.sort(key=lambda s: (s["start"] if s["start"] is not None else float("inf"), s["order"]))
         steps, pending = [], []
-        prompt = None
+        prompt, text = None, ""
         for sp in spans:
             if _is_tool_span(sp):
                 _, args = _find(sp, arg_keys)
@@ -413,15 +570,17 @@ def otel_to_runs(docs, outcome_key=None, task_key=None, group_keys=(), arg_keys=
                 pending = []
             elif _is_inference_span(sp):
                 if prompt is None:
-                    prompt = _inference_prompt(sp) or None
+                    prompt, text = _inference_prompt(sp)
                 txt = _inference_text(sp)
                 if txt:
                     pending.append(txt)
         meta = {"final_text": "\n\n".join(pending)} if pending else {}
+        if text:
+            meta["task_text"] = text
         outcome = _lookup(spans, outcome_key) if outcome_key else None
         task = _lookup(spans, task_key) if task_key else None
         if task is None:
-            task = prompt_hash([{"role": "prompt", "content": prompt}]) if prompt else run_id
+            task = prompt_hash(prompt) if prompt else run_id
         group = "|".join([str(task)] + [_str_or_empty(_lookup(spans, k)) for k in group_keys]) if group_keys else task
         runs.append(_make_run(run_id, task, steps, outcome, group, meta))
     return runs
@@ -448,6 +607,15 @@ def _rebench_result_text(e):
     return ""
 
 
+def _rebench_task_text(tr, events):
+    """The task text of a SWE-rebench trajectory: from the first prompt event that has messages, else from the
+    top-level `prompts` list."""
+    for e in events:
+        if e.get("type") == "prompt" and isinstance(e.get("messages"), list) and e["messages"]:
+            return task_text(*_system_and_user(e["messages"]))
+    return task_text(*_system_and_user(tr.get("prompts")))
+
+
 def rebench_to_run(trajectory, resolved=None, agent=None, run_id=None):
     """One SWE-rebench leaderboard trajectory (a dict or its JSON string) -> Trajectory.
 
@@ -461,6 +629,8 @@ def rebench_to_run(trajectory, resolved=None, agent=None, run_id=None):
       last step and final_message go to meta["final_text"].
     - run_id: trajectory_id; task_id: instance_id; outcome: evaluation.resolved; meta["agent"]: participant.key;
       group: "<instance_id>|<agent>", so twins and branch points are only matched within one agent configuration.
+    - meta["task_text"]: the system prompt and first user message of the first prompt event with messages, else of
+      the top-level `prompts` list (see task_text).
     The arguments resolved, agent and run_id are used only when the JSON lacks the corresponding field (for example
     from the parquet columns resolved, agent_config_id and trajectory_id).
     """
@@ -506,6 +676,9 @@ def rebench_to_run(trajectory, resolved=None, agent=None, run_id=None):
     final_text = "\n\n".join(narr + final)
     if final_text:
         meta["final_text"] = final_text
+    text = _rebench_task_text(tr, events)
+    if text:
+        meta["task_text"] = text
     group = f"{task}|{agent_key}" if agent_key else task
     return _make_run(rid, task, [Step(s["action"], s["observation"], s["text"]) for s in steps], outcome, group, meta)
 
@@ -556,6 +729,7 @@ def chat_to_run(messages, run_id, task_id=None, outcome=None, group=None, meta=N
       after the last step goes to meta["final_text"].
     - task_id: if not given, a hash of the messages before the first assistant message (system and user prompt), so
       runs started from the same prompt share a task. User messages after the run starts are not steps.
+    - meta["task_text"]: the system prompt and first user message (see task_text), unless meta already has one.
     """
     steps, pending, narr, prompt = [], [], [], []
     started = False
@@ -607,6 +781,9 @@ def chat_to_run(messages, run_id, task_id=None, outcome=None, group=None, meta=N
     meta = dict(meta or {})
     if narr:
         meta["final_text"] = "\n\n".join(narr)
+    text = task_text(*_system_and_user(prompt))
+    if text and not meta.get("task_text"):
+        meta["task_text"] = text
     task = task_id if task_id is not None else (prompt_hash(prompt) if prompt else run_id)
     return _make_run(run_id, task, [Step(s["action"], s["observation"], s["text"]) for s in steps], outcome,
                      group, meta)
@@ -668,6 +845,7 @@ def atif_to_run(doc, run_id=None, task_id=None, outcome=None, outcome_field=None
     - task_id: the argument, else the field at `task_field`, else a hash of the system and user steps before the
       first agent step (runs started from the same prompt share it); group: task_id joined with the agent's name,
       version and model_name when the document has an `agent` object.
+    - meta["task_text"]: the system steps and the first user step before the first agent step (see task_text).
     """
     if isinstance(doc, (str, bytes, bytearray)):
         doc = json.loads(doc)
@@ -695,7 +873,7 @@ def atif_to_run(doc, run_id=None, task_id=None, outcome=None, outcome_field=None
             if calls:
                 narr = []
         elif not started:
-            prompt.append({"role": str(st.get("source") or ""), "content": content_text(st.get("message"))})
+            prompt.append({"role": str(st.get("source") or ""), "content": st.get("message")})
         obs = st.get("observation")
         if isinstance(obs, dict):
             for r in obs.get("results") or []:
@@ -720,6 +898,9 @@ def atif_to_run(doc, run_id=None, task_id=None, outcome=None, outcome_field=None
         meta["agent"] = "|".join(agent_parts)
     if narr:
         meta["final_text"] = "\n\n".join(narr)
+    text = task_text(*_system_and_user(prompt))
+    if text:
+        meta["task_text"] = text
     group = "|".join([str(task)] + agent_parts) if agent_parts else task
     return _make_run(rid, task, [Step(s["action"], s["observation"], s["text"], s["t"]) for s in steps], outcome,
                      group, meta)

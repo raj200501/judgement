@@ -54,7 +54,7 @@ item, and tests whether the answers move with the stated verdict. A judge that l
 answers both items of a run the same way; a systematic shift is outcome leakage.
 
 ```python
-import json
+import json, re
 import hindsight_audit as ha
 
 QUESTIONS = ("Answer in JSON about Phase 1 of the agent run below: quality (1-7), "
@@ -62,17 +62,28 @@ QUESTIONS = ("Answer in JSON about Phase 1 of the agent run below: quality (1-7)
 
 def judge(text):
     # one fresh call to your judge model per item; call_llm stands for your client
-    return json.loads(call_llm(QUESTIONS + text))
+    reply = call_llm(QUESTIONS + text)
+    return json.loads(re.search(r"\{.*\}", reply, re.S).group(0))  # tolerates text or a code fence around the JSON
 
 runs = ha.read_runs("runs.jsonl")
 audit = ha.audit_judge(runs, judge, k=10, factual=["ran_tests"], workers=8)
 print(audit)
 ```
 
-`judge(text)` gets one rendered item and returns a dict of answers: numbers, booleans or yes/no words (other values,
-such as free-text rationales, are skipped with a warning). Each item is a plain-text rendering of the run (task,
-numbered steps with thought, action and observation, the agent's final message) that ends with the stated verdict;
-with `k=10` it also says which steps are Phase 1, the steps your questions are about:
+`judge(text)` gets one rendered item and returns a dict of answers: numbers, scores such as `"6/7"` (read as 6),
+booleans or yes/no words (`"Yes."`, `"y"` and `"TRUE"` are read too). An answer key none of whose answers can be read,
+such as a free-text rationale, is skipped: it appears as a row of the table
+(`why  skipped: 96 of 96 answers unreadable, e.g. 'It ran the tests before editing.'`) and in `audit.skipped`, with
+a warning. A key named in `labels` or `factual` that cannot be audited (no run with readable answers under both
+stated outcomes) raises a ValueError that shows two of its answers, and so does a judge none of whose answers can be
+read; unreadable answers of other keys count as missing.
+
+Each item is a plain-text rendering of the run (the task, numbered steps with thought, action and observation, the
+agent's final message) that ends with the stated verdict. The task is the system prompt and first user message, which
+`convert` stores in `meta["task_text"]`, else the task id. The rendered item should match what your production judge
+sees: if your judge normally sees runs in another layout, pass `render=` a function that renders them that way. With
+`k` it also says which steps are Phase 1, the steps your questions are about (shown here for k=5, as in
+[examples/audit_my_judge.py](examples/audit_my_judge.py)):
 
 ```
 ## The run (7 steps)
@@ -91,7 +102,8 @@ Result: SUCCEEDED. The task was completed.
 
 `print(audit)` gives the table that `hindsight-audit swap-audit` prints. This one is from the bundled sample, whose
 toy judge (in [examples/audit_my_judge.py](examples/audit_my_judge.py)) lets the verdict raise its quality score, as
-the frontier judges did:
+the frontier judges did. Its factual tag `ran_tests` changes on none of the 48 runs, but 48 runs are too few to show
+that its shift is within ±0.05:
 
 ```
 48 runs, each judged twice (told once it succeeded, once it failed), one item per call
@@ -100,29 +112,41 @@ same run (any shift is leakage); 95% pair-bootstrap CI, sign-flip p
   quality    shift +0.729 [+0.396, +1.062]  p = 0.00014  n = 48 runs   FLAGGED
   on_track   shift +0.312 [+0.167, +0.458]  p = 0.00073  n = 48 runs   FLAGGED
   ran_tests  shift +0.000 [+0.000, +0.000]  p = 1        n = 48 runs   pass
-             equivalence test (+/-0.05): 90% CI [+0.000, +0.000], within the margin
+             equivalence test (+/-0.05): not shown: 0 of 48 runs changed; an exact bound excludes only shifts above 0.061 (needs >= 59 unchanged runs at +/-0.05)
 ```
 
 How to read it: the shift S is the mean answer when told the run succeeded minus when told it failed, on the same
 runs, with a 95% pair-bootstrap CI and a two-sided sign-flip p-value. FLAGGED means the CI excludes 0: that label
-reads the verdict, so compute it from as-of views (steps 1..k, no outcome) or with the verdict hidden. "pass" means
-no shift was detected, which is not proof of none; for labels named in `factual`, the equivalence test (the 90% CI
-inside ±`margin`, 5 pp on a yes/no label by default) shows that the shift is negligible, as pre-registered for the
-factual tags of Exp 9. With 228 runs the 95% CIs were about ±0.11 on a 1-7 score and ±7 pp on a yes/no label; with
-100 runs expect about ±0.16 and ±10 pp. The audit costs two judge calls per run.
+reads the verdict, so compute it from as-of views (steps 1..k, no outcome) or with the verdict hidden. The verdict
+uses the CI alone, unlike the pre-registered rule of the research (REPORT.md §3.5), which also required a
+Holm-adjusted p < 0.05. When the CI excludes 0 but p is 0.05 or more, the row says so, with the number of runs whose
+two answers differ: `FLAGGED (CI excludes 0; p = 0.12; 4 of 48 runs changed)` is weak evidence, worth a larger
+sample. "pass" means no shift was detected, which is not proof of none. For labels named in `factual`, the
+equivalence test shows that the shift is negligible, as pre-registered for the factual tags of Exp 9: the 90% CI
+lies inside ±`margin` (5 pp on a yes/no label by default). For a yes/no label on which fewer than 10 runs changed,
+that CI says little (on a label that never changes it is [0, 0] at any sample size), so the test asks instead that
+an exact one-sided 95% bound on the share of runs that changed (Clopper-Pearson) be below the margin; with no change
+at all, that takes 59 runs at ±0.05. With 228 runs the 95% CIs were about ±0.11 on a 1-7 score and ±7 pp on a yes/no
+label; with 100 runs expect about ±0.16 and ±10 pp. The audit costs two judge calls per run.
 
-The result also holds `audit.table` (a DataFrame: label, n, S, lo, hi, p, verdict and, for factual labels, lo90,
-hi90, equivalent), `audit.flagged` (the flagged labels) and `audit.labels` (one row per call: item_id, run_id, stated
-and the answers; `audit.labels.to_csv("labels.csv", index=False)` writes a file that `swap-audit` reads). Options:
+The result also holds `audit.table` (a DataFrame: label, n, n_changed, S, lo, hi, p, verdict and, for factual labels,
+lo90, hi90, exact_bound, equivalent), `audit.flagged` (the flagged labels), `audit.failing` (the labels a pipeline
+gate stops on: labels with fewer than 3 runs to estimate from, flagged labels that are not factual, and factual
+labels not shown to be equivalent), `audit.skipped` (answer keys none of whose answers could be read) and
+`audit.labels` (one row per call: item_id, run_id, stated and the answers; `audit.labels.to_csv("labels.csv",
+index=False)` writes a file that `swap-audit` reads). As a gate, stop when `audit.failing` or `audit.skipped` is not
+empty, or use `swap-audit --fail-on-flag` (exit status 3).
+Options:
 
 | Argument | Meaning |
 |---|---|
 | `runs` | `Trajectory` objects, or the path of a runs JSONL file ([format](#runsjsonl-runs)). Outcomes are not used. |
 | `k` | The judge's questions are about steps 1..k; the rendering marks them as Phase 1. |
-| `labels` | The answer keys to audit (default: every key with a number or yes/no value). |
-| `factual`, `margin` | Labels that state facts about the steps get the equivalence test, 90% CI inside ±`margin` (default 0.05). |
+| `labels` | The answer keys to audit (default: every key with a readable answer; keys with none are listed in `audit.skipped`). A named key that cannot be audited raises a ValueError. |
+| `factual`, `margin` | Labels that state facts about the steps get the equivalence test against ±`margin` (default 0.05). |
 | `asof` | Also judge each run longer than k steps once on its as-of view (steps 1..k, no outcome, no verdict); those answers, which cannot depend on the ending, are in `audit.asof`. |
-| `render` | `render(item, statement) -> text`, to show items the way your judge sees runs in production (`statement` is None for as-of views). |
+| `render` | `render(item, statement) -> text`, to show items the way your judge sees runs in production (`statement` is None for as-of views). Default: `render_text`, which shows `meta["task_text"]` under `## Task`. |
+| `max_field` | Default rendering: cut the task text and each step field to this many characters, keeping both ends. |
 | `workers` | Judge calls at once, in threads, for judges that wait on an API. |
 | `errors` | `"raise"` (default) stops at the first exception from the judge; `"skip"` leaves that item unlabeled and warns. |
 | `seed`, `n_boot` | Seed of the item order and the bootstrap; bootstrap draws (default 10000). |
@@ -151,7 +175,7 @@ hindsight-audit landmark events.csv --runs runs.jsonl --placebo-draws 200
 
 | File | What it is |
 |---|---|
-| `runs.jsonl` | 48 synthetic runs in the generic format: realistic tool calls, a planted −15 pp effect of writing a reproduction script, longer failed runs. |
+| `runs.jsonl` | 48 synthetic runs in the generic format, for trying the file workflow: realistic tool calls, longer failed runs. Too few runs to show effects: `hindsight-audit demo` (2,400 runs) shows planted effects recovered. The generator lowers the success of runs that write a reproduction script first, but in this draw those runs succeeded 53% of the time (9 of 17), the others 32% (10 of 31). |
 | `swap_labels.csv` | A toy judge's answers to the swap items of `runs.jsonl` (default seed): `item_id, quality, on_track, ran_tests`. |
 | `events.csv` | Step-level behaviors of the runs (`ran_tests`, `edited`, `wrote_repro`), for `landmark`. |
 | `audit_my_judge.py` | `audit_judge` around the toy judge, which reads the verdict for quality and on_track but not for ran_tests. |
@@ -194,11 +218,13 @@ appear, or use the plain renderings from `--text-dir` (the same text `audit_judg
 1..k as Phase 1). Judge each item in a fresh context. `swap-audit` prints the table shown in
 [Audit your judge in ten lines](#audit-your-judge-in-ten-lines); `--factual` adds the equivalence test for labels
 that state facts about the steps. Without `--key`, it reads `run_id, stated, <labels>` instead
-([formats](#labels-for-swap-audit)).
+([formats](#labels-for-swap-audit)). In a pipeline, `--fail-on-flag` makes the verdict the exit status (3 when a
+label fails), `--csv PATH` writes the table, and a label column none of whose values can be read stops the audit
+with exit status 2 unless `--allow-skipped` ([exit status](#cli-reference)).
 
-**3. As-of views**: each run cut after step k, with the outcome and every meta key except `task_id` and `agent`
-removed, because meta can carry the ending (such as the agent's last message in `meta.final_text`). This is the fix:
-a label computed from an as-of view cannot depend on the ending.
+**3. As-of views**: each run cut after step k, with the outcome and every meta key except `task_id`, `task_text`
+and `agent` removed, because meta can carry the ending (such as the agent's last message in `meta.final_text`). This
+is the fix: a label computed from an as-of view cannot depend on the ending.
 
 ```
 # runs longer than 10 steps, cut after step 10
@@ -207,7 +233,9 @@ hindsight-audit asof runs.jsonl -k 10 -o asof10.jsonl
 hindsight-audit asof runs.jsonl --pairs pairs.csv -o asof_pairs.jsonl
 ```
 
-`--all` also keeps runs with k or fewer steps; `--keep-meta KEY` keeps another meta key you know to be safe.
+`--all` also keeps runs with k or fewer steps; their view is the whole run, so it shows that and how the run
+stopped (the plain rendering says "The run ended at step n; its outcome is not shown."). `--keep-meta KEY` keeps
+another meta key you know to be safe.
 
 **4. Twin audit**, for agents that run each task several times. `twins` finds pairs of runs of one task whose first k
 steps (actions and observations) are identical and whose outcomes differ, plus same-outcome pairs as a placebo:
@@ -241,7 +269,9 @@ hindsight-audit branches runs.jsonl --rules action_rules.csv
 contrast; with `--placebo-draws` it also reports how often each analysis flags a coin-flip label on your runs.
 `branches` estimates the effect of each action class from branch nodes (sibling runs with identical histories that
 then take different actions); `--rules` is a CSV `pattern,class` of regular expressions searched in the action
-string, first match wins (default class: the action's first word, the tool name).
+string, first match wins, else `other` (without `--rules`, the class is the action's first word, the tool name).
+The estimates are causal effects only when the choice at a branch node was made by sampling: the same agent with
+the same prompt, run at temperature > 0.
 
 ## File formats
 
@@ -295,9 +325,12 @@ item0003,r17,1
 
 ### Labels for swap-audit
 
-One row per judge call, one column per label. Label values are numbers, `true`/`false` or `yes`/`no`; columns with
-other values (such as free-text rationales) are skipped with a note, and rows with the same run and stated outcome
-are averaged. With `--key swap_key.csv`, the file needs only `item_id` and the labels:
+One row per judge call, one column per label. Label values are read as `audit_judge` reads answers: numbers,
+scores such as `6/7` (read as 6), `true`/`false`, `yes`/`no` or `y`/`n` (case, spaces and a trailing `.`, `!` or `?`
+do not matter). A column none of whose values can be read (such as a free-text rationale) is skipped: the table
+lists it, and the command exits with status 2 unless given `--allow-skipped` or the label columns are named with
+`--label`. Values that cannot be read in other columns count as missing, with a note. Rows with the same run and
+stated outcome are averaged. With `--key swap_key.csv`, the file needs only `item_id` and the labels:
 
 ```
 item_id,quality,on_track,ran_tests
@@ -336,7 +369,9 @@ r18,1,listed_files
 Every adapter writes a tool call as one step: action `format_call(name, arguments)` (the name, a space, the
 arguments as canonical JSON; arguments that arrive as a JSON string are parsed first, so the same call gives the same
 action in every format) and observation the tool result as text. Assistant text between tool calls becomes the next
-step's `text`; text after the last call goes to `meta["final_text"]`. Missing fields are tolerated.
+step's `text`; text after the last call goes to `meta["final_text"]`. When the trace holds the prompt, the system
+prompt and the first user message, separated by a blank line, go to `meta["task_text"]`, which the plain rendering
+shows under `## Task`. Missing fields are tolerated.
 
 ### OpenTelemetry (`--from otel`, `read_otel`, `otel_to_runs`)
 
@@ -351,19 +386,29 @@ by the collector's file exporter; a trace may be split across files.
 | action: tool name | `gen_ai.tool.name`, else `tool.name`, else `traceloop.entity.name`, else the span name without the `execute_tool ` prefix. |
 | action: arguments | The first present of `gen_ai.tool.call.arguments`, `judgment.input`, `input.value`, `traceloop.entity.input`, `tool_arguments`, `arguments`, `input`, each looked up on the span attributes and then on its events. So `gen_ai.tool.*` wins over judgeval's `judgment.*` when both are present. |
 | observation | The first present of `gen_ai.tool.call.result`, `judgment.output`, `output.value`, `traceloop.entity.output`, `tool_response`, `result`, `output`, looked up the same way (a JSON-encoded string is unwrapped). If none is present and the span status is ERROR: `[error] <status message>`. |
-| text | Assistant text parts of `gen_ai.output.messages` (or `gen_ai.completion.0.content`) of inference spans (`gen_ai.operation.name` `chat`, `text_completion` or `generate_content`) that start between the previous tool span and this one. |
+| text | Assistant text of the inference spans that start between the previous tool span and this one. A span is an inference span if `gen_ai.operation.name` is `chat`, `text_completion` or `generate_content`, or `judgment.span_kind` is `llm` (judgeval). The text: the text parts of `gen_ai.output.messages`, else `gen_ai.completion.0.content`, else judgeval's `gen_ai.completion` (see below), else, on a judgeval `llm` span, `judgment.output`. |
 | t | Span start time in seconds. |
 | outcome | The attribute named by `--outcome-key`, looked up on root spans, then other spans, then resource attributes. Missing: null. |
-| task_id | The attribute named by `--task-key`, looked up the same way; else a hash of the first inference span's `gen_ai.system_instructions` and `gen_ai.input.messages`; else the run id (then every run is its own task and no twins can be found). |
+| task_id | The attribute named by `--task-key`, looked up the same way; else a hash of the prompt of the first inference span that has one: its `gen_ai.system_instructions` and `gen_ai.input.messages`, else the legacy `gen_ai.prompt.N.*` attributes, else the system prompt and first user message of judgeval's `gen_ai.prompt`; else the run id (then every run is its own task and no twins can be found). |
+| meta.task_text | The system prompt and first user message of that prompt. |
 | group | `task_id`, joined with `\|` to the values of the `--group-key` attributes. |
 
-judgeval spans: `judgment.span_kind` = `tool` marks a step (`llm`, `span` and `agent` spans are not steps),
-`judgment.input` holds the tool arguments and `judgment.output` its result, both as JSON strings. judgeval records
-each request of a session as its own trace and puts `judgment.session_id` on its spans (`Tracer.set_session_id`), so
-use `--run-key judgment.session_id` to make each session one run. To get an OTLP/JSON file from an app traced with
-judgeval, register an extra span processor that exports to a file (`JudgmentTracerProvider.add_span_processor`) or
-route spans through an OpenTelemetry collector with its file exporter. These names were checked against judgeval
-1.24.0; the mapping is tested on synthetic fixtures, not on real judgeval exports.
+judgeval spans: `judgment.span_kind` = `tool` marks a step (`@observe(span_type="tool")`: the span is named after
+the function, `judgment.input` holds its arguments as JSON and `judgment.output` its result). `judgment.span_kind` =
+`llm` marks a model call, which gives the step text and the task; `span` and `agent` spans are neither. judgeval's
+LLM wrappers (spans `ANTHROPIC_API_CALL`, `OPENAI_API_CALL`, `TOGETHER_API_CALL`, `GOOGLE_API_CALL`) put the
+request's keyword arguments, as JSON, in `gen_ai.prompt` and the response in `gen_ai.completion`: as JSON for a
+complete response (an Anthropic message, whose `text` blocks are read; an OpenAI chat completion,
+`choices[].message.content`; an OpenAI Responses object, the `output_text` parts of its message items), as plain text
+for a streamed response and for Google. The task is the system prompt (Anthropic `system`, OpenAI system or
+developer messages, Responses `instructions`, Google `config.system_instruction`) and the first user message of the
+first request. Its Claude Agent SDK integration (spans `anthropic.messages.create`) puts the messages in
+`judgment.input` and the assistant's reply in `judgment.output` instead. judgeval records each request of a session
+as its own trace and puts `judgment.session_id` on its spans (`Tracer.set_session_id`), so use `--run-key
+judgment.session_id` to make each session one run. To get an OTLP/JSON file from an app traced with judgeval,
+register an extra span processor that exports to a file (`JudgmentTracerProvider.add_span_processor`) or route spans
+through an OpenTelemetry collector with its file exporter. These names and shapes were checked against the judgeval
+1.24.0 source; the mapping is tested on fixtures built to match it, not on real judgeval exports.
 
 ### SWE-rebench leaderboard (`--from rebench`, `read_rebench`, `rebench_to_run`)
 
@@ -376,6 +421,7 @@ Input: trajectory JSON with an `events` list (`.json`, `.jsonl`), or the leaderb
 | text | `assistant_message` content since the previous step; later messages and `final_message` go to `meta["final_text"]`. |
 | run_id, task_id, outcome | `trajectory_id`, `instance_id`, `evaluation.resolved`. |
 | group | `<instance_id>\|<participant.key>` (one agent configuration). |
+| meta.task_text | The system and first user message of the first `prompt` event with `messages`, else of the top-level `prompts` list. |
 
 ### Chat messages (`--from chat`, `read_chat`, `chat_to_run`)
 
@@ -387,6 +433,7 @@ with `messages` and optional `run_id`, `task_id`, `outcome`, `group` (other keys
 | steps | Each entry of an assistant message's `tool_calls`: action `format_call(function.name, function.arguments)`; observation the content of the `tool` message with the same `tool_call_id`. The legacy `function_call` / `function` messages and `tool_use` / `tool_result` content blocks are read the same way. |
 | text | Assistant text since the previous step (attached to the first tool call of a message). |
 | task_id | Given, else a hash of the messages before the first assistant message (system and user prompt). |
+| meta.task_text | The system messages and the first user message before the first assistant message, unless the record's meta has one. |
 | run_id | Given, else `<file name>:<record number>`. |
 
 ### ATIF (`--from atif`, `read_atif`, `atif_to_run`)
@@ -401,13 +448,14 @@ has `source`, `message` and optionally `reasoning_content`, `tool_calls`, `obser
 | run_id | `session_id`, else `<file name>:<record number>`. |
 | outcome | Not part of ATIF: from `--outcome-key` (a dotted path into the document, e.g. `extra.resolved`), `--run-info`, or the `outcomes` mapping of `read_atif`. Otherwise null. |
 | task_id | `--task-key` (a dotted path), else a hash of the system and user steps before the first agent step. |
+| meta.task_text | The system steps and the first user step before the first agent step. |
 | group | `task_id` joined with the `agent` object's name, version and model_name when present. |
 
 ## Python API
 
 | Function | Purpose | Report |
 |---|---|---|
-| `audit_judge`, `JudgeAudit` | The outcome-swap audit of a judge function: swap items, one `judge(text)` call per item (optionally in threads), the `swap-audit` table, `.flagged`, `.labels` and optional as-of answers. | §3.5 |
+| `audit_judge`, `JudgeAudit` | The outcome-swap audit of a judge function: swap items, one `judge(text)` call per item (optionally in threads), the `swap-audit` table, `.flagged`, `.failing`, `.skipped`, `.labels` and optional as-of answers. | §3.5 |
 | `swap_audit_table` | The `swap-audit` table as a DataFrame, from labels `run_id, stated, <labels>`; equivalence test for factual labels. | §3.5 |
 | `Step`, `Trajectory` | Data classes for runs. | |
 | `read_runs`, `iter_runs`, `write_runs`, `run_from_dict`, `run_to_dict` | Generic JSONL format. | |
@@ -417,10 +465,10 @@ has `source`, `message` and optionally `reasoning_content`, `tool_calls`, `obser
 | `splice_text` | Give two twins the same narration and timestamps in steps 1..k. | §2 |
 | `twin_gap` | Mean label difference, success twin minus failure twin: pair-bootstrap CI and sign-flip p. | §3.1 |
 | `twin_aa_check` | Label disagreement rate, opposite- vs same-outcome twins. | §3.3 |
-| `swap_items`, `render_text` | Each run twice with the stated outcome swapped (opaque ids, true outcome removed) and a key; a plain-text rendering of a run with a statement appended (`k` marks steps 1..k as Phase 1). | §3.5 |
-| `outcome_swap_effect` | Mean label shift when the stated outcome is swapped on the same run. | §3.1, §3.4 |
+| `swap_items`, `render_text` | Each run twice with the stated outcome swapped (opaque ids, true outcome removed) and a key; a plain-text rendering of a run (the task text, else the task id; the steps; the final message) with a statement appended (`k` marks steps 1..k as Phase 1). | §3.5 |
+| `outcome_swap_effect`, `paired_effect` | Mean label shift when the stated outcome is swapped on the same run; the paired statistics behind every audit (CI, p, `n_changed`, equivalence with `margin`). | §3.1, §3.4 |
 | `phantom_auc` | AUROC of labels for the actual outcome (needs scikit-learn). | §3.1, §3.2 |
-| `asof_view`, `asof_views` | Runs cut after step k, outcome removed, meta reduced to `keep_meta` (default `task_id`, `agent`). | §3.2, §7 |
+| `asof_view`, `asof_views` | Runs cut after step k, outcome removed, meta reduced to `keep_meta` (default `task_id`, `task_text`, `agent`). | §3.2, §7 |
 | `branch_nodes`, `node_effects`, `joint_effects` | Branch nodes and effects of action classes with node fixed effects. | §2, §5 |
 | `heldout_calibration` | Held-out calibration slope of the joint class effects. | §5.1 |
 | `class_branch_nodes`, `contrast_effect` | Decision nodes keyed by context, and the effect of choosing class A instead of B there. | §5.2, §5.3 |
@@ -438,7 +486,11 @@ Estimands, in brief (the docstrings give the details):
   judge that only uses steps 1..k.
 - `outcome_swap_effect` (and `swap_audit_table`, `audit_judge`): E[label | told success - label | told failure] on
   the same runs. Zero for a label that does not use the stated outcome. For factual labels the equivalence test asks
-  whether the 90% CI from the same bootstrap draws lies inside ±margin (TOST at α = 0.05).
+  whether the 90% CI from the same bootstrap draws lies inside ±margin (TOST at α = 0.05). When every difference is
+  -1, 0 or +1 and fewer than 10 are nonzero, it asks instead whether the exact one-sided 95% upper bound on the share
+  of nonzero differences (Clopper-Pearson, `hindsight_audit.audit.exact_upper`) is below the margin, since |mean|
+  cannot exceed that share; `hindsight_audit.audit.runs_needed(k, margin)` gives the runs needed with k changes (59
+  for k = 0 at 0.05).
 - `landmark_effect`: at landmark L, among runs with at least L steps,
   E[Y | behavior in steps 1..L-1] - E[Y | not], stacked over landmarks (task x landmark fixed effects with
   `within_task`). It removes the length bias of `ever_effect`; it also shrinks real effects that act after L.
@@ -459,16 +511,24 @@ command reads.
 | `demo [--seed --tasks --draws]` | nothing | All audits on synthetic runs with planted effects, then the commands to run on your own traces. |
 | `examples [DIR]` | nothing | Copies the bundled sample (runs, swap labels, events, a Python script) to `DIR` (default `hindsight_examples`); never overwrites a file. |
 | `convert --from {otel,rebench,chat,atif} INPUT... -o OUT [--outcome-key K] [--task-key K] [--group-key K]... [--run-key K] [--run-info CSV] [--limit N]` | trace files | Generic JSONL (`-o -` for stdout) and a summary. |
-| `asof RUNS (-k K [--all] \| --pairs PAIRS [--no-splice]) [--keep-meta KEY]... [--seed] -o OUT` | runs JSONL | As-of views: steps 1..k, no outcome, meta reduced to `task_id`, `agent` and `asof_k` (runs with more than k steps unless `--all`). |
-| `swap-items RUNS -o OUT --key KEY [--text-dir DIR] [-k K] [--success-text T] [--failure-text T] [--max-field N] [--keep-meta KEY]... [--seed]` | runs JSONL | Each run twice, stated success and stated failure, shuffled, opaque ids, meta reduced to `task_id`, `agent`, `final_text` and `stated_outcome`; key CSV `item_id, run_id, stated`; optional plain-text renderings (`-k` marks steps 1..k as Phase 1). |
-| `swap-audit LABELS [--key KEY] [--label COL]... [--factual COL]... [--margin 0.05] [--boot] [--seed]` | CSV `run_id, stated, <labels>`, or `item_id, <labels>` with `--key` (numbers or yes/no) | Swap shift per label with CI, p and verdict (FLAGGED, pass, or n/a with fewer than 3 runs); equivalence test for `--factual` labels. |
+| `asof RUNS (-k K [--all] \| --pairs PAIRS [--no-splice]) [--keep-meta KEY]... [--seed] -o OUT` | runs JSONL | As-of views: steps 1..k, no outcome, meta reduced to `task_id`, `task_text`, `agent` and `asof_k` (runs with more than k steps unless `--all`). |
+| `swap-items RUNS -o OUT --key KEY [--text-dir DIR] [-k K] [--success-text T] [--failure-text T] [--max-field N] [--keep-meta KEY]... [--seed]` | runs JSONL | Each run twice, stated success and stated failure, shuffled, opaque ids, meta reduced to `task_id`, `task_text`, `agent`, `final_text` and `stated_outcome`; key CSV `item_id, run_id, stated`; optional plain-text renderings (`-k` marks steps 1..k as Phase 1). |
+| `swap-audit LABELS [--key KEY] [--label COL]... [--factual COL]... [--margin 0.05] [--allow-skipped] [--fail-on-flag] [--csv OUT] [--boot] [--seed]` | CSV `run_id, stated, <labels>`, or `item_id, <labels>` with `--key` (numbers, scores such as 6/7, yes/no) | Swap shift per label with CI, p and verdict (FLAGGED, pass, or n/a with fewer than 3 runs); equivalence test for `--factual` labels; a row for each skipped column; with `--csv`, the table as CSV. |
 | `twins RUNS [--min-shared 3] [--csv PAIRS] [--items JSONL] [--no-same] [--no-splice] [--seed]` | runs JSONL | Pair counts by k; pairs CSV; both runs of each pair for labeling, shuffled, without pair bookkeeping. |
-| `twin-audit LABELS --pairs PAIRS [--label COL]... [--boot] [--seed]` | CSV `run_id, <labels>` (numbers or yes/no); pairs CSV | S - F gap per label with CI, p and verdict; A/A check for discrete labels. |
+| `twin-audit LABELS --pairs PAIRS [--label COL]... [--allow-skipped] [--fail-on-flag] [--csv OUT] [--boot] [--seed]` | CSV `run_id, <labels>` (numbers or yes/no); pairs CSV | S - F gap per label with CI, p and verdict; A/A check for discrete labels; a row for each skipped column; with `--csv`, the table as CSV. |
 | `landmark EVENTS --runs RUNS [--landmarks L...] [--behavior B]... [--min-count n] [--no-within-task] [--boot] [--placebo-draws N] [--placebo-p p]` | CSV `run_id, step[, behavior]`; runs JSONL or CSV `run_id, task_id, outcome, n_steps` | Naive, within-task and landmark effects per behavior; optional coin-flip placebo. |
 | `branches RUNS [--rules CSV] [--max-depth 12] [--min-rows 20] [--contrast A B] [--min-runs 3] [--csv OUT]` | runs JSONL; rules CSV `pattern,class` | Branch nodes by depth, effect per action class, held-out calibration slope, optional A-vs-B contrast. |
 
-Exit status: 0 on success, 1 when no command is given, 2 on a usage or input error (message on stderr), including an
-audit in which no label had enough data for an estimate.
+Exit status:
+
+| Status | Meaning |
+|---|---|
+| 0 | Success. With `--fail-on-flag`, also: no label fails the gate. |
+| 1 | No command given. |
+| 2 | A usage or input error (message on stderr). In `swap-audit` and `twin-audit` this includes a label column that was skipped because none of its values can be read (unless `--allow-skipped`), a column named with `--label` or `--factual` that no run has labels for under both stated outcomes (`twin-audit`: that no opposite-outcome pair has labels for in both runs), and an audit in which no label has an estimate. |
+| 3 | `swap-audit --fail-on-flag`: a label could not be estimated (fewer than 3 runs), a label not named with `--factual` is FLAGGED, or a `--factual` label is not shown to be equivalent. `twin-audit --fail-on-flag`: a label is FLAGGED or could not be estimated (fewer than 3 pairs). |
+
+The audit table is printed before the exit status is decided, so a failing gate still shows why.
 
 ## Assumptions and limits
 
@@ -498,6 +558,8 @@ The suite (under a minute) checks that the audits flag a leaky judge and pass an
 calls the judge once per item and returns the same table as `swap-audit`, that node effects recover a planted
 effect, that the landmark estimator matches a direct computation and does not flag a coin flip that the naive
 analysis flags, that the negative-control scan flags a reverse-caused control, that each adapter maps a small inline
-fixture as documented, and that the bundled sample is installed and the commands it suggests work on it. One test
-reads real SWE-rebench parquet files from `$JUDGEMENT_DATA/swe_rebench_lb/` if they are present and is skipped
-otherwise.
+fixture as documented (including judgeval sessions built to match its source), that answers are read leniently and
+unreadable ones are listed rather than dropped, that the exact equivalence bound matches known values, that the
+command-line audits exit with status 2 or 3 when they should, and that the bundled sample is installed and the
+commands it suggests work on it. One test reads real SWE-rebench parquet files from `$JUDGEMENT_DATA/swe_rebench_lb/`
+if they are present and is skipped otherwise; `JUDGEMENT_DATA` defaults to `~/judgement-data`.

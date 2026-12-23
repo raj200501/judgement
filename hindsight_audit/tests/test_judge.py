@@ -90,7 +90,7 @@ def test_equivalence_test_for_factual_labels():
     # paired_effect: the 90% CI comes from the same draws; without a margin the result is unchanged
     d = np.random.default_rng(0).normal(0.01, 0.05, 200)
     plain, tost = paired_effect(d), paired_effect(d, margin=0.05)
-    assert set(plain) == {"est", "lo", "hi", "p", "n"} and all(plain[k] == tost[k] for k in plain)
+    assert set(plain) == {"est", "lo", "hi", "p", "n", "n_changed"} and all(plain[k] == tost[k] for k in plain)
     assert tost["lo"] < tost["lo90"] < tost["hi90"] < tost["hi"] and tost["equivalent"] is True
     assert paired_effect([0.1, 0.2], margin=0.05)["equivalent"] is False
 
@@ -113,6 +113,24 @@ def test_window_and_asof_rendering():
     r = runs[0]
     assert "Phase 1" not in render_text(r) and render_text(r, k=3).count("Phase 1 is steps 1-3;") == 1
     assert "shows only steps 1-3" in render_text(asof_view(r, 3), k=3)
+
+
+def test_task_text_and_short_asof_views():
+    """The task is shown as the agent was given it (meta["task_text"], kept in swap items and as-of views), else by
+    its id; an as-of view of a run that stopped before step k says that the run ended there."""
+    from hindsight_audit import swap_items
+    task = "System prompt.\n\nFix the bug in a.py"
+    r = Trajectory("r1", "t1", [Step("ls", "a.py", "look"), Step("cat a.py", "x = 1")], 1.0,
+                   meta={"task_id": "t1", "task_text": task, "final_text": "done"})
+    assert render_text(r).startswith(f"## Task\n{task}\n\n## The run (2 steps)")
+    assert render_text(r, max_field=10).startswith("## Task\nSyste [... 25 characters cut ...]  a.py\n")
+    assert render_text(Trajectory("r2", "t9", [Step("ls")], 1.0, meta={"task_id": "t9"})).startswith("## Task\nt9\n")
+    items, _ = swap_items([r])
+    assert all(it.meta["task_text"] == task for it in items)
+    short = asof_view(r, 5)
+    assert short.meta == {"task_id": "t1", "task_text": task, "asof_k": 5}
+    assert "The run ended at step 2; its outcome is not shown." in render_text(short, k=5)
+    assert "shows only steps 1-2" in render_text(asof_view(r, 2), k=2)
 
 
 def test_workers_and_errors():
@@ -167,7 +185,9 @@ def test_swap_audit_table_from_plain_rows():
              ("c", True, 3, True), ("c", False, 1, True), ("d", 1, 2, "no")]]
     t = swap_audit_table(rows, factual=["tag"], n_boot=200).set_index("label")
     assert t.loc["score", "n"] == 3 and t.loc["score", "S"] == pytest.approx(1.0)
-    assert t.loc["tag", "S"] == 0 and t.loc["tag", "equivalent"] is True
+    # three unchanged yes/no runs do not show equivalence: an exact bound only excludes shifts above 0.63
+    assert t.loc["tag", "S"] == 0 and t.loc["tag", "n_changed"] == 0 and t.loc["tag", "equivalent"] is False
+    assert t.loc["tag", "exact_bound"] == pytest.approx(1 - 0.05 ** (1 / 3))
     few = swap_audit_table(rows[:2], n_boot=200)
     assert (few.verdict == "n/a (fewer than 3)").all() and few.n.eq(1).all()
     with pytest.raises(ValueError, match="stated"):

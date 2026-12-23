@@ -9,7 +9,9 @@ unchanged, calls the judge once per item, and tests whether its answers move wit
 toy_judge stands in for your LLM judge: replace it with a function that sends `text` to your judge model, in a fresh
 context for every call, and returns its answers as a dict. It is leaky on purpose. Like the frontier judges in Exp 9
 (REPORT.md section 3.5), it lets the stated verdict raise its quality score and its on_track answer, while its factual
-tag ran_tests reads only the steps. The audit flags the first two and shows that ran_tests stays within +/-0.05.
+tag ran_tests reads only the steps. The audit flags the first two. ran_tests changes on none of the 48 runs, but 48
+runs are too few to show that its shift is within +/-0.05: with no change at all, an exact bound needs 59 runs, and
+the table says so.
 
 swap_labels.csv holds this judge's answers, so `hindsight-audit swap-items runs.jsonl -o swap_items.jsonl --key
 swap_key.csv` followed by `hindsight-audit swap-audit swap_labels.csv --key swap_key.csv --factual ran_tests` prints

@@ -7,8 +7,8 @@ import os
 import pytest
 
 from hindsight_audit import find_twins
-from hindsight_audit.adapters import (atif_to_run, chat_to_run, format_call, otel_to_runs, read_atif, read_chat,
-                                      read_otel, read_rebench, rebench_to_run)
+from hindsight_audit.adapters import (atif_to_run, chat_to_run, format_call, otel_to_runs, prompt_hash, read_atif,
+                                      read_chat, read_otel, read_rebench, rebench_to_run)
 from hindsight_audit.io import task_id
 
 LS = format_call("bash", {"command": "ls"})
@@ -96,6 +96,8 @@ def test_otel_mapping():
     assert [(s.action, s.observation) for s in a.steps] == [(LS, "a.py"), ('read_file {"path": "a.py"}', "x = 1")]
     assert a.steps[0].thought == "I will list files." and a.steps[1].thought == ""
     assert a.steps[0].t == pytest.approx(1200e-9) and a.meta["final_text"] == "Done."
+    assert a.meta["task_text"] == "Fix the bug" and "task_text" not in b.meta     # the prompt, when the trace has one
+    assert b.meta["final_text"] == "text"                  # a judgeval llm span after the last tool span
     assert (a.outcome, b.outcome) == (1.0, 0.0)           # root-span attribute; resource attribute
     assert task_id(a) == task_id(b) == "t1" and a.group == "t1"
     assert [(s.action, s.observation) for s in b.steps] == [
@@ -121,6 +123,115 @@ def test_otel_defaults_and_files(tmp_path):
     p.write_text("\n".join(json.dumps({"resourceSpans": [r]}) for r in rs) + "\n")
     again = read_otel(p, outcome_key="app.success", task_key="app.task")
     assert [len(r.steps) for r in again] == [2, 5]
+
+
+# --------------------------------------------------------------------------------------------------------- judgeval
+SYSTEM = "You are a coding agent. Fix the issue in the repository."
+
+
+def _judgeval_session(session, issue, results, success, n0):
+    """The request traces of one agent session as judgeval 1.24 records them (checked against its source): per
+    request, a root span with judgment.session_id; the Anthropic wrapper's llm span, ANTHROPIC_API_CALL with
+    judgment.span_kind llm, gen_ai.prompt = the request's keyword arguments as JSON and gen_ai.completion = the
+    response message as JSON; and the @observe tool span, named after the function, with judgment.span_kind tool,
+    judgment.input = its arguments as JSON and judgment.output = its return value (a string is stored as it is).
+    The outcome is on the root span of the last request."""
+    docs, history = [], [{"role": "user", "content": issue}]
+    commands = ["cat ISSUE.md", "grep -rn def src/", "python -m pytest -q"]
+    for i in range(len(commands) + 1):
+        trace, t = f"{n0 + i:032x}", (n0 + i) * 10**12
+        last = i == len(commands)
+        content = [{"type": "text", "text": "Tests pass." if success else "Tests fail."}] if last else [
+            {"type": "text", "text": f"Next: {commands[i]}"},
+            {"type": "tool_use", "id": f"toolu_{i}", "name": "bash", "input": {"command": commands[i]}}]
+        request = {"model": "m", "system": SYSTEM, "max_tokens": 1024, "messages": history}
+        message = {"id": f"msg_{i}", "type": "message", "role": "assistant", "content": content,
+                   "stop_reason": "end_turn" if last else "tool_use"}
+        root = {"judgment.span_kind": "span", "judgment.session_id": session}
+        if last:
+            root["app.success"] = success
+        spans = [_span(trace, "s0", "agent_turn", t, root),
+                 _span(trace, "s1", "ANTHROPIC_API_CALL", t + 10, {
+                     "judgment.span_kind": "llm", "judgment.llm.model": "m", "judgment.session_id": session,
+                     "gen_ai.prompt": json.dumps(request), "gen_ai.completion": json.dumps(message)}, parent="s0")]
+        if not last:
+            spans.append(_span(trace, "s2", "bash", t + 20, {
+                "judgment.span_kind": "tool", "judgment.session_id": session,
+                "judgment.input": json.dumps({"command": commands[i]}), "judgment.output": results[i]}, parent="s0"))
+            history = history + [{"role": "assistant", "content": content}, {"role": "user", "content": [
+                {"type": "tool_result", "tool_use_id": f"toolu_{i}", "content": results[i]}]}]
+        docs.append({"resourceSpans": [{"resource": {"attributes": []}, "scopeSpans": [
+            {"scope": {"name": "judgeval"}, "spans": spans}]}]})
+    return docs
+
+
+JUDGEVAL = (_judgeval_session("s-a1", "Fix paginate()", ["issue a", "src/x.py:1", "3 passed"], True, 1) +
+            _judgeval_session("s-a2", "Fix paginate()", ["issue a", "src/x.py:1", "1 failed"], False, 11) +
+            _judgeval_session("s-b1", "Fix to_utc()", ["issue b", "src/y.py:2", "2 passed"], True, 21))
+
+
+def test_judgeval_sessions():
+    runs = otel_to_runs(JUDGEVAL, run_key="judgment.session_id", outcome_key="app.success")
+    assert [(r.id, r.outcome, len(r.steps)) for r in runs] == [("s-a1", 1.0, 3), ("s-a2", 0.0, 3), ("s-b1", 1.0, 3)]
+    a1, a2, b1 = runs
+    assert [(s.action, s.observation, s.thought) for s in a1.steps] == [
+        ('bash {"command": "cat ISSUE.md"}', "issue a", "Next: cat ISSUE.md"),
+        ('bash {"command": "grep -rn def src/"}', "src/x.py:1", "Next: grep -rn def src/"),
+        ('bash {"command": "python -m pytest -q"}', "3 passed", "Next: python -m pytest -q")]
+    assert (a1.meta["final_text"], a2.meta["final_text"]) == ("Tests pass.", "Tests fail.")
+    # the task: the system prompt and first user message, the same in every request of a session
+    assert a1.meta["task_text"] == SYSTEM + "\n\nFix paginate()" and b1.meta["task_text"].endswith("Fix to_utc()")
+    assert task_id(a1) == task_id(a2) != task_id(b1)
+    assert task_id(a1) == prompt_hash([{"role": "system", "content": SYSTEM},
+                                       {"role": "user", "content": "Fix paginate()"}])
+    assert [(p.k, runs[p.success].id) for p in find_twins(runs, min_shared=2)] == [(2, "s-a1")]
+
+
+def _llm_then_tool(llm):
+    """One trace: a judgeval llm span with the given attributes, then a tool span."""
+    spans = [_span(A, "l1", "API_CALL", 100, dict(llm, **{"judgment.span_kind": "llm"})),
+             _span(A, "t1", "bash", 200, {"judgment.span_kind": "tool", "judgment.input": '{"command": "ls"}',
+                                          "judgment.output": "a.py"})]
+    run, = otel_to_runs({"resourceSpans": [{"scopeSpans": [{"spans": spans}]}]})
+    return run
+
+
+@pytest.mark.parametrize("prompt, completion", [
+    # OpenAI chat completions: system message in messages; the response's choices[].message.content
+    ({"model": "m", "messages": [{"role": "system", "content": "Be brief."}, {"role": "user", "content": "Fix bug 2"}]},
+     {"id": "c", "object": "chat.completion", "choices": [{"index": 0, "message": {
+         "role": "assistant", "content": "Listing files.", "tool_calls": [{"id": "x", "type": "function"}]}}]}),
+    # OpenAI Responses: instructions and input; the text of the output's message items, not its function calls
+    ({"model": "m", "instructions": "Be brief.", "input": [{"role": "user", "content": [
+        {"type": "input_text", "text": "Fix bug 2"}]}]},
+     {"id": "r", "object": "response", "output": [
+         {"type": "reasoning", "summary": []},
+         {"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Listing files."}]},
+         {"type": "function_call", "name": "bash", "arguments": "{}"}]}),
+    # a streamed response: judgeval stores the accumulated text, not JSON; Google: contents and system_instruction
+    ({"model": "m", "contents": [{"role": "user", "parts": [{"text": "Fix bug 2"}]}],
+      "config": {"system_instruction": "Be brief."}}, "Listing files."),
+])
+def test_judgeval_completion_shapes(prompt, completion):
+    run = _llm_then_tool({"gen_ai.prompt": json.dumps(prompt),
+                          "gen_ai.completion": completion if isinstance(completion, str) else json.dumps(completion)})
+    assert run.steps[0].thought == "Listing files." and run.steps[0].observation == "a.py"
+    assert run.meta["task_text"] == "Be brief.\n\nFix bug 2" and task_id(run).startswith("prompt-")
+
+
+def test_judgeval_claude_agent_sdk_spans():
+    """The Claude Agent SDK integration records llm spans with judgment.input (a list of messages) and
+    judgment.output (the assistant messages), and tool results as JSON."""
+    out = [{"role": "assistant", "content": [{"type": "thinking", "thinking": "hm", "signature": "s"},
+                                             {"type": "text", "text": "Listing files."},
+                                             {"type": "tool_use", "id": "t", "name": "Bash", "input": {}}]}]
+    run = _llm_then_tool({"judgment.input": json.dumps([{"content": "Fix bug 3", "role": "user"}]),
+                          "judgment.output": json.dumps(out)})
+    assert run.steps[0].thought == "Listing files." and run.meta["task_text"] == "Fix bug 3"
+    blocks = _span(A, "t2", "Read", 300, {"judgment.span_kind": "tool", "judgment.input": '{"path": "a.py"}',
+                                          "judgment.output": json.dumps([{"type": "text", "text": "x = 1"}])})
+    run, = otel_to_runs({"resourceSpans": [{"scopeSpans": [{"spans": [blocks]}]}]})
+    assert run.steps[0].observation == "x = 1"
 
 
 # ---------------------------------------------------------------------------------------------------------- rebench
@@ -154,6 +265,13 @@ def test_rebench_mapping(tmp_path):
         ('file_change [{"kind": "update", "path": "a.py"}]', "completed"),
         ('bash {"command": "cat a.py"}', "[content omitted; sha256 ab12]")]
     assert r.steps[0].thought == "I will list files." and r.meta["final_text"] == "Done.\n\nFixed."
+    assert "task_text" not in r.meta                        # the prompt event has no messages
+    events = [dict(REBENCH["events"][0], messages=[{"role": "system", "content": "Be careful.", "status": "ok"},
+                                                   {"role": "user", "content": "Fix org/repo#1", "status": "ok"}])]
+    with_prompt = rebench_to_run(dict(REBENCH, events=events + REBENCH["events"][1:]))
+    assert with_prompt.meta["task_text"] == "Be careful.\n\nFix org/repo#1"
+    top = rebench_to_run(dict(REBENCH, prompts=[{"role": "user", "content": "Fix it", "status": "ok"}]))
+    assert top.meta["task_text"] == "Fix it"
     # fallbacks for fields the JSON lacks (as from the parquet columns)
     bare = {k: v for k, v in REBENCH.items() if k not in ("evaluation", "participant", "trajectory_id")}
     r2 = rebench_to_run(bare, resolved=0, agent="cfg-b", run_id="x")
@@ -163,7 +281,7 @@ def test_rebench_mapping(tmp_path):
     assert [len(x.steps) for x in read_rebench(p)] == [5, 5]
 
 
-DATA = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"        # local copies of the public datasets
+DATA = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")   # local copies of the datasets
 REBENCH_DATA = sorted(glob.glob(os.path.join(DATA, "swe_rebench_lb", "python_spring2026", "*.parquet")))
 
 
@@ -187,6 +305,7 @@ def test_rebench_real_parquet():
         answered += sum(bool(s.observation) for s in run.steps)
         total += len(run.steps)
     assert total > 0 and answered / total > 0.8
+    assert all(len(run.meta.get("task_text", "")) > 100 for run in runs)       # every trajectory holds its prompt
 
 
 # ------------------------------------------------------------------------------------------------------------- chat
@@ -207,6 +326,8 @@ def test_chat_mapping(tmp_path):
     assert [(s.action, s.observation, s.thought) for s in r.steps] == [
         (LS, "a.py", "Looking."), ('read {"path": "a.py"}', "x = 1", "")]
     assert r.meta["final_text"] == "All done." and r.outcome == 1.0
+    assert r.meta["task_text"] == "You are a coding agent.\n\nFix bug 1"
+    assert chat_to_run(CHAT, "x", meta={"task_text": "mine"}).meta["task_text"] == "mine"
     other = chat_to_run(CHAT[:2] + [{"role": "assistant", "content": "", "tool_calls": [
         {"id": "z", "function": {"name": "bash", "arguments": "{}"}}]}], "run-2")
     assert task_id(r) == task_id(other) and task_id(r).startswith("prompt-")   # same prompt -> same task
@@ -261,6 +382,9 @@ def test_atif_mapping(tmp_path):
     assert [s.thought for s in r.steps] == ["Start with ls.\n\nLet me look.", "", "Run tests."]
     assert r.steps[0].t == "2026-01-01T00:00:00Z" and r.meta["final_text"] == "Fixed it."
     assert (r.id, r.outcome) == ("s1", 1.0) and task_id(r).startswith("prompt-")
+    assert r.meta["task_text"] == "You are a coding agent.\n\nFix bug 7"
+    assert task_id(r) == prompt_hash([{"role": "system", "content": "You are a coding agent."},
+                                      {"role": "user", "content": "Fix bug 7"}])     # the same id as before 1.4
     assert r.group == task_id(r) + "|my-agent|0.3" and r.meta["agent"] == "my-agent|0.3"
     assert math.isnan(atif_to_run(ATIF).outcome)                     # ATIF itself carries no outcome
     with pytest.raises(ValueError):

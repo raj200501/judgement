@@ -34,8 +34,8 @@ def test_files_are_installed_with_the_package():
 
 
 def test_swap_workflow_on_the_sample(tmp_path, capsys):
-    """swap-items gives the item ids the bundled labels use; swap-audit flags the toy judge's two leaky labels and
-    shows that its factual tag is unmoved."""
+    """swap-items gives the item ids the bundled labels use; swap-audit flags the toy judge's two leaky labels. Its
+    factual tag is unmoved on all 48 runs, but 48 runs are too few to show equivalence at +/-0.05 (59 are needed)."""
     key = tmp_path / "swap_key.csv"
     assert main(["swap-items", examples.path("runs.jsonl"), "-o", str(tmp_path / "swap_items.jsonl"),
                  "--key", str(key), "--text-dir", str(tmp_path / "text"), "-k", "5"]) == 0
@@ -47,7 +47,12 @@ def test_swap_workflow_on_the_sample(tmp_path, capsys):
     assert main(["swap-audit", examples.path("swap_labels.csv"), "--key", str(key), "--factual", "ran_tests"]) == 0
     out = capsys.readouterr().out
     assert _verdicts(out) == {"quality": "FLAGGED", "on_track": "FLAGGED", "ran_tests": "pass"}
-    assert "within the margin" in out
+    assert ("equivalence test (+/-0.05): not shown: 0 of 48 runs changed; an exact bound excludes only shifts above "
+            "0.061 (needs >= 59 unchanged runs at +/-0.05)") in out
+    # as a pipeline gate: the leaky labels fail it, and so does the factual tag that is not shown to be equivalent
+    assert main(["swap-audit", examples.path("swap_labels.csv"), "--key", str(key), "--factual", "ran_tests",
+                 "--fail-on-flag"]) == 3
+    assert "gate: quality FLAGGED; on_track FLAGGED; ran_tests equivalence not shown" in capsys.readouterr().out
 
 
 def test_example_script_prints_the_cli_table(tmp_path, capsys):
@@ -81,6 +86,14 @@ def test_examples_command_copies_and_never_overwrites(tmp_path, capsys):
                           timeout=300)
     assert done.returncode == 0, done.stderr
     assert _verdicts(done.stdout) == {"quality": "FLAGGED", "on_track": "FLAGGED", "ran_tests": "pass"}
+
+
+def test_examples_is_an_attribute_of_the_package():
+    env = dict(os.environ, PYTHONPATH=os.path.dirname(os.path.dirname(os.path.abspath(hindsight_audit.__file__))))
+    done = subprocess.run([sys.executable, "-c", "import hindsight_audit as ha; print(ha.examples.path('runs.jsonl'))"],
+                          env=env, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0 and done.stdout.strip().endswith("runs.jsonl"), done.stderr
+    assert "examples" in hindsight_audit.__all__
 
 
 def test_twins_and_landmark_run_on_the_sample(tmp_path, capsys):

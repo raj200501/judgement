@@ -4,7 +4,8 @@
 3) check held-out calibration of node-FE estimates vs naive (observational) estimates
 Usage: python -m hindsight_audit.demo_nebius [path to nebius_cmdseq.parquet]
 (from the repository root, or anywhere once the package is installed). Without a path it reads
-$JUDGEMENT_DATA/derived/nebius_cmdseq.parquet; JUDGEMENT_DATA defaults to /home/user/data. Reading .parquet needs pyarrow.
+$JUDGEMENT_DATA/derived/nebius_cmdseq.parquet; JUDGEMENT_DATA defaults to ~/judgement-data.
+Reading .parquet needs pyarrow.
 """
 import os
 import re
@@ -18,8 +19,9 @@ from hindsight_audit import Step, Trajectory, find_twins, branch_nodes, node_eff
 
 
 def default_path():
-    """$JUDGEMENT_DATA/derived/nebius_cmdseq.parquet, read when called; JUDGEMENT_DATA defaults to /home/user/data."""
-    return os.path.join(os.environ.get("JUDGEMENT_DATA") or "/home/user/data", "derived", "nebius_cmdseq.parquet")
+    """$JUDGEMENT_DATA/derived/nebius_cmdseq.parquet, read when called; JUDGEMENT_DATA defaults to ~/judgement-data."""
+    root = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
+    return os.path.join(root, "derived", "nebius_cmdseq.parquet")
 
 
 def aclass(cmd):

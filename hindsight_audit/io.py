@@ -21,11 +21,13 @@ step k is steps[k - 1].
 import gzip
 import json
 import math
+import re
 import sys
 
 from .trajectory import Step, Trajectory
 
 RUN_KEYS = ("run_id", "task_id", "outcome", "steps", "group", "meta")
+_SCORE_OF = re.compile(r"([-+]?(?:\d+\.?\d*|\.\d+))\s*/\s*(?:\d+\.?\d*|\.\d+)")     # "6/7": a score and its maximum
 
 
 def _open_text(path, mode):
@@ -67,6 +69,21 @@ def outcome_value(v):
         return float(s)
     except ValueError:
         return float("nan")
+
+
+def answer_value(v):
+    """A judge's answer as a float, the way the audits read label values. A string is stripped of whitespace and of
+    trailing ".", "!" and "?" and lowercased; then y/n, yes/no and true/false are 1/0, a number with a "/max" suffix is
+    the number ("6/7" is 6.0), and everything outcome_value reads is read the same way (numbers, booleans, pass/fail).
+    NaN when the answer is blank, unreadable or infinite."""
+    if isinstance(v, str):
+        s = v.strip().rstrip(".!?").strip().lower()
+        if s in ("y", "n"):
+            return 1.0 if s == "y" else 0.0
+        m = _SCORE_OF.fullmatch(s)
+        v = m.group(1) if m else s
+    x = outcome_value(v)
+    return x if math.isfinite(x) else float("nan")
 
 
 def task_id(traj):
