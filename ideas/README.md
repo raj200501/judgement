@@ -1,9 +1,11 @@
 # How the experiments were chosen
 
-Before any experiment ran, 18 generator agents, each with its own lens (causal inference, statistics, safety, RL,
-economics, a founder's view and others), proposed research directions for the thesis, 54 in all, several backed by
-pilot analyses on real data. A tournament grouped them into 24 clusters and scored each on novelty, impact,
-feasibility, surprise and rigor, re-running pilots where it could. The report follows the top-ranked clusters.
+While the first judge experiments (Exp 1-3) were being planned, 18 generator agents, each with its own lens (causal
+inference, statistics, safety, RL, economics, a founder's view and others), proposed research directions for the thesis,
+54 in all, several backed by pilot analyses on real data. A tournament then grouped them into 24 clusters and scored
+each on novelty, impact, feasibility, surprise and rigor, re-running pilots where it could. Its top two picks, immortal
+steps and provable nulls, became the report's phantom-driver studies; the hindsight-leakage work already under way
+ranked sixth and continued alongside them.
 
 | File | What it is |
 |---|---|

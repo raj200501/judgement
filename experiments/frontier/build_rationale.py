@@ -3,7 +3,7 @@
 Collects the rationale ("at most 40 words") that each Exp 9 judge wrote for every N, T and X item, shuffles the notes
 of both judges and all three conditions together, and writes them to condition-blind batch files for a classifier.
 
-Writes, in frontier/ under $JUDGEMENT_DATA (default /home/user/data):
+Writes, in frontier/ under $JUDGEMENT_DATA (default ~/judgement-data):
   items_rationale/rNNN.md   the notes, one per line as "<note id> | <note>", with no judge, condition or outcome
   rationale_key.parquet     note id -> judge, item_id, run_id, condition, stated, batch
   RATIONALE_INSTRUCTIONS.md the classifier instructions (a copy is committed in experiments/judge_instructions/)
@@ -17,7 +17,7 @@ import shutil
 import numpy as np
 import pandas as pd
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 DATA = f"{DATA_ROOT}/frontier"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SEED = 202612234

@@ -3,7 +3,7 @@ an identical action+observation prefix of >= MIN_K steps, then diverge, with the
 both not). Same rule as experiments/twins/find_twins.py otherwise (greedy by longest shared prefix, distinct members)."""
 import sys, pandas as pd
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 MIN_K = int(sys.argv[1]) if len(sys.argv) > 1 else 4
 df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet").reset_index().rename(columns={"index": "row"})
 df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h + "|" + df.model_name

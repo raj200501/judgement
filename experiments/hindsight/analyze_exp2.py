@@ -4,7 +4,7 @@ A rubric miner is shown twin runs A and B (byte-identical first k steps), told w
 the identical prefix (1..k) in both runs is a confabulated difference by construction."""
 import json, glob, os
 import numpy as np, pandas as pd
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 D = f"{DATA_ROOT}/hindsight"
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, "results")
 K = pd.read_parquet(f"{D}/exp2_key.parquet")

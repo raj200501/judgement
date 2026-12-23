@@ -27,7 +27,7 @@ fire: a coin-flip label is a significant failure driver in 200 of 200 draws, eve
 it. (3) Failing runs produce their own symptoms: success words in the final message, which cannot change the test
 result, top a Llama agent's driver list even within task; provable-null negative controls detect this. Branch points,
 where sibling runs share a history and then sample different actions, act as a label-free referee. For a Llama-3.1
-SWE-agent, their class-effect estimates are calibrated on held-out tasks (slope 0.90-0.96, against 0.04-0.14 for
+SWE-agent, their class-effect estimates are calibrated on held-out tasks (slope 0.85-0.96, against 0.04-0.14 for
 dashboard-style estimates; the held-out target is the branch-point estimand itself), and they show that writing a
 reproduction script instead of searching lowers its resolve rate by 4.4 pp where it chooses between the two. For a
 stronger agent (Qwen3-Coder on OpenHands) branch effects are small and show no transferable signal (held-out slope
@@ -44,8 +44,9 @@ stronger agent (Qwen3-Coder on OpenHands) branch effects are small and show no t
      **+0.21** (Haiku) and **+0.74** (Opus) on a 1-7 scale; Opus also moves on-track (+25 pp) and "made a mistake"
      (−9 pp). On these traces the stronger judge leaks more (paired difference +0.52 [+0.38, +0.66]); on the Llama
      twins of Exp 1 it leaked less (+0.23 vs +0.57).
-   - Judging five items in one context, as Exp 9 did, made the effect larger: +0.32 and +0.86. Opus's extra +0.12
-     [+0.01, +0.21] is a context effect of batching.
+   - Judging five items in one context, as Exp 9 did, made the effect larger: +0.32 and +0.86. By the pre-registered
+     rule, Opus's extra +0.12 [+0.01, +0.21] is reported as a context effect of batching (CIs not corrected across the
+     eight labels; Haiku's +0.10 [−0.04, +0.25] is not significant).
    - Four factual tags about the same steps (ran tests, edited a file, hit an error, repeated a command) stay inside a
      pre-registered ±5 pp equivalence margin for both judges in the batches and for Opus under single calls; under
      single calls Haiku's "repeated a command" misses by a hair (−2.2 pp, 90% CI [−5.05, +0.84]).
@@ -88,7 +89,7 @@ stronger agent (Qwen3-Coder on OpenHands) branch effects are small and show no t
      detectable change to the implicit one.
    - Only an as-of rendering, truncated at the step being labeled, removes the leak by construction.
 4. **For a Llama SWE-agent, natural experiments are calibrated where dashboards are not** (§5).
-   - Out-of-sample calibration of branch-point class effects: slope **0.90-0.96**; dashboard-style estimates **0.04**
+   - Out-of-sample calibration of branch-point class effects: slope **0.85-0.96**; dashboard-style estimates **0.04**
      (naive) and **0.14** (within-task).
    - **Reproduce-first reversal.** For a Llama-3.1-70B SWE-agent, writing a reproduction script as the next action, as its
      own prompt tells it to, *lowers* the resolve rate by **4.4 pp [2.8, 6.2]** compared with searching. At those decision
@@ -104,7 +105,8 @@ stronger agent (Qwen3-Coder on OpenHands) branch effects are small and show no t
      frontier agents the within-task effects are small: 0 of 9 flagged.
 6. **Judges, checked against the referee** (§5.4, §6).
    - Outcome-blind judges choosing between sibling next actions have weak causal skill: following them gains Haiku
-     **+4.1 pp [+1.4, +6.9]**, Opus **+2.3 pp [−0.6, +5.2]** (precision-weighted). Almost all of it comes from one
+     **+4.1 pp [+1.4, +6.9]**, Opus **+2.3 pp [−0.6, +5.2]** (precision-weighted, with leave-representative-out ground
+     truth, both adopted after the results; as first computed, +2.7 [+0.8, +4.7] and +2.2 [+0.3, +4.1]). Almost all of it comes from one
      choice, search over writing a repro script, where the natural experiment agrees.
    - Side-by-side rubric mining on twins cited no difference located only inside the identical prefix: **0 of 180**
      (one Opus miner, 60 pairs; 21 also cited a prefix step alongside later ones, and whether the differences were true
@@ -476,7 +478,9 @@ could have been a contrast between items. The swap items were re-judged one per 
 - Factual tags under single calls: all four equivalent within ±5 pp for Opus (each at most 0.4 pp); three of four for
   Haiku, whose "repeated a command" misses by a hair (−2.2 pp, 90% CI [−5.05, +0.84]).
 - Told the true verdict in a single call, Opus's early quality still separates passing from failing runs at AUROC 0.77
-  within pairs (as-of 0.50), and Haiku's at 0.59 (as-of 0.47).
+  [0.72, 0.81] over the 228 runs of the 114 pairs (as-of 0.50 [0.44, 0.55], from the five-per-call labels), and Haiku's
+  at 0.59 (as-of 0.47). The intervals are post hoc (experiments/frontier/results/auroc_intervals.md, which also gives
+  the within-pair concordance: 0.78 told, 0.51 as-of, for Opus).
 
 *Five items per judge call (Exp 9, pre-registered H1-H2):*
 
@@ -519,7 +523,7 @@ alert-precision test (H4) is not supported for Opus.**
   conditions, so no share is defined.
 - **H4 is not supported for Opus and is borderline for Haiku.** Precision of an alert on "made a mistake" is higher
   with the verdict for Haiku (0.56 vs 0.39 on 27 and 31 flagged runs, +0.17 [+0.01, +0.35]; the lower bound is above 0
-  for 123 of 200 bootstrap seeds, experiments/frontier/h4_seed_stability.py), and not detectably for Opus (0.60 vs 0.55, +0.05 [−0.03, +0.13]).
+  for 123 of 200 bootstrap seeds in a post hoc check, experiments/frontier/h4_seed_stability.py), and not detectably for Opus (0.60 vs 0.55, +0.05 [−0.03, +0.13]).
 - **Issues view (exploratory).** With verdicts shown, failed runs score 0.82 points lower on early quality than the
   passing run of their pair (Opus; Haiku 0.24), on-track is 29 pp lower and "made a mistake" 12 pp higher. Early quality
   ranks first among the eight labels as a failure driver. As-of, no label's within-pair lift excludes zero for Opus
@@ -681,8 +685,10 @@ with its own fix and its own free check:
 ## 5. Natural experiments: the referee, and what it found
 
 ### 5.1 Calibration
-- **Method:** fit class effects on 80% of tasks, then predict sibling outcome differences on the held-out 20%, with
-  5-fold cross-fitting.
+- **Method:** fit class effects on 80% of contexts (task × model; for Llama-70B alone, tasks), then predict sibling
+  outcome differences on the held-out 20%, with 5-fold cross-fitting. With folds by task instead, so that no issue
+  appears on both sides under different models, the pooled natural-experiment slope is 0.92 ± 0.38 over folds and the
+  pooled fit 0.85 (SE 0.105) (research/notes/redteam_methods.md).
 
 | Estimator | Llama-3.1 8B, 70B and 405B pooled (29,622 branch nodes) | Llama-70B alone |
 |---|---|---|
@@ -690,7 +696,7 @@ with its own fix and its own free check:
 | Within-task "ever did X" (what a dashboard with task controls shows) | 0.14 ± 0.08 | 0.14 ± 0.04 |
 | Naive "ever did X" | 0.04 ± 0.03 | 0.03 ± 0.02 |
 
-- Pooled column: mean ± SD over the 5 folds, and the pooled fit with a task-cluster SE (research/notes/redteam_methods.md;
+- Pooled column: mean ± SD over the 5 folds, and the pooled fit with a context-cluster SE (research/notes/redteam_methods.md;
   script: experiments/redteam/heldout_calibration_joint.py).
   70B column: cluster SEs (experiments/immortal/RESULTS.md; class-grouped nodes from Exp 5).
 
@@ -876,7 +882,7 @@ in pp:
      could from the final patch (§3.5).
 
 ## 8. Toolkit
-`hindsight_audit/` (version 1.3.0) is a Python package with a command-line tool, `hindsight-audit`. It needs Python
+`hindsight_audit/` (version 1.4.0) is a Python package with a command-line tool, `hindsight-audit`. It needs Python
 3.10+, numpy and pandas (scikit-learn only for `phantom_auc`, pyarrow only to read `.parquet` files such as
 SWE-rebench leaderboard exports), and installs with
 `pip install "git+https://github.com/raj200501/judgement"`. Its README is `hindsight_audit/README.md`.
@@ -913,8 +919,8 @@ enumeration. With fewer than 30 tasks, clustered standard errors are unreliable,
 `hindsight_audit/demo_nebius.py` runs twin finding, branch-node effects and held-out calibration end to end on the
 public Nebius SWE-agent trajectories (80,036 runs); its output is in `hindsight_audit/DEMO_NEBIUS_OUTPUT.txt`. Its
 node-FE calibration slope (0.92, SE 0.11, on 29,925 branch nodes) is close to §5.1's pooled fit (0.93 ± 0.11, 29,622
-nodes). Its naive slope (−0.19) is not cross-fitted and is fit to node-demeaned outcomes, so it is not comparable with
-§5.1's naive row.
+nodes). Its naive slope (−0.19) uses per-step class success rates over all runs rather than §5.1's "ever did X"
+estimator, and is not cross-fitted, so it is not comparable with §5.1's naive row.
 
 ## 9. Reproducibility and audit trail
 - **Pre-registrations**, committed before any labels: experiments/hindsight/PREREG.md (Exp 1-2),
@@ -985,7 +991,8 @@ nodes). Its naive slope (−0.19) is not cross-fitted and is fit to node-demeane
 - **Data:**
   - nebius/SWE-agent-trajectories, nebius/SWE-rebench-openhands-trajectories and
     nebius/SWE-rebench-leaderboard-trajectories, all CC-BY-4.0 and ungated.
-  - Two gated datasets that returned 401 (TRAIL, SWE-chat) were not used.
+  - Two gated datasets that returned 401 (TRAIL, SWE-chat) were not used. Ideation pilots in `ideas/` measured an
+    ungated copy of SWE-chat (cfahlgren1/SWE-chat, ODC-BY); no reported result uses it.
 
 ## 10. Novelty and related work (honest positioning)
 **In short.** That telling a judge the outcome moves its process scores is known (2611.29354, 2608.22960), and so is

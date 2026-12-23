@@ -3,7 +3,7 @@ import pyarrow.parquet as pq, json, glob, hashlib, ast, re, sys
 from multiprocessing import Pool
 import pandas as pd
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 def h(s): return hashlib.md5((s or "").encode()).hexdigest()[:10]
 def norm_input(tool, inp):
     try: d = ast.literal_eval(inp) if isinstance(inp, str) else inp

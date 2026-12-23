@@ -2,7 +2,7 @@
 import pyarrow.parquet as pq, re, sys, os, glob, hashlib
 from multiprocessing import Pool
 import pandas as pd
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 CMD_RE = re.compile(r"```(?:[a-zA-Z]*)\n(.*?)```", re.S)
 WRITE_RE = re.compile(r"^(edit|create|rm|mv|cp|touch|patch|git\s+(apply|checkout|stash|reset|restore|am|cherry-pick)|sed\s+-i)|(^|\s)(>|>>)\s*\S", re.I)
 PY_RE = re.compile(r"^(python3?|pytest|tox)\b")

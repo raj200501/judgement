@@ -3,7 +3,7 @@ which action classes chosen next lead to higher success? Node fixed-effects LPM,
 import pandas as pd, numpy as np, re
 from collections import defaultdict
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 KEEP_ALL = os.environ.get("KEEP_ALL", "1") == "1"  # include ALL branch nodes (mixed-only selection conditions on the outcome)
 df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet")
 df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h + "|" + df.model_name

@@ -2,7 +2,7 @@
 leads to more resolved issues? Builds pairwise decision items at real branch nodes (see PREREG.md in this folder)."""
 import sys, os, json, random, hashlib
 import numpy as np, pandas as pd
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hindsight"))
 from load_rows import load_rows
 from build_items import steps_of, render_steps, get_issue, trunc_head, INTRO

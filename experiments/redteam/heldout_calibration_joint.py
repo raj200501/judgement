@@ -5,7 +5,7 @@ pooled column of the REPORT.md §5.1 calibration table.
 Nodes and folds are the pilot's (experiments/pilot/heldout_branch_validation.py, KEEP_ALL=1): 29,622 nodes; 5 folds
 by context (task x model), seed 1. Each estimator is fitted on 4 folds, and on the held-out fold the node-demeaned
 outcome is regressed on the node-demeaned prediction. Reported: the slope's mean ± SD over the 5 folds, the pooled
-slope over all held-out rows with a task-cluster SE, and the mean held-out correlation.
+slope over all held-out rows with a context-cluster SE, and the mean held-out correlation.
 
 Joint estimators (all classes fitted together):
 - node FE: one regression on all class dummies with node fixed effects (hindsight_audit joint_effects);
@@ -100,7 +100,7 @@ def main():
     check = heldout_calibration(R[["node", "group", "cls", "y"]], n_folds=K, seed=SEED)
     lines = [f"Node rows {len(R):,}, nodes {R.node.nunique():,}, contexts {R.group.nunique():,}; runs {len(T):,}. "
              f"Folds: {K} by context, seed {SEED}.", "",
-             "| Estimator | Version | Held-out slope, mean ± SD over folds | Pooled slope (task-cluster SE) | "
+             "| Estimator | Version | Held-out slope, mean ± SD over folds | Pooled slope (context-cluster SE) | "
              "Held-out corr, mean |", "|---|---|---|---|---|"]
     for r in t.itertuples():
         lines.append(f"| {r.estimator} | {r.version} | {r.fold_mean:.3f} ± {r.fold_sd:.3f} | {r.pooled:.3f} ({r.pooled_se:.3f}) "

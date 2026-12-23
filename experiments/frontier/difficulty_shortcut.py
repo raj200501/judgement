@@ -13,7 +13,7 @@ predictor that knows only the task or the configuration gives both runs of a pai
    agent configurations' runs, and of the configuration's overall resolve rate.
 
 Inputs: derived/nebius_cmdseq.parquet (experiments/pilot/extract_cmdseq.py), the Exp 4 key and the leaderboard
-shards, all under $JUDGEMENT_DATA (default /home/user/data), and the Exp 4 labels
+shards, all under $JUDGEMENT_DATA (default ~/judgement-data), and the Exp 4 labels
 (experiments/labels/exp4_dashboard_*.csv.gz). Output: results/difficulty_shortcut.md.
 Usage: python difficulty_shortcut.py
 """
@@ -23,7 +23,7 @@ from scipy import stats
 from sklearn.metrics import roc_auc_score
 from sklearn.linear_model import LogisticRegression
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 HERE = os.path.dirname(os.path.abspath(__file__))
 LABELS = os.path.join(HERE, "..", "labels")
 LB = sorted(glob.glob(f"{DATA_ROOT}/swe_rebench_lb/python_spring2026/*.parquet"))

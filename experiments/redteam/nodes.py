@@ -1,5 +1,5 @@
 """Branch-node rows and run rows for the Llama SWE-agent runs (8B, 70B and 405B), built from
-$JUDGEMENT_DATA/derived/nebius_cmdseq.parquet (JUDGEMENT_DATA defaults to /home/user/data) the way experiments/pilot/heldout_branch_validation.py builds them
+$JUDGEMENT_DATA/derived/nebius_cmdseq.parquet (JUDGEMENT_DATA defaults to ~/judgement-data) the way experiments/pilot/heldout_branch_validation.py builds them
 (KEEP_ALL=1).
 
 - A context is instance | issue | system prompt | model.
@@ -21,7 +21,7 @@ sys.path.insert(0, REPO)
 from hindsight_audit import Step, Trajectory, branch_nodes, node_effects  # noqa: E402
 from hindsight_audit.demo_nebius import aclass  # noqa: E402
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 CMDSEQ = os.path.join(DATA_ROOT, "derived", "nebius_cmdseq.parquet")
 HAS = ["create_repro", "search", "navigate", "edit", "shell_inspect", "run_python", "create_other", "other"]
 MIN_RUNS = 4

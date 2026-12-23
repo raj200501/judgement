@@ -10,7 +10,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold
 import statsmodels.api as sm
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 rng = np.random.default_rng(0)
 df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_features.parquet")
 df["y"] = df.target.astype(float)

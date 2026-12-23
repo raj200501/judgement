@@ -3,7 +3,7 @@ the Exp 9 items) and the run's complete final code changes (`model_patch`, the d
 then one forecast question. No trajectory, no final message, no evaluation result. See PREREG.md, Addendum 2.
 
 Usage: python build_patch.py  (after build_items.py)  ->  frontier/{items_patch/,lists/p*.txt,patch_key.parquet,
-PATCH_INSTRUCTIONS.md} under $JUDGEMENT_DATA (default /home/user/data)
+PATCH_INSTRUCTIONS.md} under $JUDGEMENT_DATA (default ~/judgement-data)
 """
 import glob
 import os
@@ -13,7 +13,7 @@ import shutil
 import pandas as pd
 import pyarrow.parquet as pq
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 OUT = f"{DATA_ROOT}/frontier"
 RAW = sorted(glob.glob(f"{DATA_ROOT}/swe_rebench_lb/python_spring2026/*.parquet"))
 SEED = 202612233

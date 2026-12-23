@@ -461,7 +461,7 @@ def early_plot(ax, t, F, D, xlim):
 
 FORECAST_GROUPS = [("Judge\u2019s forecast, from\u2026", [("A", "steps 1\u201310"), ("N", "the whole run"),
                                                           ("P", "the final patch")]),
-                   ("No judge: from the logs", [("claim", "agent claims success"), ("task", "task difficulty")])]
+                   ("No judge: from the logs", [("claim", "success vocabulary"), ("task", "task difficulty")])]
 
 
 def forecast_plot(ax, t, F, D, xlim, label_col):
@@ -593,7 +593,7 @@ def kpi_values():
     pp = lambda x: f"{float(x):+.1f}".replace("-", MINUS)
     nb = "\u00a0"  # keeps "95% CI", "2 / 200" and the like on one line
     return [
-        ("Hindsight bias", fmt(one.S), "added to the 1\u20137 quality score of the same first 10 steps when the judge "
+        ("Outcome leakage", fmt(one.S), "added to the 1\u20137 quality score of the same first 10 steps when the judge "
          "is told the run passed, not failed",
          ["Claude Opus judge", f"95%{nb}CI {fmt(one.ci_lo)} to {fmt(one.ci_hi)}", f"{int(one.n_runs)} runs"]),
         ("Dashboard illusion", f"{auc.auroc_full:.2f} \u2192 {auc.auroc_asof:.2f}", "\u201cearly warning\u201d AUROC "

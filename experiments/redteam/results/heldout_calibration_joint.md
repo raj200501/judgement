@@ -4,7 +4,7 @@ Written by experiments/redteam/heldout_calibration_joint.py. REPORT.md §5.1, po
 
 Node rows 210,384, nodes 29,622, contexts 4,077; runs 80,036. Folds: 5 by context, seed 1.
 
-| Estimator | Version | Held-out slope, mean ± SD over folds | Pooled slope (task-cluster SE) | Held-out corr, mean |
+| Estimator | Version | Held-out slope, mean ± SD over folds | Pooled slope (context-cluster SE) | Held-out corr, mean |
 |---|---|---|---|---|
 | node FE | joint | 0.963 ± 0.229 | 0.931 (0.108) | 0.0263 |
 | within-task "ever" | joint | 0.140 ± 0.080 | 0.138 (0.038) | 0.0095 |

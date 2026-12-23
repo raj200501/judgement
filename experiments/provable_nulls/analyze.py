@@ -1,6 +1,6 @@
 """Main analysis for the provable-nulls experiment (PREREG.md sections 5-9).
 
-Inputs (from extract_llama.py / extract_frontier.py), under $JUDGEMENT_DATA (default /home/user/data):
+Inputs (from extract_llama.py / extract_frontier.py), under $JUDGEMENT_DATA (default ~/judgement-data):
   derived/provable_nulls/{llama_runs,llama_landmarks,frontier_runs}.parquet
   derived/nebius_features.parquet (canonical real behaviors, row-aligned with llama_runs)
 Outputs: results/*.csv and results/summary.md
@@ -13,7 +13,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from nc_lib import NC1, NC2, boot_weights, cluster_stats, demean, ols_from_stats  # noqa: E402

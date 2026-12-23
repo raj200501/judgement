@@ -1,7 +1,7 @@
 import pandas as pd, numpy as np
 from sklearn.ensemble import HistGradientBoostingClassifier
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 S = pd.read_parquet(f'{DATA_ROOT}/derived/nebius_step_feats.parquet').reset_index(drop=True)
 newtraj = (S.t <= S.t.shift(1, fill_value=10**9)) | (S.instance_id != S.instance_id.shift(1)) | (S.n_steps != S.n_steps.shift(1))
 S['tid'] = newtraj.cumsum()

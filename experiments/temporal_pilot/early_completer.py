@@ -2,7 +2,7 @@
 At calendar time tau, compare naive success among COMPLETED sessions vs true eventual success."""
 import pandas as pd, numpy as np
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 ft = pd.read_parquet(f'{DATA_ROOT}/derived/nebius_features.parquet', columns=['instance_id','model_name','target','n_steps','verified_after_last_edit'])
 ft['L'] = ft.n_steps.clip(lower=1); ft['y'] = ft.target.astype(float)
 shared = set(ft[ft.model_name=='swe-agent-llama-8b'].instance_id)

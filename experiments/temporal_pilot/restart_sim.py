@@ -1,6 +1,6 @@
 import pandas as pd, numpy as np
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 ft = pd.read_parquet(f'{DATA_ROOT}/derived/nebius_features.parquet', columns=['instance_id','model_name','target','n_steps','exit_status'])
 d = ft[ft.model_name=='swe-agent-llama-70b'].copy()
 d['L'] = d.n_steps.clip(lower=1)

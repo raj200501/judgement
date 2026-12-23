@@ -1,6 +1,6 @@
 """Build judge items for the hindsight-leakage experiment (see PREREG.md).
 
-Outputs, under $JUDGEMENT_DATA (default /home/user/data; outside the repo, data hygiene):
+Outputs, under $JUDGEMENT_DATA (default ~/judgement-data; outside the repo, data hygiene):
   hindsight/items/<item_id>.md   rendered items (no condition metadata beyond what is rendered)
   hindsight/key.parquet         item_id -> pair, twin, condition, batch
   hindsight/batches.json        batch_id -> [item paths]
@@ -8,7 +8,7 @@ Outputs, under $JUDGEMENT_DATA (default /home/user/data; outside the repo, data 
 """
 import sys, os, re, json, hashlib, random
 import numpy as np, pandas as pd
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from load_rows import load_rows
 

@@ -5,7 +5,7 @@ Each <experiment>.jsonl.gz holds one JSON object per line, one line per file:
   {"path": "...", "base64": "<contents>"}                                          parquet files
 This script writes the files back byte for byte.
 
-Usage (the data root is $JUDGEMENT_DATA, or /home/user/data if it is not set):
+Usage (the data root is $JUDGEMENT_DATA, or ~/judgement-data if it is not set):
   python experiments/raw_outputs/restore.py                       all archives into <data root>/<experiment>/
   python experiments/raw_outputs/restore.py --data-root DIR       into DIR/<experiment>/ instead
   python experiments/raw_outputs/restore.py frontier hindsight    only these archives
@@ -27,7 +27,7 @@ import tempfile
 import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 SUFFIX = ".jsonl.gz"
 
 
@@ -102,7 +102,7 @@ def main():
     ap.add_argument("experiments", nargs="*",
                     help="archive names (e.g. frontier) or paths; default: every archive here")
     ap.add_argument("--data-root", default=DATA_ROOT,
-                    help="default: $JUDGEMENT_DATA, or /home/user/data if it is not set")
+                    help="default: $JUDGEMENT_DATA, or ~/judgement-data if it is not set")
     ap.add_argument("--force", action="store_true", help="overwrite files whose contents differ")
     ap.add_argument("--check", action="store_true", help="only compare with the files on disk; write nothing")
     args = ap.parse_args()

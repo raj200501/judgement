@@ -126,7 +126,7 @@ within each judge. Factual tags: 90% CI for the equivalence test (TOST, margin Â
 
   **Not supported for Opus; borderline for Haiku.** Haiku's lower bound was exactly 0.000 in the first analysis run
   and +0.006 after the revision below, which changed the random draws; over 200 seeds of the same bootstrap it is
-  above 0 in 123 of 200 (61.5%; `h4_seed_stability.py`, first run by an independent audit; 129 of 200 if the draws
+  above 0 in 123 of 200 (61.5%; post hoc, `h4_seed_stability.py`, first run by an independent audit; 129 of 200 if the draws
   index pairs in the order `analyze.py` uses). Precision rests on 27-72 flagged runs.
 
 ### Exploratory (no multiplicity control)
@@ -357,7 +357,8 @@ new rule, from [0.75, 2.80] to [0.77, 2.54].
 - **Not pre-registered:** the "N vs A" contrasts for H3 and H4 (in `results/summary_*.md`), the swap effect by true
   outcome, the by-scaffold AUROCs of Exp 9b and 9c, the run-length check of Exp 9b, the empty-diff check of Exp 9c,
   Exp 9d (Addendum 3 says so), the task-difficulty check, and in Exp 9e the exploratory rows and the post hoc
-  integrity row that its section labels as such.
+  integrity row that its section labels as such; the H4 seed-stability check; and the AUROC intervals and within-pair
+  concordance in `results/auroc_intervals.md`.
 - **Reruns:** none. No batch was written by more than one judge.
 - **Exp 9e judges.** 61 of the 456 Haiku single-call judges made tool calls outside the protocol, mostly when handing
   back: they listed sessions or one event of this session's log (a workflow-progress line), called tools that do not

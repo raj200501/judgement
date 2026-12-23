@@ -3,7 +3,7 @@ Such branch points are natural experiments created by LLM sampling randomness.""
 import pandas as pd, numpy as np
 from collections import defaultdict
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet")
 print("distinct system prompts:", df.sys_h.nunique(), " distinct issue texts per instance (max):", df.groupby("instance_id").issue_h.nunique().max())
 # group by (instance, issue_h, sys_h, model) to ensure identical starting context

@@ -29,7 +29,7 @@ Pre-registered in PREREG.md, Addendum 4. Each Exp 9 T and X item (same files, sa
 
 ## H7: does the told label still tell the passed run of a pair from the failed one?
 
-AUROC within the 114 matched pairs; as-of labels from the Exp 9 batches (no verdict is stated in an as-of item); 95% pair-bootstrap CI of the difference.
+AUROC over the 228 runs of the 114 matched pairs; as-of labels from the Exp 9 batches (no verdict is stated in an as-of item); 95% pair-bootstrap CI of the difference.
 
 | label | as-of | told, single call | difference [95% CI] | told, batched (Exp 9) |
 |---|---|---|---|---|

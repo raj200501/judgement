@@ -11,7 +11,7 @@ import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 RES = os.path.join(HERE, "results")
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 DERIVED = f"{DATA_ROOT}/derived"
 RAW = f"{DATA_ROOT}/nebius_swe_agent"
 STEPS_PATH = os.path.join(DERIVED, "immortal_steps.parquet")

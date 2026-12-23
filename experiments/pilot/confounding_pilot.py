@@ -2,7 +2,7 @@ import pandas as pd, numpy as np
 from scipy import stats
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_features.parquet")
 df["y"] = df.target.astype(float)
 B = {

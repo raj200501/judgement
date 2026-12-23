@@ -4,7 +4,7 @@ Usage: analyze.py            (writes results/summary.md, results/*.csv)"""
 import os, sys, re
 from collections import defaultdict
 import numpy as np, pandas as pd
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, "results"); os.makedirs(RES, exist_ok=True)
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 from hindsight_audit.natural_experiments import joint_effects, heldout_calibration

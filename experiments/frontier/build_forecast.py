@@ -2,7 +2,7 @@
 with one forecast question, so the judge reads exactly the same run text.
 
 Usage: python build_forecast.py  (after build_items.py)  ->  frontier/{items_fc/,lists/g*.txt,forecast_key.parquet,
-FORECAST_INSTRUCTIONS.md} under $JUDGEMENT_DATA (default /home/user/data)
+FORECAST_INSTRUCTIONS.md} under $JUDGEMENT_DATA (default ~/judgement-data)
 """
 import os
 import random
@@ -10,7 +10,7 @@ import shutil
 
 import pandas as pd
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 OUT = f"{DATA_ROOT}/frontier"
 SEED = 202612232
 BATCH = 5

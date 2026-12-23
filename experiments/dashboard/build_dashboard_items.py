@@ -2,7 +2,7 @@
 as-of steps 1-5 (C). See PREREG.md."""
 import sys, os, json, random, hashlib
 import numpy as np, pandas as pd
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hindsight"))
 from load_rows import load_rows
 from build_items import steps_of, get_issue, render_item

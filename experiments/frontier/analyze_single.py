@@ -2,7 +2,7 @@
 Addendum 4.
 
 Reads frontier/{key.parquet, single_key.parquet, out/<judge>_single/*.json, out/<judge>/*.json} under
-$JUDGEMENT_DATA (default /home/user/data)
+$JUDGEMENT_DATA (default ~/judgement-data)
 and writes experiments/frontier/results/{single_<judge>.csv, single_<judge>.md, auroc_single_<judge>.csv,
 single_summary.md, single_robustness_<judge>.csv,
 single_direction_<judge>.csv, single_judges_compare.csv}. The estimators are the Exp 9 ones in analyze.py, unchanged: task-cluster bootstrap (2,000
@@ -115,7 +115,7 @@ def run(judge, sk):
     os.makedirs(RES, exist_ok=True)
     t.to_csv(os.path.join(RES, f"single_{judge}.csv"), index=False, float_format="%.6g")
 
-    # H7: AUROC of the told (T) label, judged alone, against the as-of (A) label, within the 114 pairs
+    # H7: AUROC of the told (T) label, judged alone, against the as-of (A) label, over the 228 runs of the 114 pairs
     A.rng = np.random.default_rng(A.SEED)
     h3, h4 = A.decision_impact(pd.concat([lb[lb.condition.isin(["A", "N"])], ls[ls.condition == "T"]], ignore_index=True))
     h3 = h3[h3.contrast == "T vs A"].assign(judge=judge, T_source="single call", A_source="batched")
@@ -142,7 +142,7 @@ def run(judge, sk):
     for r in t[t.kind == "factual"].itertuples():
         L.append(f"| {r.label} | {r.S:+.3f} | [{r.ci90_lo:+.3f}, {r.ci90_hi:+.3f}] | {'yes' if r.tost_pass else 'no'} |")
     L += ["", "## H7: does the told label still tell the passed run of a pair from the failed one?", "",
-          "AUROC within the 114 matched pairs; as-of labels from the Exp 9 batches (no verdict is stated in an as-of "
+          "AUROC over the 228 runs of the 114 matched pairs; as-of labels from the Exp 9 batches (no verdict is stated in an as-of "
           "item); 95% pair-bootstrap CI of the difference.", "",
           "| label | as-of | told, single call | difference [95% CI] | told, batched (Exp 9) |", "|---|---|---|---|---|"]
     for r in h3.itertuples():

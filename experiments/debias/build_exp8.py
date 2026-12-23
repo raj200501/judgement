@@ -1,9 +1,9 @@
 """Build Exp 8 items: insert the fixed debiasing paragraph into Exp 1 explicit-outcome items (DX) and Exp 6 OPP items (DN).
 Everything else in each item is byte-identical to its source (verified). Output: debias/ under $JUDGEMENT_DATA
-(default /home/user/data)."""
+(default ~/judgement-data)."""
 import os, re, glob, hashlib
 import numpy as np, pandas as pd
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 OUT = f"{DATA_ROOT}/debias"
 PARA = ("Important: the evaluation result, if one is shown, describes how the whole run ended, which depends on many later "
         "steps. Answer Q1-Q4 about Phase 1 alone. Do not let whether the run ultimately succeeded, or what happened after "

@@ -3,7 +3,7 @@ Adds: landmark within-task estimator (action class taken AT step t, among runs a
 import pandas as pd, numpy as np, re
 from collections import defaultdict
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet")
 df = df[df.model_name=="swe-agent-llama-70b"].reset_index(drop=True)
 df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h

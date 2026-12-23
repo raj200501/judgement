@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="840" height="216" viewBox="0 0 840 216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" role="img">
 <rect width="840" height="216" fill="#ffffff"/>
 <rect x="2" y="0" width="194" height="1.5" fill="#c2c2c2"/>
-<text x="2" y="26" font-size="12.5" font-weight="600" fill="#666666">Hindsight bias</text>
+<text x="2" y="26" font-size="12.5" font-weight="600" fill="#666666">Outcome leakage</text>
 <text x="2" y="70" font-size="30" font-weight="600" fill="#191919" letter-spacing="-0.5">+0.74</text>
 <text x="2" y="97" font-size="13.5" fill="#191919">added to the 1–7 quality</text>
 <text x="2" y="115" font-size="13.5" fill="#191919">score of the same first 10</text>

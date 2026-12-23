@@ -2,7 +2,7 @@
 
 The item files are the Exp 9 items, unchanged: this script only writes one list file per item
 (frontier/lists/u001.txt ...) and the mapping frontier/single_key.parquet, under $JUDGEMENT_DATA (default
-/home/user/data).
+~/judgement-data).
 Each list is judged by a fresh judge with the Exp 9 instructions (JUDGE_INSTRUCTIONS.md, which already allow one item).
 
 Usage: python build_single.py
@@ -11,7 +11,7 @@ import os
 
 import pandas as pd
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 DATA = f"{DATA_ROOT}/frontier"
 SEED = 20261223 + 5  # list order only; each list holds one item, so the order cannot affect a label
 

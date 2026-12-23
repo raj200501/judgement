@@ -1,6 +1,6 @@
 import pandas as pd, numpy as np
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 ft = pd.read_parquet(f'{DATA_ROOT}/derived/nebius_features.parquet')
 d = ft[ft.model_name=='swe-agent-llama-70b'].reset_index(drop=True)
 d['y'] = d.target.astype(float); cnt = d.groupby('instance_id').size(); d = d[d.instance_id.map(cnt)>=4].reset_index(drop=True)

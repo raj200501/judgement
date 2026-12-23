@@ -2,7 +2,8 @@
 
 Each judge subagent was started with one line: "Read <data dir>/JUDGE_INSTRUCTIONS.md and follow it exactly with
 <BATCH> = ... and <MODEL> = ...". These are copies of those files. The judging questions themselves are inside each
-rendered item, which the `build_*.py` scripts generate deterministically.
+rendered item, which the `build_*.py` scripts generate deterministically. The paths inside the files are the ones the
+judges saw, under `/home/user/data` on the machine that ran them; the scripts now default to `~/judgement-data`.
 
 | File | Experiment | Data folder |
 |---|---|---|

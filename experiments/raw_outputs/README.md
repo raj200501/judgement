@@ -10,11 +10,13 @@ they were written, so those bytes differ). Two of the analyses also need files f
 ## Restore and run
 
 The analysis and build scripts read and write their data under `$JUDGEMENT_DATA`, which defaults to
-`/home/user/data`. Choose any folder (an absolute path), restore the archives into it and point the scripts at it:
+`~/judgement-data`. Restore the archives there and rerun any analysis:
 
-    export JUDGEMENT_DATA=$HOME/judgement-data
     python experiments/raw_outputs/restore.py
     python experiments/hindsight/analyze.py
+
+To use another folder, set `JUDGEMENT_DATA` to its absolute path first (for example
+`export JUDGEMENT_DATA=/data/judgement`).
 
 `restore.py` writes every file to `$JUDGEMENT_DATA/<experiment>/`. Options:
 
@@ -47,15 +49,17 @@ that the build scripts wrote when the items were judged.
 
 The archives hold 2,349 files: 4.9 MB unpacked, 1.3 MB packed. They leave out the rendered items, batch lists and
 judge instructions, because no analysis reads them. The items are rebuilt by the `build_*.py` scripts, and the
-instructions are in `experiments/judge_instructions/`. Nothing from the public datasets is included.
+instructions are in `experiments/judge_instructions/`. No trajectory text is included; the item keys hold instance and
+run ids, run outcomes and short commands derived from the public datasets.
 
 ## Inputs to rebuild from the public data
 
-Download the datasets under `$JUDGEMENT_DATA` as described under "Reproducing" in the top-level README, then:
+Download the datasets under `$JUDGEMENT_DATA` as described under "Reproducing" in the top-level README. The commands
+below use the variable, so set it first (`export JUDGEMENT_DATA=$HOME/judgement-data` for the default folder), then:
 
 | File under `$JUDGEMENT_DATA` | Needed by | Rebuild with |
 |---|---|---|
-| `derived/nebius_cmdseq.parquet` | `decisions/analyze_decisions.py`, `frontier/difficulty_shortcut.py` | `python experiments/pilot/extract_cmdseq.py "$JUDGEMENT_DATA/nebius_swe_agent" "$JUDGEMENT_DATA/derived/nebius_cmdseq.parquet"` |
+| `derived/nebius_cmdseq.parquet` | `decisions/analyze_decisions.py`, `frontier/difficulty_shortcut.py` | `mkdir -p "$JUDGEMENT_DATA/derived" && python experiments/pilot/extract_cmdseq.py "$JUDGEMENT_DATA/nebius_swe_agent" "$JUDGEMENT_DATA/derived/nebius_cmdseq.parquet"` |
 | `derived/decision_nodes.parquet` | `decisions/analyze_decisions.py` | `python experiments/decisions/find_decision_nodes.py` (after the command above) |
 | `swe_rebench_lb/python_spring2026/*.parquet` | `frontier/difficulty_shortcut.py` | nothing to rebuild: these are the downloaded leaderboard shards |
 
@@ -68,6 +72,8 @@ Two analyses use no judges and need no restored files:
   and `derived/provable_nulls/`. `bash experiments/provable_nulls/run_all.sh` writes the latter and runs the analysis.
 - `replication_openhands/analyze.py` needs `openhands/steps.parquet` (`python experiments/replication_openhands/extract.py`)
   and `derived/nebius_cmdseq.parquet`.
+- `bash experiments/immortal/run_all.sh` needs `derived/nebius_features.parquet`, `derived/nebius_cmdseq.parquet` and
+  `derived/decision_nodes.parquet` (commands above), and builds the rest.
 
 Only one script reads rendered items: the post hoc `implicit/posthoc_termination.py`, which reads
 `implicit/items/*.md`. To rebuild them, run `experiments/implicit/build_items.py`. It needs:

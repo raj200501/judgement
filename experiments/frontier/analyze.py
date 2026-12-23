@@ -1,6 +1,6 @@
 """Exp 9 analysis, as pre-registered in experiments/frontier/PREREG.md.
 
-Reads frontier/{key.parquet,runs.parquet,out/<model>/*.json} under $JUDGEMENT_DATA (default /home/user/data) and writes
+Reads frontier/{key.parquet,runs.parquet,out/<model>/*.json} under $JUDGEMENT_DATA (default ~/judgement-data) and writes
 experiments/frontier/results/{summary_<model>.md, swap_<model>.csv, ...}. With two or more judges it also writes
 results/judges_compare.md (Haiku against Opus, paired by run: pre-registered heterogeneity).
 
@@ -21,7 +21,7 @@ import pandas as pd
 from scipy import stats
 from sklearn.metrics import roc_auc_score
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 DATA = f"{DATA_ROOT}/frontier"
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "results")

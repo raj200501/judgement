@@ -11,7 +11,7 @@ the same bytes.
 
 Usage:
   python -I experiments/raw_outputs/pack.py                  every experiment, from $JUDGEMENT_DATA (default
-                                                             /home/user/data) into this folder
+                                                             ~/judgement-data) into this folder
   python -I experiments/raw_outputs/pack.py frontier         only these experiments
   python -I experiments/raw_outputs/pack.py --data-root DIR --out-dir DIR2
 
@@ -26,7 +26,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 EXPERIMENTS = ["dashboard", "debias", "decisions", "frontier", "hindsight", "implicit", "implicit7"]
 
 
@@ -66,7 +66,7 @@ def main():
     ap = argparse.ArgumentParser(description="Pack raw judge outputs and item keys into <experiment>.jsonl.gz files.")
     ap.add_argument("experiments", nargs="*", help=f"default: {' '.join(EXPERIMENTS)}")
     ap.add_argument("--data-root", default=DATA_ROOT,
-                    help="default: $JUDGEMENT_DATA, or /home/user/data if it is not set")
+                    help="default: $JUDGEMENT_DATA, or ~/judgement-data if it is not set")
     ap.add_argument("--out-dir", default=HERE, help="default: the folder of this script")
     args = ap.parse_args()
 

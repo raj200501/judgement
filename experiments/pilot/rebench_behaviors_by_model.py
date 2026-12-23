@@ -3,7 +3,7 @@ Tests whether the 'right hill' differs by model."""
 import pandas as pd, numpy as np, re, json
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 df = pd.read_parquet(f"{DATA_ROOT}/derived/rebench_actions.parquet")
 df = df[df.n_tool_calls > 0]
 REPRO = re.compile(r"(cat\s*>+\s*\S*(repro|reproduce|test_issue|debug|check_|verify)\S*|(create|write)[^\n]{0,80}(repro|reproduce|test_issue)|python3?\s+\S*(repro|reproduce|test_issue|debug)\S*\.py)", re.I)

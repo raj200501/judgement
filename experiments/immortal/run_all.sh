@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rerun the immortal-time experiment end to end. CPU only, single core, about 10 minutes, peak about 1.6 GB RAM.
 # No network, no LLM calls. Each script prints its tables and writes them to results/.
-# Data files are read and written under $JUDGEMENT_DATA (default /home/user/data).
+# Data files are read and written under $JUDGEMENT_DATA (default ~/judgement-data).
 set -euo pipefail
 cd "$(dirname "$0")"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1

@@ -1,7 +1,7 @@
 """Exp 9b analysis (outcome legibility), as fixed in the addendum of experiments/frontier/PREREG.md.
 
 Reads frontier/{forecast_key.parquet,runs.parquet,out/<model>_fc/*.json} under $JUDGEMENT_DATA (default
-/home/user/data) and writes experiments/frontier/results/forecast_<model>.md and forecast_<model>.csv.
+~/judgement-data) and writes experiments/frontier/results/forecast_<model>.md and forecast_<model>.csv.
 
 Usage: python analyze_forecast.py [haiku] [opus]
 """
@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or os.path.expanduser("~/judgement-data")
 DATA = f"{DATA_ROOT}/frontier"
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
 SEED = 20261224
