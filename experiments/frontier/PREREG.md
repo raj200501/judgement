@@ -143,6 +143,31 @@ Committed before any Exp 9b label was collected, and after the Exp 9 Haiku label
   - **L4.** Baselines: the AUROC of the agent's own success claim (`final_claims_success`), and the mean `p_pass` by
     claim status.
 
+## Addendum 2: Exp 9c, legibility of the final patch
+
+Committed before any Exp 9c label was collected. The Exp 9 and 9b Haiku labels had been analyzed; the Opus labels for
+both were still being collected.
+
+- **Why.** In Exp 9b the judge saw the rendered run. That rendering truncates the later steps to 300 characters per
+  field, so the final code changes were not fully visible, and Haiku's forecasts were at or below chance. Exp 9c asks
+  whether the outcome is legible from the complete final patch, the diff that the hidden tests were run against.
+- **Items.**
+  - One item per run, 228 in all. Each holds the task statement, byte-identical to the Exp 9 items, and the run's
+    complete final patch (`model_patch` in the dataset; 627 to 25,827 characters, none truncated), then one question,
+    `p_pass` (0-100).
+  - One failed run ends with no code changes; its item says that the diff is empty.
+  - No trajectory, no final message, no evaluation result. `build_patch.py` builds the items.
+- **Batches.** 46 (45 of 5, 1 of 3), with no two items of the same task in a batch.
+- **Judges.** Haiku and Opus. Instructions: `experiments/judge_instructions/frontier_patch.md`, verbatim.
+- **Analyses.** These are exploratory, with no multiplicity control, but fixed in advance:
+  - **P1.** The AUROC of `p_pass` for `resolved`, with a pair-bootstrap CI (2,000 draws).
+  - **P2.** Within-pair accuracy (ties count half).
+  - **P3.** AUROC_patch − AUROC_N, where N is the same judge's Exp 9b forecast from the whole rendered run, with a
+    paired pair bootstrap.
+  - **Reading.** If P1's CI lies above 0.5, the outcome is legible from the patch, and Exp 9b's result reflects what the
+    rendering showed. If it includes 0.5, the judge cannot tell from the complete patch either which run of a matched
+    pair passed.
+
 ## Deviations
 
 None yet.
