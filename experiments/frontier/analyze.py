@@ -4,7 +4,8 @@ Reads /home/user/data/frontier/{key.parquet,runs.parquet,out/<model>/*.json} and
 experiments/frontier/results/{summary_<model>.md, swap_<model>.csv, ...}. With two or more judges it also writes
 results/judges_compare.md (Haiku against Opus, paired by run: pre-registered heterogeneity).
 
-Usage: python analyze.py [haiku] [opus] ...   (default: every Exp 9 label folder: not *_solo, *_fc, *_patch or *_single)
+Usage: python analyze.py [haiku] [opus] ...   (default: every Exp 9 label folder: not *_solo, *_fc, *_patch, *_single or
+the Exp 9d rationale folder)
 
 Revised after an independent audit of the first version (see RESULTS.md, "Changes to the analysis code"). No point
 estimate changed; the revision changes how some quantities are reported and adds the pre-registered pieces that were
@@ -445,7 +446,8 @@ def stateless_check(model="haiku", solo="haiku_solo"):
 
 if __name__ == "__main__":
     models = sys.argv[1:] or sorted(os.path.basename(p) for p in glob.glob(os.path.join(DATA, "out", "*"))
-                                    if glob.glob(os.path.join(p, "*.json")) and not p.endswith(("_solo", "_fc", "_patch", "_single")))
+                                    if glob.glob(os.path.join(p, "*.json"))
+                                    and not p.endswith(("_solo", "_fc", "_patch", "_single", "rationale")))
     per_run_by_model = {}
     for m in models:
         # Fresh stream per model, seeded as at module level, so a run over several models reproduces each model's

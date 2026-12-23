@@ -48,3 +48,17 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/clean/bin/python" -m pytest -q --pyargs hindsight_audit.tests
           "$RUNNER_TEMP/clean/bin/hindsight-audit" demo
+
+  page:
+    # page/index.html is generated from REPORT.md; fail if the committed copy is stale.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Rebuild the page and compare
+        run: |
+          python -m pip install "markdown-it-py==4.3.0" "mdit-py-plugins==0.7.0"
+          python page/build_page.py
+          git diff --exit-code page/index.html

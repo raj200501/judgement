@@ -1,5 +1,11 @@
-"""Turn claims-audit workflow outputs (JSON) into a markdown record: per-section counts and every flag with its verdict."""
-import json, sys
+"""Turn claims-audit workflow outputs (JSON) into a markdown record: per-section counts and every flag with its verdict.
+
+    python claims_audit_to_md.py OUT.md "Title" WAVE1_OUTPUT.json ...            # waves 1-3 (issues schema)
+    python claims_audit_to_md.py --wave4 OUT.md "Title" OUTPUT.json STATUS.json   # wave 4 (flags/verdicts schema)
+
+STATUS.json maps section key -> flag id -> what was done, for flags not fixed with the verifier's text as given.
+"""
+import json, re, sys
 
 def load(path):
     raw = open(path).read()
@@ -32,5 +38,57 @@ def main(out, title, *paths):
     open(out, 'w').write("\n".join(L) + "\n")
     print(tot)
 
+SECTIONS4 = {
+    "front": "REPORT.md: title block, Summary, TL;DR, section 1, section 7 and section 8",
+    "s35": "REPORT.md section 3.5 (Exp 9-9d)",
+    "back": "REPORT.md sections 9-11, the page header (page/build_page.py) and the figure labels",
+    "results": "experiments/frontier/RESULTS.md and the PREREG.md Deviations note",
+    "readme": "README.md",
+}
+
+def main4(out, title, path, status_path):
+    obj = json.load(open(path))
+    secs = obj["result"] if isinstance(obj, dict) else obj
+    status = json.load(open(status_path))
+    order = [k for k in SECTIONS4 if any(s["key"] == k for s in secs)]
+    secs = sorted(secs, key=lambda s: order.index(s["key"]))
+    tot = [0, 0, 0]
+    L = [f"# {title}", "",
+         "One auditor per section extracted every checkable claim and checked it against the committed results, code and",
+         "data, flagging claims that were wrong, unsupported, stronger than the evidence, inconsistent with another place in",
+         "the repository, or missing a caveat that changes how they read. An independent verifier then tried to refute each",
+         "flag. Upheld flags were fixed; rejected flags were left as written. \"Status\" says how an upheld flag was fixed",
+         "when the fix differs from the verifier's text.", "",
+         "| Section | Claims checked | Flagged | Upheld |", "|---|---|---|---|"]
+    for s in secs:
+        vs = {v["id"]: v for v in (s.get("verify") or {}).get("verdicts", [])}
+        up = sum(1 for v in vs.values() if v["upheld"])
+        n = s["audit"]["claims_checked"]
+        L.append(f"| {SECTIONS4[s['key']]} | {n} | {len(s['audit']['flags'])} | {up} |")
+        tot[0] += n; tot[1] += len(s["audit"]["flags"]); tot[2] += up
+    L.append(f"| **Total** | **{tot[0]:,}** | **{tot[1]}** | **{tot[2]}** |")
+    for s in secs:
+        vs = {v["id"]: v for v in (s.get("verify") or {}).get("verdicts", [])}
+        st = status.get(s["key"], {})
+        L += ["", f"## {SECTIONS4[s['key']]}"]
+        for f in s["audit"]["flags"]:
+            v = vs.get(f["id"], {})
+            up = v.get("upheld")
+            L += ["", f"- **{'UPHELD' if up else 'Rejected'}** {f['id']} ({f['location'].strip()}): \"{f['claim'].strip()}\"",
+                  f"  - Auditor: {f['problem'].strip()}",
+                  f"  - Evidence: {f['evidence'].strip()[:1500]}",
+                  f"  - Verifier: {v.get('reason', '').strip()[:1500]}"]
+            if up:
+                L.append(f"  - Fix: {(v.get('fix') or f.get('fix') or '').strip()[:1500]}")
+                if f["id"] in st:
+                    L.append(f"  - Status: {st[f['id']]}")
+    # judges are named by family only in this repository
+    text = re.sub(r" \(claude-(?:haiku|sonnet|opus)-\d+(?:-\d+)*\)", "", "\n".join(L) + "\n")
+    open(out, "w").write(text)
+    print(tot)
+
 if __name__ == '__main__':
-    main(*sys.argv[1:])
+    if sys.argv[1] == "--wave4":
+        main4(*sys.argv[2:])
+    else:
+        main(*sys.argv[1:])

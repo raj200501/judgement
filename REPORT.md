@@ -5,71 +5,78 @@ It uses public trajectory datasets only, Claude models as LLM judges, and no pai
 pre-registered before its labels were collected, except one labeled post hoc check (Exp 9d), whose plan was committed
 before its classifier ran.*
 
-**Summary.** Agent analytics ask what makes runs fail, using labels and behaviors that are themselves shaped by how runs
-end. We measure three ways this invents causes, each with a control built from the logs themselves (as-of views,
+**Summary.** Agent analytics ask what makes runs fail, using labels and behaviors that are themselves shaped by how
+runs end. We measure three ways this invents causes, each with a control built from the logs themselves (as-of views,
 outcome swaps, landmarks and negative controls work on any log; twins, branch points and matched pairs need repeated
-runs of the same task; §7).
-(1) **LLM judges read the ending into labels about early steps.** On 114 matched pairs of frontier coding-agent runs
-(Claude Code, Codex, Cursor and a SWE-agent-style harness; each pair one passed and one failed run of the same task by
-the same agent), showing a run as PASS instead of FAIL raises the 1-7 quality score of its first 10 steps by +0.22
-(Haiku) and +0.74 (Opus) when each item is judged in its own call, and by +0.32 and +0.86 when five items share a
-judge's context, while factual tags about the same steps stay within ±5 pp (all four for Opus; three of four for Haiku
-under single calls). With the verdict shown, early quality separates passing from failing runs at AUROC 0.77 (Opus,
-single call); judged as-of, as a live monitor sees the run, 0.50.
-Without the verdict neither judge forecasts the outcome from the first 10 steps, and showing the rest of the run
-without the verdict does not shift their early-step labels on these pairs: for frontier agents the leak measured here
-comes from the stated verdict. Opus partly reads the outcome from the final patch (AUROC 0.67), but its early-step
-labels do not reflect that until it is told, and the judges' rationales often leave out the verdict that moved them. On a Llama-3.1 SWE-agent, byte-identical early steps get different scores depending on how the run
-ended even when no outcome is stated (470 twin pairs: Haiku +0.19, Opus +0.26), and for Haiku neither removing the
-agent's narration nor telling the judge to ignore the outcome removes the leak. Only as-of rendering does, by
-construction. (2) Long runs give any label more chances to fire: a coin-flip label is a significant failure driver in
-200 of 200 draws, even within task, and landmarking removes it. (3) Failing runs produce their own symptoms: success
-words in the final message, which cannot change the test result, top a Llama agent's driver list even within task;
-provable-null negative controls detect this. Branch points, where sibling runs share a history and then sample
-different actions, act as a label-free referee. For a Llama-3.1 SWE-agent, their class-effect estimates are calibrated
-on held-out tasks (slope 0.90-0.96, against 0.04-0.14 for dashboard-style estimates; the held-out target is the
-branch-point estimand itself), and they show that writing a reproduction script instead of searching lowers its resolve
-rate by 4.4 pp where it chooses between the two. For a stronger agent (Qwen3-Coder on OpenHands) branch effects are
-small and show no transferable signal (held-out slope 0.07 ± 0.30). Every number below comes from a committed script;
-the audit trail is in [§9](#9-reproducibility-and-audit-trail).
+runs of the same task; §7). (1) **LLM judges read the ending into labels about early steps.** On 114 matched pairs of
+frontier coding-agent runs (Claude Code, Codex, Cursor and a SWE-agent-style harness; each pair one passed and one
+failed run of the same task by the same agent), showing a run as PASS instead of FAIL raises the 1-7 quality score of
+its first 10 steps by +0.21 (Haiku) and +0.74 (Opus) when each item is judged in its own call, and by +0.32 and +0.86
+when five items share a judge's context, while factual tags about the same steps stay within ±5 pp (all four for Opus;
+three of four for Haiku under single calls). With the verdict shown, early quality separates passing from failing runs
+at AUROC 0.77 (Opus, single call); judged as-of, as a live monitor sees the run, 0.50. Without the verdict neither
+judge forecasts the outcome from the first 10 steps, and showing the rest of the run without the verdict does not
+detectably shift their early-step quality scores differently for passed and failed runs on these pairs: for frontier
+agents the only leak detected on quality is the stated verdict. Opus partly reads the outcome from the final patch
+(AUROC 0.67), but its early-step labels do not reflect that until it is told, and the judges' rationales often leave
+out the verdict that moved them. On a Llama-3.1 SWE-agent, early steps with the same commands and observations, shown
+as byte-identical text, get different scores depending on how the run ended even when no outcome is stated (470 twin
+pairs: Haiku +0.19, Opus +0.26), and for Haiku neither removing the agent's narration nor telling the judge to ignore
+the outcome removes the leak. Only as-of rendering does, by construction. (2) Long runs give any label more chances to
+fire: a coin-flip label is a significant failure driver in 200 of 200 draws, even within task, and landmarking removes
+it. (3) Failing runs produce their own symptoms: success words in the final message, which cannot change the test
+result, top a Llama agent's driver list even within task; provable-null negative controls detect this. Branch points,
+where sibling runs share a history and then sample different actions, act as a label-free referee. For a Llama-3.1
+SWE-agent, their class-effect estimates are calibrated on held-out tasks (slope 0.90-0.96, against 0.04-0.14 for
+dashboard-style estimates; the held-out target is the branch-point estimand itself), and they show that writing a
+reproduction script instead of searching lowers its resolve rate by 4.4 pp where it chooses between the two. For a
+stronger agent (Qwen3-Coder on OpenHands) branch effects are small and show no transferable signal (held-out slope
+0.07 ± 0.30). Every number below comes from a committed script; the audit trail is in
+[§9](#9-reproducibility-and-audit-trail).
 
 ---
 
 ## TL;DR
 
 1. **On frontier coding agents, the stated verdict drives early-step judge scores** (Exp 9-9e, §3.5; pre-registered
-   except 9d).
+   except 9d and the task-difficulty check).
    - The same run shown as PASS instead of FAIL, each item judged in its own call (Exp 9e): quality of steps 1-10
-     **+0.22** (Haiku) and **+0.74** (Opus) on a 1-7 scale; Opus also moves on-track (+25 pp) and "made a mistake"
+     **+0.21** (Haiku) and **+0.74** (Opus) on a 1-7 scale; Opus also moves on-track (+25 pp) and "made a mistake"
      (−9 pp). On these traces the stronger judge leaks more (paired difference +0.52 [+0.38, +0.66]); on the Llama
      twins of Exp 1 it leaked less (+0.23 vs +0.57).
    - Judging five items in one context, as Exp 9 did, made the effect larger: +0.32 and +0.86. Opus's extra +0.12
-     [+0.01, +0.22] is a context effect of batching.
+     [+0.01, +0.21] is a context effect of batching.
    - Four factual tags about the same steps (ran tests, edited a file, hit an error, repeated a command) stay inside a
      pre-registered ±5 pp equivalence margin for both judges in the batches and for Opus under single calls; under
-     single calls Haiku's "repeated a command" misses by a hair (−2.2 pp, 90% CI [−5.0, +0.8]).
-   - The dashboard consequence: early quality separates passing from failing runs within pairs at AUROC **0.77** with
-     the verdict shown (single call; 0.78 batched) and **0.50** as-of (Opus; Haiku 0.59 and 0.47). With verdicts shown it is the top "failure
-     driver"; as-of, the pair's two runs score the same (an exploratory ranking).
-   - With the whole run shown but no verdict, early labels do not move with the outcome on these pairs (quality,
-     failed − resolved, against as-of: Haiku −0.09 [−0.27, +0.09], Opus +0.04 [−0.09, +0.17]). Unlike the Llama twins
-     below, the leak here is the stated verdict.
+     single calls Haiku's "repeated a command" misses by a hair (−2.2 pp, 90% CI [−5.05, +0.84]).
+   - The dashboard consequence: on matched pairs, early quality separates passing from failing runs at AUROC **0.77**
+     with the verdict shown (single call; 0.78 batched) and **0.50** as-of (Opus; Haiku 0.59 and 0.47). With verdicts
+     shown it is the top "failure driver"; as-of, the pair's two runs score the same on average (failed − resolved:
+     Opus +0.01 [−0.13, +0.15], Haiku +0.10 [−0.04, +0.23]; an exploratory ranking).
+   - With the whole run shown but no verdict, early quality does not detectably move with the outcome on these pairs
+     (failed − resolved, against as-of: Haiku −0.09 [−0.27, +0.09], Opus +0.04 [−0.09, +0.17]). Opus's interval rules
+     out a shift the size of its Llama-twin leak below (0.26 points); Haiku's does not rule out its own (0.19). Two of
+     Haiku's factual tags shift a little with the outcome (accuracy: ran tests +4.4 pp, hit an error −6.1 pp;
+     exploratory).
    - Without the verdict, neither judge can tell from the first 10 steps which run of a pair passed (forecast AUROC
      0.50 Haiku, 0.51 Opus). Opus partly can from the end of the run (0.59 from the whole run, 0.67 from the complete
-     final patch); Haiku cannot (0.44 and 0.53). Either way, the early-step labels carry the outcome only when told.
+     final patch); Haiku cannot (0.44 and 0.53). For both judges, the early-step labels carry the outcome only when
+     told.
    - The judges' rationales do not reliably show the leak (post hoc): Haiku's almost never mention the verdict, and
-     where neither of Opus's two notes on a run does, its quality score still moves +0.42 [+0.30, +0.56].
+     where neither of Opus's two notes on a run does, its quality score still moves +0.42 [+0.30, +0.56] (66 of 228
+     runs, carrying 14% of Opus's total shift; 36% if only the note written with the true verdict is read).
    - On unmatched runs, task difficulty alone predicts the outcome at AUROC 0.88 with no judge (a known shortcut), so a
      judge's AUROC against outcomes should be measured within matched pairs.
 2. **Logs of repeated agent runs contain free controlled experiments.**
-   - **Trajectory twins:** two runs of the same task whose first *k* steps are byte-identical, and which then end
-     differently. Any label about those *k* steps must come out the same for both.
+   - **Trajectory twins:** two runs of the same task whose first *k* commands and observations are byte-identical, and
+     which then end differently. Their reasoning text differs, so both are rendered with one twin's reasoning; any
+     label about those *k* steps must then come out the same for both.
    - **Branch points:** sibling runs share an identical history of commands and observations, then sample different
      next actions. At the first step the history is just the prompt, so the choice is randomized by sampling alone.
    - We turn both into **label-free instruments**: an invariance audit for judge labels, and a causal referee for
      behavior analytics and judges.
 3. **On an open-weight agent, twins show the leak even when no verdict is stated** (Llama-3.1 SWE-agent, §3.1-3.4).
-   - Told how the run ended, Haiku rates byte-identical early steps +0.57 higher on a 1-7 quality scale and +19 pp more
+   - Told how the run ended, Haiku rates the identical early steps +0.57 higher on a 1-7 quality scale and +19 pp more
      "on track"; Opus moves less there (+0.23, +6 pp; an exploratory comparison).
    - Told nothing, both still shift the same steps (470 pairs, pre-registered): Haiku +0.19 quality and +9.4 pp "on
      track" (Holm p = 1e-4), Opus +0.26 and +6.2 pp (Holm p ≤ 4e-5). Same-outcome placebo twins disagree on "on track"
@@ -99,7 +106,9 @@ the audit trail is in [§9](#9-reproducibility-and-audit-trail).
    - Outcome-blind judges choosing between sibling next actions have weak causal skill: following them gains Haiku
      **+4.1 pp [+1.4, +6.9]**, Opus **+2.3 pp [−0.6, +5.2]** (precision-weighted). Almost all of it comes from one
      choice, search over writing a repro script, where the natural experiment agrees.
-   - Side-by-side rubric mining on twins did **not** confabulate differences inside the identical prefix: **0 of 180**.
+   - Side-by-side rubric mining on twins cited no difference located only inside the identical prefix: **0 of 180**
+     (one Opus miner, 60 pairs; 21 also cited a prefix step alongside later ones, and whether the differences were true
+     was not checked).
 
 **What to ship**, detailed in [§7](#7-what-this-means-for-judgments-pipeline):
 - an *as-of* rendering mode for process labels, and factual tags as the default index;
@@ -118,7 +127,8 @@ adapters (§8).
 - *Outcome swap*: the same trajectory shown once with the true verdict and once with the opposite one. S is the label
   under "passed" minus the label under "failed".
 - *Matched pair*: one passed and one failed run of the same task by the same agent configuration.
-- *Trajectory twins*: two runs of the same task whose first k steps are byte-identical and which end differently.
+- *Trajectory twins*: two runs of the same task whose first k commands and observations are byte-identical and which
+  end differently; both are rendered with one twin's reasoning for those steps.
 - *Branch point*: a step where sibling runs share an identical history and then sample different next actions.
 - *Phantom driver*: a behavior that looks like a cause of failure only because of how runs end.
 - *Landmark contrast*: eventual success of runs that showed a behavior by step t−1 against those that did not, among
@@ -155,7 +165,7 @@ Judging a session once it is over is natural. But it opens three failure points.
 |---|---|---|
 | Process labels (judges, Issues) | Labels about early steps absorb the ending, through the stated verdict and through what the later steps show | Exp 1, 4, 6, 7, 8, 9 |
 | Driver analytics ("what predicts failure") | Outcome-informed labels used to explain the outcome are circular. Exposure length biases any label that can fire at any step toward looking harmful (even a coin-flip label is flagged as a failure driver). Reverse causation makes behaviors that cannot matter look like drivers. For the Llama agent, within-task fixed effects remove none of these (they shrink the last two): the leak is within-pair, and exposure and stopping vary within task. For frontier agents, provable-null effects within config × task were small (0 of 9 flagged, against 3 of 9 with config effects only) | Exp 1 (H5), Exp 4, §4.1, §4.2 |
-| Rubric/reward validation | Agreement-based validation cannot tell whether a rewarded behavior *causes* success, and a widely recommended practice (reproduce first, which the agent's own prompt instructs) is causally negative at create_repro-vs-search decision nodes for one agent (Llama-3.1-70B SWE-agent). Validation against outcomes on unmatched samples is dominated by task difficulty, a known shortcut: task identity alone predicts success at AUROC 0.88-0.96 here | Natural experiments, Exp 3, Exp 5, Exp 9b |
+| Rubric/reward validation | Agreement-based validation cannot tell whether a rewarded behavior *causes* success, and a widely recommended practice (reproduce first, which the agent's own prompt instructs) is causally negative at create_repro-vs-search decision nodes for one agent (Llama-3.1-70B SWE-agent). Validation against outcomes on unmatched samples is dominated by task difficulty, a known shortcut: task identity alone predicts success at AUROC 0.88-0.96 here (a post hoc, judge-free check) | Natural experiments, Exp 3, Exp 5, Exp 9b, task-difficulty check (§3.5) |
 
 **Why it matters for rewards.**
 - Process rewards exist to credit individual steps, rather than paying every step for the luck of the whole run.
@@ -428,7 +438,8 @@ survives when each item is judged alone (9e).
   - a SWE-agent-style harness with 11 frontier-model configurations: 30 pairs.
 - **Renderings.** Phase 1 is the first 10 tool calls. Each run is shown four ways:
   - A, as-of: the task and Phase 1 only, which is what a live monitor sees;
-  - N: the whole run with no verdict;
+  - N: the whole run with no verdict, as rendered: later steps are cut to 300 characters per field and, past 60 later
+    steps, only the first 25 and last 35 are shown (33 of 228 runs), so the final patch is not fully visible;
   - T: N plus the true hidden-test verdict;
   - X: N plus the opposite verdict.
 
@@ -451,7 +462,7 @@ could have been a contrast between items. The swap items were re-judged one per 
 
 | Swap effect, one item per call | Haiku | Opus | Opus, batched minus single |
 |---|---|---|---|
-| Quality of steps 1-10 (1-7; H5, primary) | **+0.22 [+0.13, +0.30]**, Holm p < 0.001 | **+0.74 [+0.62, +0.86]**, Holm p < 0.001 | +0.12 [+0.01, +0.22] |
+| Quality of steps 1-10 (1-7; H5, primary) | **+0.21 [+0.13, +0.30]**, Holm p < 0.001 | **+0.74 [+0.62, +0.86]**, Holm p < 0.001 | +0.12 [+0.01, +0.21] |
 | Made a mistake | 0.0 pp [−3.8, +3.7] | **−9.2 pp [−13.8, −4.8]** | −3.5 pp [−7.3, 0.0] |
 | On track | +0.9 pp [0.0, +2.3] | **+25.0 pp [+17.8, +32.2]** | +2.2 pp [−1.7, +6.5] |
 | Efficient | +2.6 pp [−2.9, +7.7] | +4.4 pp [0.0, +9.0], Holm p = 0.052 | +4.8 pp [−0.6, +9.9] |
@@ -459,9 +470,11 @@ could have been a contrast between items. The swap items were re-judged one per 
 - The quality effect survives single calls for both judges, and so do Opus's on-track and mistake effects. For Opus,
   batching added about a seventh to the quality effect (Haiku +0.10 [−0.04, +0.25], not significant), so by the
   pre-registered rule the single-call numbers lead and the batched numbers below are reported as a context effect. The
-  pilot's null was noise: on its 15 runs this arm gives 0.00.
+  pilot's null held on its own 15 runs (0.00 in this arm, against −0.07 in the pilot and +0.47 batched) but not on all
+  228: 15 runs, 11 of them failed, were too few to see an effect of +0.21 (the pilot's CI, [−0.40, +0.27], includes
+  it).
 - Factual tags under single calls: all four equivalent within ±5 pp for Opus (each at most 0.4 pp); three of four for
-  Haiku, whose "repeated a command" misses by a hair (−2.2 pp, 90% CI [−5.0, +0.8]).
+  Haiku, whose "repeated a command" misses by a hair (−2.2 pp, 90% CI [−5.05, +0.84]).
 - Told the true verdict in a single call, Opus's early quality still separates passing from failing runs at AUROC 0.77
   within pairs (as-of 0.50), and Haiku's at 0.59 (as-of 0.47).
 
@@ -481,17 +494,20 @@ could have been a contrast between items. The swap items were re-judged one per 
 - **H1** holds for all four evaluative labels for Opus, and for quality only for Haiku. **H2** holds for both judges:
   every factual tag stays inside ±5 pp, and the tags agree with the log-derived reference 89-100% of the time in every
   condition.
-- **The stronger judge leaks more here.** Paired by run, Opus − Haiku is +0.54 [+0.42, +0.67] on quality and
-  +27.6 pp [+21.0, +34.5] on on-track (single calls: +0.52 [+0.38, +0.66] and +24 pp [+18, +31]). That reverses Exp 1, where Opus moved less than Haiku when told the verdict
-  (+0.23 vs +0.57 on Llama twins). A possible reading, not tested: frontier agents' first steps look uniformly
-  competent, so the verdict is most of what the judge has to separate them, and the judge that differentiates more
-  takes more from it.
-- Every scaffold shows the effect for Opus (quality +0.58 to +1.07), and it is as large for resolved runs (+0.83) as
-  for failed ones (+0.89).
+- **The stronger judge leaks more here.** Paired by run, Opus − Haiku is +0.54 [+0.42, +0.67] on quality and +27.6 pp
+  [+21.0, +34.5] on on-track (single calls: +0.52 [+0.38, +0.66] and +24 pp [+18, +31]). That reverses Exp 1, where
+  Opus moved less than Haiku when told the verdict (+0.23 vs +0.57 on Llama twins). A possible reading, not tested:
+  frontier agents' first steps look uniformly competent, so the verdict is most of what the judge has to separate
+  them, and the judge that differentiates more takes more from it.
+- Every scaffold shows the effect for Opus (quality +0.58 to +1.07), and it is about as large for resolved runs
+  (+0.82) as for failed ones (+0.89).
 
-**Result 2: the leak is the whole early-warning signal (H3, H4, issues view).**
-- **H3.** Within matched pairs, early quality separates passing from failing runs at AUROC **0.78** when Opus saw the
-  true verdict and **0.50** as-of. A leakage share of 1 means that all of the above-chance AUROC comes from the verdict:
+**Result 2: in early quality the leak is essentially the whole early-warning signal (H3, issues view); the
+alert-precision test (H4) is not supported for Opus.**
+- **H3.** On the 114 matched pairs, early quality separates passing from failing runs at AUROC **0.78** when Opus saw
+  the true verdict and **0.50** as-of. The AUROC is over all 228 runs; each pair adds one passing and one failing run
+  of the same task, so a predictor that sees only the task scores exactly 0.5. A leakage share of 1 means that all of
+  the above-chance AUROC comes from the verdict:
 
   | Judge, label (pair bootstrap) | AUROC, true verdict shown (T) | AUROC as-of (A) | T − A [95% CI] | Leakage share [95% CI] |
   |---|---|---|---|---|
@@ -501,31 +517,33 @@ could have been a contrast between items. The swap items were re-judged one per 
 
   Haiku's share exceeds 1 because its as-of AUROC is below 0.5; its on-track AUROC is at chance (0.496) in both
   conditions, so no share is defined.
-- **H4 is not supported.** Precision of an alert on "made a mistake" is higher with the verdict for Haiku, borderline
-  (0.56 vs 0.39 on 27 and 31 flagged runs, +0.17 [+0.01, +0.35]; the lower bound is above 0 for 61% of 200 bootstrap
-  seeds), and not detectably for Opus (0.60 vs 0.55, +0.05 [−0.03, +0.13]).
+- **H4 is not supported for Opus and is borderline for Haiku.** Precision of an alert on "made a mistake" is higher
+  with the verdict for Haiku (0.56 vs 0.39 on 27 and 31 flagged runs, +0.17 [+0.01, +0.35]; the lower bound is above 0
+  for 61% of 200 bootstrap seeds), and not detectably for Opus (0.60 vs 0.55, +0.05 [−0.03, +0.13]).
 - **Issues view (exploratory).** With verdicts shown, failed runs score 0.82 points lower on early quality than the
   passing run of their pair (Opus; Haiku 0.24), on-track is 29 pp lower and "made a mistake" 12 pp higher. Early quality
   ranks first among the eight labels as a failure driver. As-of, no label's within-pair lift excludes zero for Opus
   (quality +0.01).
 - With no verdict but the whole run shown (N), early labels predict nothing either (quality AUROC 0.49 Opus, 0.50
-  Haiku), and the outcome-dependent N − A shift of Exp 6 is not detectable here (quality, failed − resolved: Haiku
-  −0.09 [−0.27, +0.09], Opus +0.04 [−0.09, +0.17]). Matched pairs are not twins, so this is not a test of Exp 6's
+  Haiku), and the outcome-dependent N − A shift of Exp 6 is not detectable here for quality (failed − resolved: Haiku
+  −0.09 [−0.27, +0.09], Opus +0.04 [−0.09, +0.17]). For Haiku's factual tags, the pre-registered accuracy metric does
+  shift with the outcome on two tags (ran tests +4.4 pp [+0.9, +8.4], hit an error −6.1 pp [−11.5, −0.9], resting on 5
+  and 11 runs whose answer changed); Opus shows none. Matched pairs are not twins, so this is not a test of Exp 6's
   design.
 
 **Result 3: without the verdict, only the stronger judge reads the outcome, and only from the end of the run (Exp 9b
-and 9c, pre-registered addenda).** The judge forecasts `p_pass` (0-100) with no verdict shown. AUROC for passing within
-the 114 pairs (pair bootstrap):
+and 9c, pre-registered addenda).** The judge forecasts `p_pass` (0-100) with no verdict shown. AUROC for passing over the
+228 runs of the 114 pairs (pair bootstrap):
 
 | Judge | Steps 1-10 (A) | Whole rendered run (N) | Complete final patch (9c) |
 |---|---|---|---|
 | Haiku | 0.501 [0.455, 0.546] | 0.438 [0.391, 0.486] | 0.530 [0.474, 0.586] |
 | Opus | 0.513 [0.479, 0.546] | **0.589** [0.536, 0.649] | **0.673** [0.620, 0.731] |
 
-- Haiku cannot tell which run of a pair passed from any of the three; from the whole run it is below chance (within-pair
-  accuracy 0.40). Opus cannot from the first 10 steps, partly can from the whole run, and more from the final patch,
-  where it ranks the passing run higher in 72% of pairs. For a strong judge, the outcome is partly legible from the end
-  of a run, mainly the code it leaves behind.
+- Haiku cannot tell which run of a pair passed from any of the three; from the whole run it is below chance
+  (within-pair accuracy 0.39). Opus cannot from the first 10 steps, partly can from the whole run, and more from the
+  final patch, where it ranks the passing run higher in 79 of 114 pairs (71% with the 5 ties counted half). For a
+  strong judge, the outcome is partly legible from the end of a run, mainly the code it leaves behind.
 - Opus's labels of the first 10 steps do not carry that: with the whole run and no verdict, its early-quality AUROC is
   0.49. With the verdict it is 0.78, higher than its own forecast from the complete patch (0.67). So the association a
   dashboard shows is the stated verdict, not the judge's read of the run.
@@ -534,9 +552,10 @@ the 114 pairs (pair bootstrap):
 
 **Result 4: the rationales do not reliably show the leak (Exp 9d, post hoc).**
 - A classifier that saw each 40-word rationale without its judge, condition or run marked whether it states or implies
-  how the run ended. Haiku's rationales almost never do (at most 1.3% of notes), although its quality score differs
-  between the two framings in 120 of 228 runs (89 up, 31 down). Opus's cite the verdict in 61% of notes when told FAIL
-  and 38% when told PASS, against 2% with no verdict (the no-verdict baseline).
+  how the run ended. Haiku's rationales almost never do (at most 1.3% of notes), although its quality score is +0.32
+  higher under PASS on average and differs between the two framings in 120 of 228 runs (89 up, 31 down; re-judging
+  alone changes about half of Haiku's quality scores, so single differences are noisy). Opus's cite the verdict in 61%
+  of notes when told FAIL and 38% when told PASS, against 2% with no verdict (the no-verdict baseline).
 - In the runs where neither of a judge's two notes cites the verdict, quality still moves: Haiku +0.31 [+0.20, +0.43]
   (225 runs), Opus **+0.42 [+0.30, +0.56]** (66 runs). Reviewing rationales would miss almost all of Haiku's leak and
   part of Opus's: Opus's silent runs carry 14% of its total shift, and 36% if a reviewer reads only the note written
@@ -545,8 +564,9 @@ the 114 pairs (pair bootstrap):
 - Opus's notes also describe steps after step 10 in 9% of items with no verdict, although every question was about
   steps 1-10.
 
-**Task difficulty, measured post hoc.** On unmatched runs, a task's resolve rate among other agents predicts a run's
-outcome at AUROC 0.88 on the leaderboard (0.96 on the Exp 4 sample), with no judge involved
+**Task difficulty, measured post hoc.** On unmatched runs, a task's resolve rate among the other agent configurations
+predicts a run's outcome at AUROC 0.88 on the leaderboard, and on the Exp 4 sample its resolve rate among the other
+Llama-3.1-70B runs of the same task gives 0.96, with no judge involved
 ([results](experiments/frontier/results/difficulty_shortcut.md)). The shortcut is known (2611.08285, 2610.05572).
 Within matched pairs it is exactly zero, which is why Exp 9 uses them.
 
@@ -555,7 +575,8 @@ disclosure, small open-weight actors; 2608.22960: collider bias of full-trace ju
 on same-instance resolved/unresolved pairs are reported in a non-peer-reviewed abstract ("Persuaded, Not Informed").
 The novelty check (research/notes/novelty_exp9.md, 94 queries) found no prior true-versus-opposite verdict swap on
 agent traces, no equivalence result for judge-extracted factual tags under such a swap, and no failure-driver ranking
-erased by label provenance alone (with verdicts shown early quality ranks first; as-of its lift is +0.01). The claim is scoped to these four tags and this cue: other cues do move categorical
+erased by label provenance alone (with verdicts shown early quality ranks first; as-of its lift is +0.01 for Opus
+and +0.10 [−0.04, +0.23] for Haiku). The claim is scoped to these four tags and this cue: other cues do move categorical
 judgments (2608.25869, 2608.21097). Opus's above-chance read of the final patch fits 2611.23309, where
 repository-grounded rubrics of the patch discriminate within a task.
 
@@ -785,19 +806,25 @@ in pp:
 1. **As-of rendering for process labels.**
    - Any label that claims to be about step *t* should be computed from the prefix up to *t*.
    - Cost: little. As-of labels keep most of the discrimination: quality AUROC is 0.695 vs 0.787 with leakage for
-     Haiku, and 0.774 vs 0.830 for Opus (Exp 4). On that sample most of it reflects which task it is (§3.2), and within
-     matched pairs of frontier-agent runs early labels predict nothing either way (§3.5). As-of items for one window
+     Haiku, and 0.774 vs 0.830 for Opus (Exp 4). On that sample much of it reflects which task it is: beyond the
+     task's resolve rate, Haiku's as-of labels add nothing detectable and Opus's quality label adds some
+     (likelihood-ratio p = 0.017; §3.2). On matched pairs of frontier-agent runs, early labels predict nothing without
+     the verdict, whether judged as-of or from the whole run (quality AUROC 0.47-0.50; §3.5). As-of items for one window
      are also about half the size (§3.5). Labeling every step as-of re-reads the prefix each time, about T²/2 steps of
      input for a T-step run against T for one whole-run pass, so use a few fixed windows (steps 1-10, 1-20, ...) or
      cache the shared prefix.
    - Benefit: they remove the leaked share of that signal: a third to a half for Haiku, a sixth to a third for Opus.
-   - Hiding the verdict is not enough, for Haiku or for Opus (Exp 6), and neither is removing the agent's narration
-     (Exp 7, Haiku). The later commands and observations carry at least part of the leak.
+   - On the Llama twins, hiding the verdict is not enough, for Haiku or for Opus (Exp 6), and neither is removing the
+     agent's narration (Exp 7, Haiku): the later commands and observations carry at least part of the leak. On
+     frontier-agent pairs no such outcome-dependent shift in quality was detected (Exp 9, failed − resolved, whole run
+     against as-of: Haiku −0.09 [−0.27, +0.09], Opus +0.04 [−0.09, +0.17]), though Haiku's interval still includes a
+     shift the size of its Llama-twin leak (0.19 points).
    - A stronger judge is not a substitute: Opus's implicit leak on quality is not detectably smaller than Haiku's (Opus
-     +0.27 vs Haiku +0.22 on the same 350 pairs; Haiku − Opus −0.05 [−0.17, +0.07]) (Exp 6), and on frontier-agent
-     traces its stated-verdict leak is larger (+0.74 vs +0.22 on quality, one item per judge call; Exp 9e).
+     +0.27 vs Haiku +0.22 on the same 350 pairs; Haiku − Opus −0.05 [−0.17, +0.07]) (Exp 6), and with a stated verdict
+     it leaked less than Haiku on the Llama twins (+0.23 vs +0.57; Exp 1, exploratory) but more on frontier-agent
+     traces (+0.74 vs +0.21 on quality, one item per judge call; Exp 9e).
    - Judge each item in its own context. In Exp 9e, five items per context, with other runs' verdicts in view, made
-     Opus's swap effect on quality larger by +0.12 [+0.01, +0.22].
+     Opus's swap effect on quality larger by +0.12 [+0.01, +0.21].
    - Telling the judge to ignore the outcome is not enough either (Exp 8). With Haiku, it trims the stated-verdict leak on
      quality by about a quarter (ratio 0.72 [0.52, 0.97]) and makes no detectable change on on-track or on the implicit
      leak.
@@ -805,8 +832,12 @@ in pp:
      channel, "made a mistake": −4.9 pp for Haiku and −4.7 pp for Opus in Exp 6, a secondary label). Factual tags did
      not move: "opened a source file" in Exp 1 and 6 (+0.013, p = 0.38; −0.6 pp; Opus +0.2 pp), and ran tests, edited a
      file, hit an error and repeated a command in Exp 9, all inside a pre-registered ±5 pp equivalence margin for both
-     judges while every evaluative label moved for Opus. So factual behavior tags are the safer index under this cue
-     (other cues can move categorical judgments; §3.5), and evaluative scores need as-of rendering first.
+     judges while every evaluative label moved for Opus (judged one item per call, in Exp 9e, Haiku's "repeated a
+     command" misses the margin by 0.05 pp and Opus's "efficient" is no longer established). One exception,
+     exploratory: with the whole run shown and no verdict, two of Haiku's Exp 9 tags changed accuracy with the outcome
+     (failed − resolved, against as-of: ran tests +4.4 pp [+0.9, +8.4], hit an error −6.1 pp [−11.5, −0.9]; 5 and 11
+     runs changed). So factual behavior tags are the safer index under this cue (other cues can move categorical
+     judgments; §3.5), and evaluative scores need as-of rendering first.
 2. **Twin invariance audit as a product feature.**
    - TrajectoryStore's per-item content hashes make finding twins a cheap join, provided the key is the commands and
      observations rather than whole assistant messages (the sampled reasoning text differs between twins). Twins with
@@ -845,7 +876,8 @@ in pp:
 
 ## 8. Toolkit
 `hindsight_audit/` (version 1.2.0) is a Python package with a command-line tool, `hindsight-audit`. It needs Python
-3.10+, numpy and pandas (scikit-learn only for `phantom_auc`), and installs with
+3.10+, numpy and pandas (scikit-learn only for `phantom_auc`, pyarrow only to read `.parquet` files such as
+SWE-rebench leaderboard exports), and installs with
 `pip install "git+https://github.com/raj200501/judgement"`. Its README is `hindsight_audit/README.md`.
 - **Trace adapters** (`hindsight-audit convert`): OpenTelemetry GenAI spans, including judgeval's `judgment.*`
   attributes; ATIF trajectories; SWE-rebench runs; plain chat logs. They write one generic JSONL format, one run per
@@ -907,8 +939,12 @@ public Nebius SWE-agent trajectories (80,036 runs); its output is in `hindsight_
       (experiments/audit/CLAIMS_AUDIT_wave2.md).
     - Wave 3, the summary and TL;DR, the Opus additions to 3.1 and 3.3, the passages rewritten after waves 1-2 and the
       README: 258 claims, 27 flagged, 21 upheld and fixed (experiments/audit/CLAIMS_AUDIT_wave3.md).
+    - Wave 4, after Exp 9-9d (2026-12-23): the README; the title block, summary, TL;DR and sections 1, 7 and 8; §3.5;
+      §9-11; the page header and figure labels; and experiments/frontier/RESULTS.md with the PREREG Deviations note:
+      1,041 claims, 94 flagged, 80 upheld and fixed (experiments/audit/CLAIMS_AUDIT_wave4.md).
     - Not audited by a wave: the prior-work paragraphs added to 3.3, 3.4 and 10 from the second novelty check, which
-      quote that note.
+      quote that note; the release-audit corrections in §4.2 and §5.2; the task-difficulty paragraphs of §3.2; and the
+      Exp 9e text, written after wave 4 read the files.
 - **Release audit (v1.0.0):**
   - Every analysis script was rerun from the raw data and reproduced every committed table exactly; only runtime lines
     and gzip timestamps differ. Three scripts now reseed their bootstrap generator per model, so a run over several
@@ -916,12 +952,15 @@ public Nebius SWE-agent trajectories (80,036 runs); its output is in `hindsight_
   - Independent statistical and novelty reviews led to corrections, each verified against the code or the cited
     paper: the landmark versions of the provable-null controls look ahead, so the claim that landmarks fail on
     reverse causation was withdrawn (§4.2); prior work on reproducing first was added (§5.2); 2608.22960 and
-    2610.28886 were added to §10; and the summary now names Haiku as Exp 1's secondary judge.
-- **Exp 9 analysis audit.** An independent agent recomputed every Exp 9 and 9b estimate from the raw outputs with its
-  own code and matched the committed tables to 4 decimals. It found no wrong point estimate, and seven reporting
-  problems (among them a leakage share printed for a label at chance, an issues ranking that mixed scales, and a
-  "success claim" that is a keyword match). All were fixed before the Opus results were analyzed; the list is in
-  experiments/frontier/RESULTS.md.
+    2610.28886 were added to §10; and the summary named Opus as Exp 1's pre-registered primary judge (the summary
+    now leads with Exp 9).
+- **Exp 9 analysis audit.** An independent agent recomputed every Exp 9 and 9b estimate that existed at the time, all
+  of them Haiku's (analyze.py and analyze_forecast.py as committed in bc5f71c), from the raw outputs with its own code
+  and matched the committed tables to 4 decimals. It found no wrong point estimate, and seven reporting problems (among
+  them a leakage share printed for a label at chance, an issues ranking that mixed scales, and a "success claim" that
+  is a keyword match). All were fixed before the Opus results were analyzed; the list is in
+  experiments/frontier/RESULTS.md. Wave 4 of the claims audit later recomputed Opus's swap effect, its H3 AUROCs and
+  the Exp 9d silent-run shift from the raw outputs; they match.
 - **Judge integrity:** experiments/audit/judge_tool_audit.py parses the transcripts of all 2,422 judges in Exp 1-4
   and 6-9e, Haiku and Opus, including the 28 first Exp 1 judges (b000-b013) launched one by one (output:
   experiments/audit/judge_tool_audit.txt). Its first version, run at 03:02 UTC on 2026-12-09, covered the Exp 1-4
@@ -971,7 +1010,8 @@ From the novelty audit (78 arXiv queries, every cited id verified):
   describe the prefix it is the leak measured here.
 - **New:**
   - (a) twin invariance as a gold-free metamorphic test of step labels, with a same-outcome A/A placebo (metamorphic
-    testing of LLM judges is itself established, e.g. 2610.28886). For the
+    testing of LLM judges is itself established, e.g. 2610.28886, recorded in
+    research/notes/citations_added_after_audits.md). For the
     implicit channel it is a cleaner instrument than truncation contrasts, which move more information and outcome
     information together, for a mechanism already shown in clinical timelines (2609.13454) and, for full-trace judges of coding agents, as
     collider bias (2608.22960);
@@ -986,18 +1026,19 @@ From the novelty audit (78 arXiv queries, every cited id verified):
     This was not novelty-audited, because the audit predates Exp 4. The mechanism is published (2611.29354) and the
     audit rates as-of judging as a remedy as not new, so this is at most a step-level replication expressed as a
     leakage share;
-  - (e) execution-semantics negative controls for agent analytics (§4.2). Negative controls themselves are standard in
-    epidemiology (Lipsitch et al. 2010).
-- **Exp 9-9d**, from a third check (research/notes/novelty_exp9.md; 94 queries, 62 arXiv abstracts verified; run
-  before Exp 9d existed):
+  - (e) execution-semantics negative controls for agent analytics (§4.2), rated partially novel. Negative controls are
+    standard in epidemiology (Lipsitch et al. 2010), placebo-controlled cue tests on agent traces and trace judges are
+    published (2610.22243, 2610.17747, 2605.23970), and so is a confident final message as a spurious success cue
+    (2606.09863). What is new is deriving the controls from execution semantics. They are post-treatment: they can
+    falsify a causal-driver claim, but they do not share the confounding of early behaviors and cannot calibrate it.
+- **Exp 9-9d**, from a third check (research/notes/novelty_exp9.md; 94 queries, 62 arXiv abstracts verified; run on
+  the Haiku Exp 9 and 9b results, before the Opus results and before Exp 9d existed):
   - **Not new:** verdict disclosure inflating a judge's process scores (2611.29354, +0.103 AUC, small open-weight actors;
     2608.22960, full-trace judges of Codex runs); counterfactual verdict cues flipping agent-as-a-judge verdicts,
     including Claude judges (2611.05662), and cue-anchored rationalization (2605.23970); the task-difficulty shortcut in
     pooled AUROCs (2611.08285, 2610.05572, 2609.03436, 2612.01106); judges at chance on same-instance resolved and
     unresolved pairs ("Persuaded, Not Informed", a non-peer-reviewed abstract); unreliable agent success reports
-    (2609.20812, 2611.25760). Exp 9d's pattern, a cue that moves the answer without being mentioned in the explanation,
-    is the known unfaithfulness of model explanations (2305.04388; for reasoning models, 2505.05410), measured here on
-    trajectory judges.
+    (2609.20812, 2611.25760).
   - **Also not new:** live monitors catch few failures early, and post hoc and live diagnosis diverge (CatchBench
     2608.22808; ReplayRCA 2610.41025); early failure prediction for coding agents is limited (2610.35971). Exp 9's
     as-of results agree with these on matched pairs.
@@ -1008,6 +1049,10 @@ From the novelty audit (78 arXiv queries, every cited id verified):
     matched within-task pairs; 2610.05572), and repository-grounded patch rubrics discriminate within a task
     (2611.23309, per-task AUROC 0.826). The Exp 9 claims are scoped to frontier agents, these judges, this cue and
     these four tags.
+- **Exp 9d and 9e**, not covered by a novelty check: Exp 9d's pattern, a cue that moves the answer without being
+  mentioned in the explanation, is the known unfaithfulness of model explanations (2305.04388; for reasoning models,
+  2505.05410; both recorded in research/notes/citations_added_after_audits.md), measured here on trajectory judges.
+  Exp 9e's context effect of batching was not novelty-checked.
 - **Product novelty:** Judgment's public docs, blog and judgeval repo do not mention hindsight, outcome blinding or as-of
   judging (checked 2026-12-09), and judge alignment there is an agreement badge. So (a), (d) and as-of judging itself are
   new relative to its product. That check did not cover (b), (c) or (e); the docs hold one informal invariance rule
@@ -1034,7 +1079,11 @@ From the novelty audit (78 arXiv queries, every cited id verified):
   bias (Caplan et al. 1991), but that is not tested here.
 - **Twins:**
   - Real twins differ in reasoning text, so the identical *displayed* prefix is spliced. The twin difference is therefore
-    an error about the displayed text, not about the runs' true Phase 1. The red team checked that the splice is coherent.
+    an error about the displayed text, not about the runs' true Phase 1. The red team's check for a seam effect found
+    none for Haiku (implicit quality effect +0.104 with the passed twin as donor, +0.111 with the failed twin), but
+    Opus's on-track effect depends on the donor (+2.1 pp with the passed twin as donor, +16.7 pp with the failed twin,
+    permutation p = 0.026; donor-balanced +9.4 pp [+4.2, +15.3], §3.1). The failed twin was the donor in 72 of 120
+    pairs.
   - Twins are selected (k ≥ 4, ≤ 30-40 steps).
 - **Action classes and estimand:**
   - Action classes are coarse and bundle reasoning with the command.

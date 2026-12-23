@@ -1,0 +1,3 @@
+judge,check,n_runs,S,ci_lo,ci_hi
+haiku,without the Haiku pilot's runs,213,0.230047,0.138241,0.317779
+haiku,post hoc: without runs of off-protocol judges,173,0.231214,0.130428,0.331362

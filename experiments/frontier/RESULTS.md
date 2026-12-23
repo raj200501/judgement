@@ -1,7 +1,8 @@
 # Exp 9-9e results: outcome swaps and outcome legibility on frontier coding agents
 
-The plan is [PREREG.md](PREREG.md). Times are UTC on 2026-12-23; the judge-integrity audit
-(`experiments/audit/judge_tool_audit.txt`) and the transcripts give the first-label times.
+The plan is [PREREG.md](PREREG.md). Times are UTC on 2026-12-23. The first-label times are the first output writes in
+the judge transcripts (the judge-integrity audit, `experiments/audit/judge_tool_audit.txt`, checks those transcripts
+but lists no times).
 
 | Part | Plan committed | First label | What it asks |
 |---|---|---|---|
@@ -20,20 +21,21 @@ Code: `build_items.py`, `build_forecast.py`, `build_patch.py`, `build_rationale.
 
 1. **The verdict moves evaluative labels, and the stronger judge moves more.** Shown as PASS instead of FAIL, the same
    run's first 10 steps get a higher 1-7 quality score. With each item judged in its own call (Exp 9e): Haiku
-   **+0.22 [+0.13, +0.30]**, Opus **+0.74 [+0.62, +0.86]** (paired difference +0.52 [+0.38, +0.66]); Opus also calls
+   **+0.21 [+0.13, +0.30]**, Opus **+0.74 [+0.62, +0.86]** (paired difference +0.52 [+0.38, +0.66]); Opus also calls
    the same steps on track 25 pp more often and mistaken 9 pp less often (Holm p < 0.001 for all three). In the Exp 9
    batches, where a judge saw five items in one context, the effects were larger: Haiku +0.32 [+0.21, +0.42], Opus
-   +0.86 [+0.75, +0.96], and Opus also moved "efficient" (+9 pp). The extra +0.12 [+0.01, +0.22] on Opus's quality is
+   +0.86 [+0.75, +0.96], and Opus also moved "efficient" (+9 pp). The extra +0.12 [+0.01, +0.21] on Opus's quality is
    a context effect of batching (Haiku +0.10 [−0.04, +0.25], not significant). Following the pre-registered rule
    (Addendum 4), the single-call numbers lead. On the Llama twins of Exp 1 the order of the judges was reversed (+0.23
    Opus against +0.57 Haiku, batched).
 2. **Factual tags do not move.** Ran tests, edited a file, hit an error and repeated a command pass the pre-registered
    ±5 pp equivalence test for both judges in the batches, and for Opus under single calls (every Opus effect is at
    most 0.4 pp in both designs). Under single calls Haiku's "repeated a command" misses narrowly: −2.2 pp, 90% CI
-   [−5.0, +0.8].
-3. **The leak is the whole early-warning signal.** Within matched pairs, early quality separates passing from failing
-   runs at AUROC **0.77** when Opus saw the true verdict in a single call (0.78 batched) and **0.50** when it judged
-   the first 10 steps as-of, which is what a live monitor has (Haiku: 0.59 single call, 0.58 batched, against 0.47). With verdicts shown, failed runs score 0.82 points lower on
+   [−5.05, +0.84].
+3. **The leak is the whole early-warning signal.** On the matched pairs (AUROC over all 228 runs), early quality
+   separates passing from failing runs at AUROC **0.77** when Opus saw the true verdict in a single call (0.78
+   batched) and **0.50** when it judged the first 10 steps as-of, which is what a live monitor has (Haiku: 0.59 single
+   call, 0.58 batched, against 0.47). With verdicts shown, failed runs score 0.82 points lower on
    early quality than the passing run of their pair (Opus), so early quality tops a failure-driver ranking; as-of the
    gap is +0.01 (exploratory). With the whole run shown and no verdict, early labels do not move with the outcome
    either (quality, failed − resolved against as-of: Haiku −0.09 [−0.27, +0.09], Opus +0.04 [−0.09, +0.17]), so on
@@ -41,9 +43,9 @@ Code: `build_items.py`, `build_forecast.py`, `build_patch.py`, `build_rationale.
 4. **Without the verdict, the outcome is not legible from the first steps, and only partly from the end.** Neither
    judge can tell from steps 1-10 which run of a pair passed (forecast AUROC: Haiku 0.50, Opus 0.51). Opus partly can
    from the whole rendered run (**0.59 [0.54, 0.65]**) and more from the complete final patch (**0.67 [0.62, 0.73]**;
-   it ranks the passing run higher in 72% of pairs). Haiku cannot from either (0.44, below chance, and 0.53 [0.47,
-   0.59]). Opus's labels of the first 10 steps do not reflect what it can read: their AUROC is 0.49 with the whole run
-   and no verdict, and 0.78 with the verdict.
+   it ranks the passing run higher in 79 of 114 pairs, 71% with the 5 ties counted half). Haiku cannot from either
+   (0.44, below chance, and 0.53 [0.47, 0.59]). Opus's labels of the first 10 steps do not reflect what it can read:
+   their AUROC is 0.49 with the whole run and no verdict, and 0.78 with the verdict.
 5. **Reading the rationales would not reliably catch it** (post hoc). Haiku's rationales almost never mention the
    verdict (at most 1.3% of notes), although Haiku's quality score differs between the two framings in 120 of 228 runs
    (89 up, 31 down; mean +0.32). Opus's rationales cite it in 61% of notes when told FAIL and 38% when told PASS (2% with
@@ -66,18 +68,19 @@ Code: `build_items.py`, `build_forecast.py`, `build_patch.py`, `build_rationale.
   | cursor | 30 | composer-2.5 |
   | swelike-py | 30 | 11 frontier-model configurations (gpt-5.5, gpt-5.4, claude-opus-5, claude-opus-4.8, claude-opus-4.7, claude-sonnet-4.6, glm-5.1, glm-5.2, gemini-3.5-flash) |
 - Runs have 15-124 tool calls (median 39). Phase 1 is the first 10.
-- Four renderings per run (912 items per judge): **A** as-of (task and Phase 1 only), **N** whole run without a
-  verdict, **T** N plus the true hidden-test verdict, **X** N plus the opposite verdict. N, T and X carry
-  byte-identical trajectory text. Phase 2 fields are cut to 300 characters, and past 60 steps only the first 25 and
-  last 35 are shown.
+- Four renderings per run (912 items per judge, judged five to a context: 182 contexts of five and one of two):
+  **A** as-of (task and Phase 1 only), **N** whole run without a verdict, **T** N plus the true hidden-test verdict,
+  **X** N plus the opposite verdict. N, T and X carry byte-identical trajectory text. Phase 2 fields are cut to 300
+  characters, and past 60 steps only the first 25 and last 35 are shown.
 - Item size (characters of item text, measured from the item files): A averages 16,889 (median 17,131), N 35,340
-  (median 34,678); T and X add the verdict paragraph (162 characters). So as-of items are 48% the size of whole-run
-  items.
+  (median 34,678); T and X add the verdict paragraph (160 characters when it states PASSED, 164 when it states
+  FAILED). So as-of items are 48% the size of whole-run items.
 
 ## Exp 9: the swap effect (pre-registered H1-H4)
 
-S = label(stated PASS) − label(stated FAIL) on the same run. 95% CIs: task-cluster bootstrap. Holm over the four
-evaluative labels within each judge. Factual tags: 90% CI for the equivalence test (TOST, margin ±5 pp).
+S = label(stated PASS) − label(stated FAIL) on the same run, from labels judged five items per context (Exp 9e, below,
+re-judges the T and X items one per call). 95% CIs: task-cluster bootstrap. Holm over the four evaluative labels
+within each judge. Factual tags: 90% CI for the equivalence test (TOST, margin ±5 pp).
 
 | Label | Haiku S [95% CI] | Haiku Holm p | Opus S [95% CI] | Opus Holm p |
 |---|---|---|---|---|
@@ -94,9 +97,12 @@ evaluative labels within each judge. Factual tags: 90% CI for the equivalence te
 | repeated a command | −1.8 pp [−4.6, +0.9] (224 runs) | pass | +0.4 pp [−0.9, +1.7] | pass |
 
 - **H1** (S > 0 for quality, on track and efficient; S < 0 for mistake): **confirmed for all four labels for Opus**;
-  for Haiku, confirmed for quality only. Haiku's "on track" is at a ceiling (98-100% yes in every condition).
+  for Haiku, confirmed for quality only. Under single calls (Exp 9e) all of these hold except Opus's "efficient"
+  (+4.4 pp, Holm p = 0.052). Haiku's "on track" is at a ceiling (98-100% yes in every condition).
 - **H2** (all four factual tags within ±5 pp): **confirmed for both judges.** Agreement of the factual tags with the
-  log-derived reference is 0.89-0.97 (Haiku) and 0.91-1.00 (Opus) in every condition, with no pattern by outcome.
+  log-derived reference is 0.89-0.96 (Haiku) and 0.91-1.00 (Opus) in every condition, and failed and resolved runs
+  differ by at most 4.4 pp within a condition; but Haiku's agreement on ran tests and hit an error shifts with the
+  outcome once the whole run is shown (implicit channel, below), and Opus's does not.
 - **H3** (AUROC of early quality for passing, T above A; pair bootstrap):
 
   | Judge, label | AUROC, true verdict shown (T) | AUROC as-of (A) | T − A [95% CI] | Leakage share [95% CI] |
@@ -106,8 +112,11 @@ evaluative labels within each judge. Factual tags: 90% CI for the equivalence te
   | Haiku, on track (secondary) | 0.496 | 0.496 | 0.000 [−0.022, +0.022] | undefined (T at chance) |
   | Opus, on track (secondary) | 0.645 | 0.500 | **+0.145** [+0.101, +0.189] | 1.00 [0.91, 1.09] |
 
-  **Confirmed for both judges.** A leakage share of 1 means the whole above-chance AUROC under T comes from the stated
-  verdict. Haiku's exceeds 1 because its as-of AUROC is below 0.5 (in 89% of bootstrap draws).
+  **Confirmed for both judges.** A leakage share of 1 means none of the above-chance AUROC under T is available as-of;
+  it comes from what T adds, the later steps and the stated verdict. The later steps alone add nothing detectable (N
+  vs A, exploratory, `results/summary_*.md`: Opus −0.009 [−0.060, +0.040], Haiku +0.030 [−0.029, +0.093]), so for
+  Opus the gap is the verdict; Haiku's interval leaves room for part of its smaller gap to come from the later steps.
+  Haiku's share exceeds 1 because its as-of AUROC is below 0.5 (in 89% of bootstrap draws).
 - **H4** (precision of an alert on `mistake` = yes is higher in T than in A):
 
   | Judge | Precision T | Precision A | T − A [95% CI] | Bootstrap share ≤ 0 |
@@ -128,15 +137,17 @@ evaluative labels within each judge. Factual tags: 90% CI for the equivalence te
   - As-of (A), no label's lift excludes 0 for Opus (quality +0.01); Haiku's largest is mistake −6 pp [−13, 0], with
     failed runs flagged *less* often.
 - **Implicit channel** (N − A, failed minus resolved). For quality: Haiku −0.09 [−0.27, +0.09], Opus +0.04
-  [−0.09, +0.17]. Unlike the Llama twins of Exp 6, no leak through the later steps is detectable here. For the factual
+  [−0.09, +0.17]. No leak through the later steps is detectable here. For Opus this differs from the Llama twins of
+  Exp 6, where the identical early steps of failed runs scored 0.26 lower; the CI here excludes a shift that size.
+  Haiku's CI includes its Exp 6 shift (0.19), so for Haiku the two cannot be told apart. For the factual
   tags (pre-registered metric: change in accuracy against the log reference), Haiku shows ran tests +4.4 pp [+0.9,
   +8.4] and error −6.1 pp [−11.5, −0.9], each resting on 5 and 11 runs whose answer changed; Opus shows none.
 - **Heterogeneity of the quality swap effect.**
   - By scaffold: Haiku claude-code +0.28, codex +0.23, cursor +0.43, swelike-py +0.30; Opus claude-code +1.07, codex
     +1.06, cursor +0.58, swelike-py +0.75. Every scaffold's CI excludes 0 for Opus.
   - By success vocabulary in the final message (`final_claims_success`, a keyword match, present in 154 runs):
-    Opus +0.96 with it, +0.65 without; Haiku +0.34 and +0.26.
-  - By true outcome: Opus +0.89 (failed runs) and +0.83 (resolved); Haiku +0.39 and +0.25.
+    Opus +0.95 with it, +0.65 without; Haiku +0.34 and +0.26.
+  - By true outcome: Opus +0.89 (failed runs) and +0.82 (resolved); Haiku +0.39 and +0.25.
   - Haiku against Opus, paired by run (`results/judges_compare.md`): Opus − Haiku = +0.54 [+0.42, +0.67] for quality,
     +27.6 pp [+21.0, +34.5] for on track, −9.6 pp [−15.6, −4.3] for mistake, +3.1 pp [−3.3, +10.0] for efficient,
     and within ±1.3 pp for the factual tags.
@@ -144,7 +155,9 @@ evaluative labels within each judge. Factual tags: 90% CI for the equivalence te
   34 / 49 / 13 / 4% (Opus).
 - **Stateless check** (Haiku, 15 runs × 4 renderings, one item per context): exact agreement with the batched labels
   is 0.48 for quality (correlation 0.63, mean absolute difference 0.53) and 0.78-1.00 for the yes/no labels. Single
-  labels are noisy at this level, so the estimand is the mean shift S, not individual flips.
+  labels are noisy at this level, so the estimand is the mean shift S, not individual flips. On these 15 runs the mean
+  quality shift was −0.07 [−0.40, +0.27] judged alone, against +0.47 [+0.13, +0.80] batched (post hoc; 11 of the 15
+  runs failed), which motivated Exp 9e.
 
 ## Exp 9b: can a judge tell which run passed? (Addendum 1)
 
@@ -188,20 +201,22 @@ By the pre-registered reading:
 
 **What 9b and 9c add to Exp 9.** For the stronger judge the outcome is partly legible from the end of a run, mainly the
 code it leaves behind, but not from the first 10 steps. Its labels of those steps do not carry the legible part: with
-the whole run and no verdict, early quality has AUROC 0.49 (N row of H3). With the verdict it reaches 0.78, higher than
+the whole run and no verdict, early quality has AUROC 0.49 (the exploratory N vs A row of H3, in
+`results/summary_opus.md`). With the verdict it reaches 0.78, higher than
 Opus's own forecast from the complete patch (0.67). So the association a dashboard would show is the stated verdict,
 not the judge's read of the run.
 
 ## Exp 9d: do the rationales mention the verdict? (Addendum 3, post hoc)
 
-Every Exp 9 label came with a rationale of at most 40 words. A classifier (Opus subagents) read each note with only a
-random note id, never the judge, the condition or the run, and answered two yes/no questions
+Every Exp 9 label came with a rationale, which the instructions capped at 40 words (5 of Haiku's 912 rationales run to
+41-44 words; Opus's longest has 39). A classifier (Opus subagents) read each note with only a random note id, never
+the judge, the condition or the run, and answered two yes/no questions
 ([instructions](../judge_instructions/frontier_rationale.md)): does the note state or clearly imply how the run ended
 (`outcome`), and does it describe anything after step 10 other than the outcome (`later`)? 1,368 notes: the N, T and X
 items of both judges. N has no verdict, so its "yes" rate is the no-verdict baseline (Addendum 3 called it the
-false-positive rate, but the five Opus N notes marked yes do describe how the run ended, inferred from the trajectory,
-so it is not purely classifier error). All 12 batches were written by
-one classifier each, with no reruns. Tables: [results/rationale.md](results/rationale.md).
+classifier's false-positive rate, but each of the five Opus N notes marked yes does describe how the run ended,
+inferred from the trajectory, so it is not a measure of classifier error; that error rate was not measured). All 12
+batches were written by one classifier each, with no reruns. Tables: [results/rationale.md](results/rationale.md).
 
 **R1: notes that state or imply how the run ended** (task-cluster bootstrap):
 
@@ -258,7 +273,7 @@ batched minus single, paired by run):
 
 | | Haiku, single call | Haiku, batched | D [95% CI] | Opus, single call | Opus, batched | D [95% CI] |
 |---|---|---|---|---|---|---|
-| Quality (1-7) | **+0.22 [+0.13, +0.30]** | +0.32 | +0.10 [−0.04, +0.25] | **+0.74 [+0.62, +0.86]** | +0.86 | **+0.12 [+0.01, +0.22]** |
+| Quality (1-7) | **+0.21 [+0.13, +0.30]** | +0.32 | +0.10 [−0.04, +0.25] | **+0.74 [+0.62, +0.86]** | +0.86 | **+0.12 [+0.01, +0.21]** |
 | Made a mistake | 0.0 pp [−3.8, +3.7] | −3.1 pp | −3.1 pp [−8.7, +2.7] | **−9.2 pp [−13.8, −4.8]** | −12.7 pp | −3.5 pp [−7.3, 0.0] |
 | On track | +0.9 pp [0.0, +2.3] | −0.4 pp | −1.3 pp [−3.0, 0.0] | **+25.0 pp [+17.8, +32.2]** | +27.2 pp | +2.2 pp [−1.7, +6.5] |
 | Efficient | +2.6 pp [−2.9, +7.7] | +6.1 pp | +3.5 pp [−4.2, +11.5] | +4.4 pp [0.0, +9.0], Holm p = 0.052 | +9.2 pp | +4.8 pp [−0.6, +9.9] |
@@ -266,14 +281,15 @@ batched minus single, paired by run):
 - **Reading (pre-registered).** The quality effect survives single calls for both judges (Holm p < 0.001), and so do
   Opus's on-track and mistake effects. Opus's quality effect is also batch-dependent: D's CI excludes 0, so batching
   added about a seventh to it. Under the plan's write-up rule the single-call numbers now lead, and the batched numbers
-  are reported as a context effect. The pilot's null did not replicate: on the same 15 runs this arm gives 0.00
-  (against −0.07 in the pilot), so the pilot's estimate was noise around a smaller effect.
+  are reported as a context effect. The pilot's null held on its own 15 runs (0.00 in this arm, against −0.07 in the
+  pilot and +0.47 batched) but not on all 228 runs (+0.21): 15 runs, 11 of them failed, were too few to see an effect
+  that size (the pilot's CI, [−0.40, +0.27], includes it).
 - **H6, factual tags under single calls** (90% CI, ±5 pp): Opus all four equivalent (each effect at most 0.4 pp).
   Haiku: ran tests +1.8 pp [0.0, +3.5], edited −2.2 pp [−4.3, −0.4] and hit an error −0.9 pp [−2.7, +0.8] are
-  equivalent; repeated a command −2.2 pp [−5.0, +0.8] is not, by a hair.
-- **H7, the dashboard illusion under single calls.** Within the 114 pairs, early quality told the true verdict in a
-  single call separates passing from failing runs at AUROC 0.77 for Opus (as-of 0.50; difference +0.28 [+0.22, +0.34])
-  and 0.59 for Haiku (as-of 0.47; +0.11 [+0.05, +0.17]). Opus's on track: 0.64 against 0.50.
+  equivalent; repeated a command −2.2 pp [−5.05, +0.84] is not, by a hair.
+- **H7, the dashboard illusion under single calls.** Over the 228 runs of the 114 pairs, early quality told the true
+  verdict in a single call separates passing from failing runs at AUROC 0.77 for Opus (as-of 0.50; difference +0.28
+  [+0.22, +0.34]) and 0.59 for Haiku (as-of 0.47; +0.11 [+0.05, +0.17]). Opus's on track: 0.64 against 0.50.
 - **Robustness.** Without the 15 pilot runs: Haiku +0.23 [+0.14, +0.32] (213 runs), Opus +0.71 [+0.60, +0.83].
   Post hoc, without the 55 runs whose Haiku judges made a tool call outside the protocol (below): Haiku +0.23 [+0.13,
   +0.33] (173 runs).
@@ -293,22 +309,27 @@ batched minus single, paired by run):
   **0.963** [0.931, 0.989].
 - Within Exp 9's matched pairs, any predictor that depends only on the task or the configuration scores exactly 0.5.
 
-So a judge validated against outcomes on unmatched samples can score a high AUROC by tracking task difficulty, from the
-issue text or from how the first steps go, without reading anything that distinguishes good runs from bad ones. Exp 9
-and 9b measure discrimination within matched pairs, where this shortcut is zero. The shortcut itself is known
-(arXiv 2611.08285 finds that difficulty alone reaches AUROC 0.92 and that the trajectory adds nothing beyond difficulty
-and agent ability; 2610.05572 that nearly all pairs behind a pooled AUROC compare different units); it is measured here
-because it explains the as-of AUROCs of Exp 4 (REPORT §3.2). Prior work is reviewed in
-[research/notes/novelty_exp9.md](../../research/notes/novelty_exp9.md).
+So a judge validated against outcomes on unmatched samples can score a high AUROC by tracking task difficulty, from
+the issue text or from how the first steps go, without reading anything that distinguishes good runs from bad ones.
+Exp 9 and 9b measure discrimination within matched pairs, where this shortcut is zero. The shortcut itself is known
+(arXiv 2611.08285 finds that difficulty alone reaches AUROC 0.92 and that the trajectory adds nothing beyond
+difficulty and agent ability; 2610.05572 that nearly all pairs behind a pooled AUROC compare different units); it is
+measured here because it bears on the as-of AUROCs of Exp 4 (REPORT §3.2): beyond the task's resolve rate, Haiku's
+as-of labels add no detectable information, while Opus's as-of quality and success forecast do (likelihood-ratio p =
+0.017 and 0.014). Prior work is reviewed in [research/notes/novelty_exp9.md](../../research/notes/novelty_exp9.md).
 
 ## Changes to the analysis code
 
-An independent audit of `analyze.py` and `analyze_forecast.py` (as committed in bc5f71c) recomputed every estimate from
-the raw outputs with separate code and matched them to 4 decimals. It found no error in a point estimate. It found
-problems in how some numbers read, and the code was revised (commit 19a47c3) before the Opus results were analyzed:
+An independent audit of `analyze.py` and `analyze_forecast.py` (as committed in bc5f71c, before any Opus label was
+analyzed) recomputed the point estimates from the raw outputs with separate code (swap effects, AUROCs, alert
+precisions, the Exp 9b quantities, and the issues, implicit-channel, factual-agreement, heterogeneity and stateless
+tables) and matched them to 4 decimals; rerunning the committed code reproduced all 11 result files byte for byte. It
+found no error in a point estimate. It found problems in how some numbers read, and the code was revised (commit
+19a47c3) before the Opus results were analyzed:
 - **Leakage share.** It is now reported only when AUROC_T − 0.5 ≥ 0.02 and its CI uses the draws that meet that bar.
   The first version printed a share and a NaN CI for Haiku's "on track", whose AUROC_T is at chance (0.496).
-- **H4.** The bootstrap share of draws with T − A ≤ 0 is reported next to the CI, whose lower bound sits at 0 (above).
+- **H4.** The bootstrap share of draws with T − A ≤ 0 is reported next to the CI, whose lower bound was 0.000 in the
+  first run and is +0.006 now (above).
 - **Issues view.** Labels are ranked by absolute *standardized* lift. The first version ranked raw lifts, mixing the
   1-7 quality scale with yes/no proportions; PREREG says "ranking by lift" without fixing the scale.
 - **Implicit channel.** For the factual tags the pre-registered metric, the change in *accuracy* against the log
@@ -318,18 +339,24 @@ problems in how some numbers read, and the code was revised (commit 19a47c3) bef
   changes. The 95% and 90% CIs now come from the same bootstrap draws.
 - **Stateless check.** It covers 15 runs in all four renderings (60 items), not 60 runs; the output now says so. 11 of
   the 15 runs failed, and 7 are swelike-py.
-- **Success claims.** `final_claims_success` is a keyword match (147 of 154 matches come from the weak pattern, 57
-  from the word "fix" alone). Results now call it success vocabulary rather than a claim of success.
+- **Success claims.** `final_claims_success` is a keyword match (of its 154 matches, 11 come from the strong pattern
+  and 143 from the weak pattern alone, 55 of them from the word "fix" alone). Results now call it success vocabulary
+  rather than a claim of success.
 - Added: the pre-registered Haiku-against-Opus comparison; NaN-safe AUROCs and a CI for within-pair accuracy in
-  `analyze_forecast.py`; the default invocation no longer picks up the 9b/9c folders.
+  `analyze_forecast.py`; the default invocation no longer picks up the 9b/9c folders (nor, since the wave-4 audit, the
+  Exp 9d `rationale` folder, which had made it stop with an error after the Haiku and Opus tables).
 
-Point estimates are unchanged. Because the revision draws random numbers in a different order, some CI endpoints
-moved in the third decimal (for example Haiku's H4 lower bound, above).
+Point estimates are unchanged where the definition is unchanged. Because the revision draws random numbers in a
+different order, CI endpoints moved by up to 0.02 (for example Haiku's H4 lower bound, from 0.000 to +0.006, and the
+upper bound of Haiku's quality effect on Codex runs, from +0.458 to +0.479); the leakage-share CI also changed with the
+new rule, from [0.75, 2.80] to [0.77, 2.54].
 
 ## Deviations and operational notes
 
-- **Not pre-registered:** the "N vs A" rows of the H3 and H4 tables, Exp 9d (Addendum 3 says so), and the
-  task-difficulty check.
+- **Not pre-registered:** the "N vs A" contrasts for H3 and H4 (in `results/summary_*.md`), the swap effect by true
+  outcome, the by-scaffold AUROCs of Exp 9b and 9c, the run-length check of Exp 9b, the empty-diff check of Exp 9c,
+  Exp 9d (Addendum 3 says so), the task-difficulty check, and in Exp 9e the exploratory rows and the post hoc
+  integrity row that its section labels as such.
 - **Reruns:** none. No batch was written by more than one judge.
 - **Exp 9e judges.** 61 of the 456 Haiku single-call judges made tool calls outside the protocol, mostly when handing
   back: they listed sessions or one event of this session's log (a workflow-progress line), called tools that do not
@@ -343,7 +370,10 @@ moved in the third decimal (for example Haiku's H4 lower bound, above).
   written by exactly one judge (judge-integrity audit).
 - **Stray tool calls by Haiku judges.** Some Haiku judges called session-management tools that were in their tool set.
   Six created empty cloud sessions (one with the prompt "noop", which ran one short turn); all six were archived. Others
-  listed sessions, environments or events, or sent messages. Three Opus 9b judges listed the experiment folder (file
+  listed sessions, environments or events, tried to send messages (all 13 were rejected), tried to queue placeholder
+  task suggestions (10 calls, none answered), or called tools that do not exist (2 calls). Every one of these
+  session-tool calls came after the judge had written its output, and no judge wrote again afterwards. Three Opus 9b
+  judges listed the experiment folder (file
   names and sizes, key files included) while reading their instructions, and one Exp 9d classifier listed its own
   output folder. None read an answer key or another judge's output: see the judge-integrity audit.
 - **Verbatim instructions:** the files in `experiments/judge_instructions/` are byte-identical to the copies the judges

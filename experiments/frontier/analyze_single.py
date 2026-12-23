@@ -3,7 +3,8 @@ Addendum 4.
 
 Reads /home/user/data/frontier/{key.parquet, single_key.parquet, out/<judge>_single/*.json, out/<judge>/*.json}
 and writes experiments/frontier/results/{single_<judge>.csv, single_<judge>.md, auroc_single_<judge>.csv,
-single_summary.md}. The estimators are the Exp 9 ones in analyze.py, unchanged: task-cluster bootstrap (2,000
+single_summary.md, single_robustness_<judge>.csv,
+single_judges_compare.csv}. The estimators are the Exp 9 ones in analyze.py, unchanged: task-cluster bootstrap (2,000
 draws), sign-flip p-values, Holm over the four evaluative labels, TOST at +-5 pp for the factual tags.
 
 Usage: python analyze_single.py [haiku] [opus]   (default: both)
@@ -154,6 +155,8 @@ def run(judge, sk):
     A.rng = np.random.default_rng(A.SEED)
     rob, _ = A.swap_table(ls[~ls.run_id.isin(pilot_runs)])
     rq = rob.set_index("label").loc["quality"]
+    robust = [dict(judge=judge, check="without the Haiku pilot's runs", n_runs=int(rq.n_runs), S=rq.S, ci_lo=rq.ci_lo,
+                   ci_hi=rq.ci_hi)]
     L += ["", "## Robustness and pilot", "",
           f"- Without the {len(pilot_runs)} runs of the Haiku pilot: quality S = {rq.S:+.3f} [{rq.ci_lo:+.3f}, "
           f"{rq.ci_hi:+.3f}] over {int(rq.n_runs)} runs."]
@@ -182,12 +185,15 @@ def run(judge, sk):
         A.rng = np.random.default_rng(A.SEED)
         rob2, _ = A.swap_table(ls[~ls.run_id.isin(bad)])
         r2 = rob2.set_index("label").loc["quality"]
+        robust.append(dict(judge=judge, check="post hoc: without runs of off-protocol judges", n_runs=int(r2.n_runs),
+                           S=r2.S, ci_lo=r2.ci_lo, ci_hi=r2.ci_hi))
         L.append(f"- Post hoc: {len(flagged)} of this judge's single-call judges made a tool call outside the protocol "
                  f"(session tools only; none read an item, a key or another output). Without the {len(bad)} runs they "
                  f"judged: quality S = {r2.S:+.3f} [{r2.ci_lo:+.3f}, {r2.ci_hi:+.3f}] over {int(r2.n_runs)} runs.")
     else:
         L.append("- No single-call judge of this model made a tool call outside the protocol "
                  "(experiments/audit/judge_tool_audit.txt).")
+    pd.DataFrame(robust).to_csv(os.path.join(RES, f"single_robustness_{judge}.csv"), index=False, float_format="%.6g")
 
     # exploratory
     L += ["", "## Exploratory (no multiplicity control)", "", "Quality S under single calls by scaffold:", "",
@@ -229,12 +235,17 @@ if __name__ == "__main__":
         (ja, (_, _, pa)), (jb, (_, _, pb)) = list(done.items())[:2]
         L += ["", f"Exploratory: {jb} - {ja} under single calls, paired by run (task-cluster bootstrap, sign-flip p):", "",
               f"| label | runs | S {ja} | S {jb} | {jb} - {ja} [95% CI] | p |", "|---|---|---|---|---|---|"]
+        cmp_rows = []
         for k in A.LABELS:
             jj = pd.concat([pa[k].rename("a"), pb[k].rename("b")], axis=1, join="inner").dropna()
             d = jj.b - jj.a
             A.rng = np.random.default_rng(A.SEED)
             lo, hi = A.cluster_boot_mean(d.values, jj.index.get_level_values("task"))
+            pv = A.signflip_p(d.values)
             L.append(f"| {k} | {len(d)} | {jj.a.mean():+.3f} | {jj.b.mean():+.3f} | {d.mean():+.3f} [{lo:+.3f}, {hi:+.3f}] | "
-                     f"{A.signflip_p(d.values):.2g} |")
+                     f"{pv:.2g} |")
+            cmp_rows.append(dict(label=k, n_runs=len(d), **{f"S_{ja}": jj.a.mean(), f"S_{jb}": jj.b.mean()},
+                                 diff=d.mean(), ci_lo=lo, ci_hi=hi, p=pv))
+        pd.DataFrame(cmp_rows).to_csv(os.path.join(RES, "single_judges_compare.csv"), index=False, float_format="%.6g")
         open(os.path.join(RES, "single_summary.md"), "w").write("\n".join(L) + "\n")
         print("\n".join(L))

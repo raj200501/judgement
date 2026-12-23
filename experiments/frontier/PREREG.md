@@ -240,4 +240,5 @@ Committed before any Exp 9e label was collected. The Exp 9-9d results are known.
 
 Appended after the results (2026-12-23): deviations and operational notes for Exp 9-9d are listed in
 [RESULTS.md](RESULTS.md), "Deviations and operational notes", and the post-results changes to the analysis code under
-"Changes to the analysis code". The plan above is unchanged.
+"Changes to the analysis code". The Exp 9-9d plan above, through Addendum 3, is unchanged; Addendum 4 (Exp 9e) was
+added after this note and after the Exp 9-9d results, as it says. Exp 9e's notes are in the same RESULTS.md.

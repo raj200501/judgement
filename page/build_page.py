@@ -1,25 +1,25 @@
 """Build page/index.html, a self-contained HTML edition of REPORT.md (no network needed at build time).
 
-    python page/build_page.py          # needs markdown-it-py and mdit-py-plugins
+    python page/build_page.py          # needs markdown-it-py 4.3.0 and mdit-py-plugins 0.7.0 (CI checks the output)
 
 The first screen (finding, key figures, the leak chart) is written here; everything from the TL;DR on is REPORT.md,
 converted as is. The chart numbers are the Exp 9 H3 AUROCs in REPORT.md section 3.5, and every key figure must appear
 in the report too (both checked below).
 """
 import hashlib, html, pathlib, re
-from decimal import Decimal, ROUND_HALF_UP
 from markdown_it import MarkdownIt
 from mdit_py_plugins.anchors import anchors_plugin
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SRC = (ROOT / "REPORT.md").read_text()
 
-# Exp 9 H3 (REPORT §3.5): judge, label, AUROC as-of (A), AUROC with the true verdict (T), T - A and its 95% CI
-ROWS = [("Haiku", "quality", 0.471, 0.577, "+0.106", "+0.043, +0.170"),
-        ("Opus", "quality", 0.495, 0.776, "+0.280", "+0.226, +0.332"),
-        ("Opus", "on track", 0.500, 0.645, "+0.145", "+0.101, +0.189")]
-for j, lab, c, a, d, ci in ROWS:  # every chart number must appear in the report's H3 table
-    assert f"| {a:.3f} | {c:.3f} | {d} [{ci}] |" in SRC, (j, lab)
+# Exp 9 H3 (experiments/frontier/results/auroc_<judge>.csv, REPORT §3.5): judge, label, AUROC as-of (A), AUROC with
+# the true verdict (T), T - A and its 95% CI, at full precision so that the chart rounds each value once
+ROWS = [("Haiku", "quality", 0.471491, 0.577024, 0.105532, 0.0426852, 0.170484),
+        ("Opus", "quality", 0.495229, 0.775623, 0.280394, 0.226257, 0.33222),
+        ("Opus", "on track", 0.5, 0.644737, 0.144737, 0.100877, 0.188596)]
+for j, lab, c, a, d, lo, hi in ROWS:  # every chart number must appear in the report's H3 table
+    assert f"| {a:.3f} | {c:.3f} | {d:+.3f} [{lo:+.3f}, {hi:+.3f}] |" in SRC, (j, lab)
 LO, HI = 0.4, 0.9
 pct = lambda x: f"{(x - LO) / (HI - LO) * 100:.2f}%"
 
@@ -56,20 +56,16 @@ for hid, text in re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', body):
     key = text.split(".")[0].strip()
     nav.append(f'<a href="#{hid}">{SHORT.get(key, SHORT.get(text, html.unescape(text)[:24]))}</a>')
 
-def r2(x):  # round half up from the exact decimal text, so 0.495 shows as 0.50 and 0.145 as 0.15, as in the report
-    return str(Decimal(str(x)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
-
-def row(j, lab, c, a, d, ci):
-    lo, hi = (r2(x.strip().replace("+", "")) for x in ci.split(","))
+def row(j, lab, c, a, d, lo, hi):
     return (f'<div class="row"><div class="lab"><b>{j}</b> {lab}</div>'
             f'<div class="trk" style="--c:{pct(c)};--a:{pct(a)};--h:{pct(0.5)}">'
-            f'<span class="seg"></span><span class="dot"></span><span class="v vc">{r2(c)}</span>'
-            f'<span class="ptr"></span><span class="v va">{r2(a)}</span></div>'
-            f'<div class="sh"><b>+{r2(d.replace("+", ""))}</b> <small>[{lo}–{hi}]</small></div></div>')
+            f'<span class="seg"></span><span class="dot"></span><span class="v vc">{c:.2f}</span>'
+            f'<span class="ptr"></span><span class="v va">{a:.2f}</span></div>'
+            f'<div class="sh"><b>{d:+.2f}</b> <small>[{lo:.2f}–{hi:.2f}]</small></div></div>')
 
 # key figures: each value must appear in REPORT.md as written here
 READOUTS = [("+0.74", "+0.74", "Opus's 1-7 score for the same first 10 steps, shown PASS rather than FAIL, each item "
-             "judged alone (Haiku +0.22; +0.86 and +0.32 with five items per call). Factual tags barely moved"),
+             "judged alone (Haiku +0.21; +0.86 and +0.32 with five items per call). Factual tags barely moved"),
             ("+0.42", "+0.42", "shift in Opus's score in runs where neither rationale mentions the verdict, so "
              "reviewing rationales misses it (post hoc)"),
             ("200 of 200", "200 of 200", "coin-flip labels flagged as failure drivers with within-task fixed effects; "
@@ -195,11 +191,13 @@ main h2{font-size:25px}
 <header class="band"><div class="wrap top">
 <div class="tt">
 <h1>Agent analytics invent failure drivers. Free experiments hidden in the logs catch them.</h1>
-<p class="lede">LLM judges score the same early steps of a frontier coding agent higher when told the run passed, and
-that told-the-ending signal is all the "early warning" a dashboard of their labels shows. Long runs and failing runs
-invent drivers of their own. Controls that logs of repeated runs already contain (matched pairs, trajectory twins,
-branch points, actions that cannot change the outcome) expose all three without labels or extra rollouts. Shown on
-public traces from Claude Code, Codex, Cursor and open-weight SWE agents.</p>
+<p class="lede">LLM judges score the same early steps of a frontier coding agent higher when told the run passed. On
+matched pairs (same task, same agent configuration), that told-the-ending signal is essentially all the "early
+warning" a dashboard of their labels shows. Long runs and failing runs invent drivers of their own. Controls that logs
+of repeated runs already contain (matched pairs, trajectory twins, branch points, actions that cannot change the
+outcome) expose all three without labels or extra rollouts. The judge leak is shown on public traces from Claude Code,
+Codex, Cursor and a SWE-agent-style harness, and with twins on a Llama SWE-agent; the other two drivers on open-weight
+SWE agents.</p>
 <p class="note">__INTRO__</p>
 </div>
 <div class="rd" aria-label="Key figures">
@@ -207,10 +205,11 @@ __READOUTS__
 </div>
 <figure class="fg" style="margin:0">
 <h2>Early-step labels "predict" which run passed only when the judge was told</h2>
-<p>AUROC for telling the passed run of a pair from the failed one by the judge's label of steps 1-10, on 114 matched
-pairs of frontier-agent runs (same task, same agent configuration; Claude Code, Codex, Cursor and a SWE-agent-style
-harness on SWE-rebench; Exp 9, pre-registered). Right: what the verdict adds (with − as-of), with its 95% pair-bootstrap
-CI.</p>
+<p>AUROC for passing from the judge's label of steps 1-10, over the 228 runs of 114 matched pairs of frontier-agent
+runs (each pair one passed and one failed run of the same task by the same agent configuration; Claude Code, Codex,
+Cursor and a SWE-agent-style harness on SWE-rebench; Exp 9, pre-registered, five items per judge call). Right: what
+the verdict adds (with − as-of), with its 95% pair-bootstrap CI. Haiku's on-track label (yes for 98-100% of runs) is
+at chance with or without the verdict and is not shown.</p>
 <div class="ax" aria-hidden="true"><div class="lb"></div><div class="ru">__TICKS__</div><div class="hd">Added by verdict</div></div>
 __ROWS__
 <div class="key"><span><i class="k1"></i>as-of: the judge saw the task and steps 1-10 only</span><span><i class="k2"></i>the judge saw the whole run and its true verdict</span><span>dashed line: 0.5 = chance</span></div>
@@ -221,8 +220,8 @@ __ROWS__
 __BODY__
 </div></main>
 <footer class="band"><p>Generated by page/build_page.py from the judgement repository's REPORT.md (SHA-256 of its
-text begins __SHA__). Every number in the report comes from a committed script; the audit trail is in
-section 9.</p></footer>
+text begins __SHA__). The results behind the report's numbers are committed with the scripts that produce them; the
+audit trail is in section 9.</p></footer>
 </body></html>
 """
 out = (PAGE.replace("__INTRO__", html.escape(intro)).replace("__TICKS__", ticks).replace("__READOUTS__", readouts)
