@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hindsight-audit"
+version = "1.1.0"
+description = "Audit agent-trace judges for outcome leakage, check behavior analytics for phantom drivers, and estimate behavior effects from natural experiments in agent logs"
+readme = "hindsight_audit/README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.22", "pandas>=1.5"]
+keywords = ["agents", "llm-as-a-judge", "evaluation", "observability", "causal inference"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+]
+
+[project.optional-dependencies]
+ml = ["scikit-learn"]
+dev = ["pytest"]
+
+[project.scripts]
+hindsight-audit = "hindsight_audit.cli:main"
+
+[project.urls]
+Repository = "https://github.com/raj200501/judgement"
+
+[tool.setuptools]
+packages = ["hindsight_audit", "hindsight_audit.tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["hindsight_audit/tests"]
