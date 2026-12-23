@@ -69,7 +69,7 @@ def row(j, lab, c, a, d, lo, hi):
 READOUTS = [("+0.74", "+0.74", "Opus's 1-7 score for the same first 10 steps, shown PASS rather than FAIL, each item "
              "judged alone (Haiku +0.21; +0.86 and +0.32 with five items per call). Factual tags barely moved"),
             ("+0.42", "+0.42", "shift in Opus's score in runs where neither rationale mentions the verdict, so "
-             "reviewing rationales misses it (post hoc)"),
+             "reviewing rationales misses part of the leak (post hoc)"),
             ("200 of 200", "200 of 200", "coin-flip labels flagged as failure drivers with within-task fixed effects; "
              "2 of 200 with landmarks"),
             ("−4.4 pp", "4.4 pp", "resolve rate when the Llama agent writes a repro script instead of searching at the "
@@ -192,14 +192,15 @@ main h2{font-size:25px}
 </style></head><body>
 <header class="band"><div class="wrap top">
 <div class="tt">
-<h1>Agent analytics invent failure drivers. Free experiments hidden in the logs catch them.</h1>
-<p class="lede">LLM judges score the same early steps of a frontier coding agent higher when told the run passed. On
-matched pairs (same task, same agent configuration), that told-the-ending signal is essentially all the "early
-warning" a dashboard of their labels shows. Long runs and failing runs invent drivers of their own. Controls that logs
-of repeated runs already contain (matched pairs, trajectory twins, branch points, actions that cannot change the
-outcome) expose all three without labels or extra rollouts. The judge leak is shown on public traces from Claude Code,
-Codex, Cursor and a SWE-agent-style harness, and with twins on a Llama SWE-agent; the other two drivers on open-weight
-SWE agents.</p>
+<h1>Claude judges grade coding agents with hindsight. Free experiments hidden in the logs catch it.</h1>
+<p class="lede">Claude judges (Haiku and Opus) score the same early steps of a frontier coding agent higher when told
+the run passed. On matched pairs (same task, same agent configuration), that told-the-ending signal is essentially all
+the "early warning" a dashboard of their labels shows. Failure-driver analytics invent causes of their own: long runs
+give any label more chances to fire, and behavior that comes after the result is fixed still ranks among the top
+drivers. Controls that logs of repeated runs already contain (matched pairs, trajectory twins, branch points, actions
+that cannot change the outcome) expose all three without labels or extra rollouts. The judge leak is shown on public
+traces from Claude Code, Codex, Cursor and a SWE-agent-style harness, and with twins on a Llama SWE-agent; the other
+two drivers on open-weight SWE agents.</p>
 <p class="note">__INTRO__</p>
 </div>
 <div class="rd" aria-label="Key figures">

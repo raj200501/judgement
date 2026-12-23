@@ -109,19 +109,20 @@ main h2{font-size:25px}
 </style></head><body>
 <header class="band"><div class="wrap top">
 <div class="tt">
-<h1>Agent analytics invent failure drivers. Free experiments hidden in the logs catch them.</h1>
-<p class="lede">LLM judges score the same early steps of a frontier coding agent higher when told the run passed. On
-matched pairs (same task, same agent configuration), that told-the-ending signal is essentially all the "early
-warning" a dashboard of their labels shows. Long runs and failing runs invent drivers of their own. Controls that logs
-of repeated runs already contain (matched pairs, trajectory twins, branch points, actions that cannot change the
-outcome) expose all three without labels or extra rollouts. The judge leak is shown on public traces from Claude Code,
-Codex, Cursor and a SWE-agent-style harness, and with twins on a Llama SWE-agent; the other two drivers on open-weight
-SWE agents.</p>
+<h1>Claude judges grade coding agents with hindsight. Free experiments hidden in the logs catch it.</h1>
+<p class="lede">Claude judges (Haiku and Opus) score the same early steps of a frontier coding agent higher when told
+the run passed. On matched pairs (same task, same agent configuration), that told-the-ending signal is essentially all
+the "early warning" a dashboard of their labels shows. Failure-driver analytics invent causes of their own: long runs
+give any label more chances to fire, and behavior that comes after the result is fixed still ranks among the top
+drivers. Controls that logs of repeated runs already contain (matched pairs, trajectory twins, branch points, actions
+that cannot change the outcome) expose all three without labels or extra rollouts. The judge leak is shown on public
+traces from Claude Code, Codex, Cursor and a SWE-agent-style harness, and with twins on a Llama SWE-agent; the other
+two drivers on open-weight SWE agents.</p>
 <p class="note">A research report on Judgment Labs&#x27; thesis that production data is the highest-signal source for improving agents. It uses public trajectory datasets only, Claude models as LLM judges, and no paid APIs. Every judge experiment was pre-registered before its labels were collected, except one labeled post hoc check (Exp 9d), whose plan was committed before its classifier ran.</p>
 </div>
 <div class="rd" aria-label="Key figures">
 <div><b>+0.74</b>Opus&#x27;s 1-7 score for the same first 10 steps, shown PASS rather than FAIL, each item judged alone (Haiku +0.21; +0.86 and +0.32 with five items per call). Factual tags barely moved</div>
-<div><b>+0.42</b>shift in Opus&#x27;s score in runs where neither rationale mentions the verdict, so reviewing rationales misses it (post hoc)</div>
+<div><b>+0.42</b>shift in Opus&#x27;s score in runs where neither rationale mentions the verdict, so reviewing rationales misses part of the leak (post hoc)</div>
 <div><b>200 of 200</b>coin-flip labels flagged as failure drivers with within-task fixed effects; 2 of 200 with landmarks</div>
 <div><b>−4.4 pp</b>resolve rate when the Llama agent writes a repro script instead of searching at the same decision point (natural experiments)</div>
 </div>
