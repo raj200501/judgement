@@ -1,6 +1,6 @@
 # Stateless check: haiku batched (5 items per context) vs one item per context
 
-- Solo output files: 60; items matched: 60.
+- Solo output files: 60; items matched: 60, from 15 runs (each in 4-4 conditions).
 
 | label | items | exact agreement | quality mean abs diff | quality corr |
 |---|---|---|---|---|

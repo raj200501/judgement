@@ -1,25 +1,37 @@
-label,group,shift,lo,hi,n
-quality,resolved,0.4825,0.3248,0.6476,114
-quality,failed,0.3947,0.2952,0.4912,114
-quality,failed - resolved,-0.0877,-0.2661,0.0862,228
-mistake,resolved,-0.0351,-0.1269,0.0463,114
-mistake,failed,0.0263,-0.0278,0.0847,114
-mistake,failed - resolved,0.0614,-0.0381,0.1638,228
-on_track,resolved,0.0263,0.0000,0.0560,114
-on_track,failed,0.0088,-0.0191,0.0376,114
-on_track,failed - resolved,-0.0175,-0.0625,0.0180,228
-efficient,resolved,0.1140,0.0270,0.2000,114
-efficient,failed,0.0175,-0.0539,0.0917,114
-efficient,failed - resolved,-0.0965,-0.2174,0.0182,228
-ran_tests,resolved,-0.0175,-0.0459,0.0000,114
-ran_tests,failed,0.0263,0.0000,0.0593,114
-ran_tests,failed - resolved,0.0439,0.0089,0.0804,228
-edited,resolved,0.0088,0.0000,0.0278,114
-edited,failed,-0.0263,-0.0577,0.0000,114
-edited,failed - resolved,-0.0351,-0.0684,-0.0085,228
-error,resolved,-0.0088,-0.0455,0.0280,114
-error,failed,0.0351,0.0000,0.0784,114
-error,failed - resolved,0.0439,-0.0095,0.0990,228
-repeated,resolved,0.0089,-0.0439,0.0625,112
-repeated,failed,-0.0182,-0.0727,0.0333,110
-repeated,failed - resolved,-0.0271,-0.0959,0.0379,222
+label,metric,group,shift,lo,hi,n,n_changed
+quality,label,resolved,0.482456,0.335759,0.646058,114,66
+quality,label,failed,0.394737,0.292035,0.490389,114,54
+quality,label,failed - resolved,-0.0877193,-0.267917,0.0869756,228,120
+mistake,label,resolved,-0.0350877,-0.119658,0.0491884,114,20
+mistake,label,failed,0.0263158,-0.029434,0.0810811,114,11
+mistake,label,failed - resolved,0.0614035,-0.0344903,0.162168,228,31
+on_track,label,resolved,0.0263158,0,0.0555667,114,3
+on_track,label,failed,0.00877193,-0.018696,0.0416667,114,3
+on_track,label,failed - resolved,-0.0175439,-0.0636364,0.018018,228,6
+efficient,label,resolved,0.114035,0.0275105,0.201956,114,29
+efficient,label,failed,0.0175439,-0.056088,0.0925926,114,18
+efficient,label,failed - resolved,-0.0964912,-0.210107,0.0292111,228,47
+ran_tests,label,resolved,-0.0175439,-0.0438596,0,114,2
+ran_tests,label,failed,0.0263158,0,0.0608784,114,3
+ran_tests,label,failed - resolved,0.0438596,0.00908886,0.0847498,228,5
+ran_tests,accuracy,resolved,-0.0175439,-0.042735,0,114,2
+ran_tests,accuracy,failed,0.0263158,0,0.0608696,114,3
+ran_tests,accuracy,failed - resolved,0.0438596,0.00892857,0.0840336,228,5
+edited,label,resolved,0.00877193,0,0.0291262,114,1
+edited,label,failed,-0.0263158,-0.056,0,114,3
+edited,label,failed - resolved,-0.0350877,-0.0695652,-0.0084728,228,4
+edited,accuracy,resolved,-0.00877193,-0.0275293,0,114,1
+edited,accuracy,failed,0.00877193,-0.0186916,0.0400081,114,3
+edited,accuracy,failed - resolved,0.0175439,-0.00970874,0.0531092,228,4
+error,label,resolved,-0.00877193,-0.0471698,0.0283019,114,5
+error,label,failed,0.0350877,0,0.0787453,114,6
+error,label,failed - resolved,0.0438596,-0.00943621,0.0975773,228,11
+error,accuracy,resolved,0.00877193,-0.0285714,0.0458822,114,5
+error,accuracy,failed,-0.0526316,-0.0964912,-0.0172414,114,6
+error,accuracy,failed - resolved,-0.0614035,-0.114761,-0.00909091,228,11
+repeated,label,resolved,0.00892857,-0.0427443,0.0619469,112,9
+repeated,label,failed,-0.0181818,-0.0689805,0.0283019,110,8
+repeated,label,failed - resolved,-0.0271104,-0.095211,0.0373036,222,17
+repeated,accuracy,resolved,-0.00892857,-0.0619469,0.0450553,112,9
+repeated,accuracy,failed,0.0181818,-0.0347902,0.0714447,110,8
+repeated,accuracy,failed - resolved,0.0271104,-0.0506128,0.103491,222,17

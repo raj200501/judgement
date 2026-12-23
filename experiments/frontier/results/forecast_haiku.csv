@@ -1,0 +1,7 @@
+quantity,condition,value,ci_lo,ci_hi
+auroc,A,0.500616,0.455137,0.546092
+auroc,N,0.438058,0.390886,0.486076
+auroc_diff_N_minus_A,N-A,-0.0625577,-0.127128,0.00196888
+pair_accuracy,A,0.491228,0.412281,0.570175
+pair_accuracy,N,0.394737,0.311404,0.482456
+auroc_agent_claim,N,0.491228,,

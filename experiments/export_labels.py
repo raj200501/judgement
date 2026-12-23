@@ -16,8 +16,11 @@ for exp, d in DIRS.items():
         continue
     for mdir in sorted(glob.glob(f"{d}/out/*")):
         model = os.path.basename(mdir); rows = []
-        # Exp 9b forecasts (out/<model>_fc) are keyed by forecast_key.parquet; everything else by key.parquet
-        keyf = f"{d}/forecast_key.parquet" if exp == "exp9_frontier" and model.endswith("_fc") else f"{d}/key.parquet"
+        # Exp 9b forecasts (out/<model>_fc) are keyed by forecast_key.parquet, Exp 9c patch forecasts (out/<model>_patch)
+        # by patch_key.parquet, everything else by key.parquet
+        keyf = f"{d}/key.parquet"
+        if exp == "exp9_frontier" and model.endswith(("_fc", "_patch")):
+            keyf = f"{d}/{'forecast' if model.endswith('_fc') else 'patch'}_key.parquet"
         K = pd.read_parquet(keyf) if os.path.exists(keyf) else None
         for f in sorted(glob.glob(f"{mdir}/*.json")):
             try:
