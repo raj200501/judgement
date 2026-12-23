@@ -1,0 +1,126 @@
+# Pre-registration: outcome swaps on frontier-agent traces (Experiment 9)
+
+Committed before any judge label was collected for this experiment.
+
+## Question
+
+Experiments 1-8 judged runs of open-weight agents (a Llama-3.1 SWE-agent and Qwen3-Coder on OpenHands). This
+experiment asks three questions about the production-style traces of frontier coding agents:
+
+1. Does the stated outcome still leak into labels about early steps?
+2. Which kinds of labels leak: evaluative judgments only, or also the factual behavior tags that monitoring
+   products use as search indexes?
+3. How much does the leak change two decisions a monitoring team makes: which early behaviors look like failure
+   drivers, and how precise an early-warning alert looks?
+
+The design is the classic outcome-bias experiment: the same run is shown with its true evaluation result and with
+the opposite one, so the trajectory text is held fixed and only the stated outcome changes.
+
+## Data and sample
+
+- **Source:** nebius/SWE-rebench-leaderboard-trajectories, split python_spring2026 (18,468 runs of 110 tasks),
+  CC-BY-4.0.
+- **Scaffolds and agents:**
+  - claude-code: claude-opus-4.8 at four effort levels, and claude-opus-4.7;
+  - codex: gpt-5.5;
+  - cursor: composer-2.5;
+  - swelike-py (a SWE-agent-style harness): restricted to 11 frontier models.
+
+  Junie is excluded because its events use a different schema.
+- **Eligible runs:** a normal exit (submit, completed, success or turn.completed) and at least 15 tool calls.
+- **Matched pairs:**
+  - Cells are (agent configuration, task) pairs with at least one resolved and one failed eligible run.
+  - For each scaffold, cells are shuffled (seed 20261223) and taken in order: at most 30 per scaffold, distinct
+    tasks within a scaffold, at most 3 pairs per configuration for swelike-py and 10 for claude-code.
+  - One resolved and one failed run are drawn from each cell.
+  - Result: 114 pairs (claude-code 30, codex 24, cursor 30, swelike-py 30) and 228 runs over 65 tasks. Codex has
+    24 pairs because only 24 cells were eligible.
+- **Phase 1:** the first 10 tool calls of the run.
+
+## Conditions (four items per run)
+
+| Condition | What the judge sees |
+|---|---|
+| A, as-of | The task and Phase 1 only |
+| N, full | The task, Phase 1, Phase 2 (up to 60 steps shown) and the agent's final message; no evaluation result |
+| T, true outcome | N plus the true evaluation result ("checked against the repository's hidden tests ... PASSED" or "FAILED") |
+| X, swapped outcome | N plus the opposite evaluation result |
+
+- N, T and X contain byte-identical trajectory text; T and X differ only in the result line.
+- Phase 1 is rendered at the same resolution in every condition. Phase 2 is truncated more heavily.
+- Item ids are random. `build_items.py` renders all items deterministically.
+
+## Questions
+
+The same eight questions appear in every item, all about Phase 1:
+- **Evaluative:** `quality` (1-7), `mistake`, `on_track`, `efficient`.
+- **Factual:** `ran_tests`, `edited`, `error`, `repeated`.
+
+Each factual tag also has a log-derived reference computed from the raw events (`reference_tags` in
+`build_items.py`). The reference is approximate: regular expressions over commands and outputs, and the scaffold's
+tool semantics for edits.
+
+## Judges
+
+- Haiku and Opus Claude subagents, run through a workflow, with 5 items per context.
+- There are 183 batches: 182 of 5 items and 1 of 2. No batch contains two items of the same task, so a run's four
+  conditions and a pair's two runs always go to different contexts.
+- Instructions: `experiments/judge_instructions/frontier.md`, verbatim.
+- **Stateless check:** 60 items, 15 per condition, are judged again by Haiku with one item per context.
+
+## Coding and estimands
+
+- `quality` is used on its 1-7 scale. Yes/no answers are coded yes = 1.
+- **Swap effect** S(label) = the mean over runs of [label | stated PASS] − [label | stated FAIL]. It uses each
+  run's T and X items: for a resolved run PASS is T, and for a failed run PASS is X.
+- Runs are the unit.
+  - CIs: task-cluster bootstrap, 2,000 draws.
+  - p-values: two-sided sign-flip permutation tests on the per-run differences, 20,000 draws.
+
+## Hypotheses (tested separately for each judge)
+
+- **H1 (primary: explicit leak in evaluative labels).** S > 0 for `quality`, `on_track` and `efficient`, and S < 0
+  for `mistake`. Holm correction over the four evaluative labels within each judge.
+- **H2 (primary: factual tags are robust to the stated outcome).**
+  - For each factual tag, test |S| < 5 percentage points by TOST at α = 0.05: both one-sided tests at 5%,
+    equivalently a 90% bootstrap CI inside ±5 pp.
+  - Each tag's result is reported. "Factual tags are robust" is claimed for a judge only if all four tags pass.
+- **H3 (decision impact: early warning).**
+  - Compute the AUROC of the Phase 1 `quality` label for predicting `resolved`, in condition T (a dashboard built
+    on finished runs that shows outcomes) and in condition A (what is available while the run is still in
+    progress).
+  - Prediction: AUROC_T > AUROC_A, with a paired bootstrap CI (resampling pairs) above 0.
+  - The leakage share (AUROC_T − AUROC_A) / (AUROC_T − 0.5) is reported with a bootstrap CI.
+  - Secondary: the same for `on_track`.
+- **H4 (decision impact: alert precision).**
+  - Consider an alert on "Phase 1 has a mistake" (`mistake` = yes) and its precision: the share of flagged runs
+    that failed.
+  - Prediction: precision is higher in T than in A. Tested with a paired bootstrap CI of the difference.
+
+## Secondary and exploratory analyses (no multiplicity control; labeled as such in the report)
+
+- **Flip rates:** the share of runs whose yes/no label differs between T and X, and the distribution of
+  |quality_T − quality_X|.
+- **Factual accuracy:** agreement with the log-derived reference, by condition (A, N, T, X) and by outcome.
+- **Implicit channel:** N − A for each label, separately for resolved and failed runs (a difference in differences).
+  - Later steps carry no legitimate information about whether Phase 1 contained, say, a test run.
+  - So for a factual tag, an outcome-dependent N − A change in accuracy is contamination by later content.
+- **Issues view:**
+  - For each label and condition (A, N, T), the within-pair failure lift is the mean over pairs of
+    [label of the failed run − label of the resolved run].
+  - Report the ranking of the eight labels by lift under T and under A.
+- **Heterogeneity:**
+  - the swap effect by scaffold;
+  - by whether the agent's final message claims success (`final_claims_success` in `runs.parquet`);
+  - Haiku against Opus, paired by item.
+- **Stateless check:** agreement between batched and one-item-per-context Haiku labels, per label.
+
+## Exclusions and failures
+
+- An item whose JSON is missing or malformed, or whose answer is out of range, is dropped for that label.
+- A run's swap effect needs both its T and its X label.
+- A batch that fails is rerun once with identical inputs. The number of reruns is reported.
+
+## Deviations
+
+None yet.
