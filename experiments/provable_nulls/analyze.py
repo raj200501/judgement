@@ -1,8 +1,8 @@
 """Main analysis for the provable-nulls experiment (PREREG.md sections 5-9).
 
-Inputs (from extract_llama.py / extract_frontier.py):
-  /home/user/data/derived/provable_nulls/{llama_runs,llama_landmarks,frontier_runs}.parquet
-  /home/user/data/derived/nebius_features.parquet (canonical real behaviors, row-aligned with llama_runs)
+Inputs (from extract_llama.py / extract_frontier.py), under $JUDGEMENT_DATA (default /home/user/data):
+  derived/provable_nulls/{llama_runs,llama_landmarks,frontier_runs}.parquet
+  derived/nebius_features.parquet (canonical real behaviors, row-aligned with llama_runs)
 Outputs: results/*.csv and results/summary.md
 """
 import hashlib
@@ -13,11 +13,12 @@ import sys
 import numpy as np
 import pandas as pd
 
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from nc_lib import NC1, NC2, boot_weights, cluster_stats, demean, ols_from_stats  # noqa: E402
 
-D = "/home/user/data/derived/provable_nulls"
+D = f"{DATA_ROOT}/derived/provable_nulls"
 RES = os.path.join(HERE, "results")
 B = 1000
 SEED = 20261209
@@ -176,7 +177,7 @@ def main():
 
     # ------------------------------------------------------------------ Llama
     L = pd.read_parquet(os.path.join(D, "llama_runs.parquet"))
-    F = pd.read_parquet("/home/user/data/derived/nebius_features.parquet")
+    F = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_features.parquet")
     assert len(L) == len(F) and (L.instance_id.values == F.instance_id.values).all() and (L.model_name.values == F.model_name.values).all()
     for nm, (fn, grp) in LLAMA_REAL.items():
         L[nm] = fn(F).astype(bool).values

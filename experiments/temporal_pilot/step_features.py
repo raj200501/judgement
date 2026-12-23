@@ -3,6 +3,7 @@ import pyarrow.parquet as pq, re, sys, os, glob
 from multiprocessing import Pool
 import pandas as pd, numpy as np
 from collections import Counter
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 CMD_RE = re.compile(r"```(?:[a-zA-Z]*)\n(.*?)```", re.S)
 TEST_RE = re.compile(r"(^|\s|;|&&)(pytest|py\.test|tox|nosetests|python\s+-m\s+(pytest|unittest|nose)|python\s+\S*test\S*\.py|\./runtests|python\s+runtests|python\s+manage\.py\s+test|make\s+test)", re.I)
 REPRO_RE = re.compile(r"^create\s+\S*(reproduce|repro|bug|test_issue|issue)\S*", re.I)
@@ -77,6 +78,6 @@ def process(path):
                 if nxt is None: break
     return out
 if __name__ == "__main__":
-    files = sorted(glob.glob("/home/user/data/nebius_swe_agent/*.parquet"))
+    files = sorted(glob.glob(f"{DATA_ROOT}/nebius_swe_agent/*.parquet"))
     with Pool(4) as p: res = p.map(process, files)
     df = pd.DataFrame([r for rr in res for r in rr]); df.to_parquet(sys.argv[1]); print(df.shape); print(df.groupby("t").size().to_dict())

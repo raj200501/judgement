@@ -2,6 +2,7 @@
 import pyarrow.parquet as pq, re, sys, os, glob, hashlib
 from multiprocessing import Pool
 import pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 CMD_RE = re.compile(r"```(?:[a-zA-Z]*)\n(.*?)```", re.S)
 WRITE_RE = re.compile(r"^(edit|create|rm|mv|cp|touch|patch|git\s+(apply|checkout|stash|reset|restore|am|cherry-pick)|sed\s+-i)|(^|\s)(>|>>)\s*\S", re.I)
 PY_RE = re.compile(r"^(python3?|pytest|tox)\b")
@@ -47,6 +48,6 @@ def process(path):
             out.append(d)
     return out
 if __name__ == "__main__":
-    files = sorted(glob.glob("/home/user/data/nebius_swe_agent/*.parquet"))
+    files = sorted(glob.glob(f"{DATA_ROOT}/nebius_swe_agent/*.parquet"))
     with Pool(4) as p: res = p.map(process, files)
     df = pd.DataFrame([r for rr in res for r in rr]); df.to_parquet(sys.argv[1]); print(df.shape)

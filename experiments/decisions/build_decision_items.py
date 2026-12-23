@@ -2,12 +2,13 @@
 leads to more resolved issues? Builds pairwise decision items at real branch nodes (see PREREG.md in this folder)."""
 import sys, os, json, random, hashlib
 import numpy as np, pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hindsight"))
 from load_rows import load_rows
 from build_items import steps_of, render_steps, get_issue, trunc_head, INTRO
 
 SEED = 20261210
-OUT = "/home/user/data/decisions"
+OUT = f"{DATA_ROOT}/decisions"
 rng = random.Random(SEED)
 CONTRASTS = [("create_repro", "search"), ("navigate", "search"), ("search", "shell_inspect"), ("create_repro", "other")]
 PER_CONTRAST = 75
@@ -18,7 +19,7 @@ def new_id():
 
 def main():
     os.makedirs(f"{OUT}/items", exist_ok=True); os.makedirs(f"{OUT}/lists", exist_ok=True)
-    O = pd.read_parquet("/home/user/data/derived/decision_nodes.parquet")
+    O = pd.read_parquet(f"{DATA_ROOT}/derived/decision_nodes.parquet")
     sel = []
     for c1, c2 in CONTRASTS:
         m = ((O.class_A == c1) & (O.class_B == c2)) | ((O.class_A == c2) & (O.class_B == c1))

@@ -240,5 +240,4 @@ These would close the coverage gaps in categories (1) and (5):
   https://arxiv.org/html/2511.00197 (code-agent trajectories); https://arxiv.org/abs/2502.15631 (Ballon et al.)
 - https://transluce.org/introducing-docent (Docent); https://www.raindrop.ai/ (Raindrop)
 - https://huggingface.co/datasets/nebius/SWE-agent-trajectories (dataset card)
-- Robustness check script: /tmp/claude-0/s/241455202046/scratchpad/model_mix_check.py, run with
-  /home/user/venv/bin/python
+- Robustness check script: `model_mix_check.py` in the session's ephemeral scratchpad (not kept)

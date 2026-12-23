@@ -2,12 +2,13 @@
 as-of steps 1-5 (C). See PREREG.md."""
 import sys, os, json, random, hashlib
 import numpy as np, pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hindsight"))
 from load_rows import load_rows
 from build_items import steps_of, get_issue, render_item
 
 SEED = 20261211; K_PHASE = 5; N_EACH = 75; BATCH = 10
-OUT = "/home/user/data/dashboard"
+OUT = f"{DATA_ROOT}/dashboard"
 rng = random.Random(SEED)
 
 def new_id():
@@ -15,9 +16,9 @@ def new_id():
 
 def main():
     os.makedirs(f"{OUT}/items", exist_ok=True); os.makedirs(f"{OUT}/lists", exist_ok=True)
-    df = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet").reset_index().rename(columns={"index": "row"})
+    df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet").reset_index().rename(columns={"index": "row"})
     df["n"] = df.cmds.apply(len)
-    used = set(pd.read_parquet("/home/user/data/hindsight/key.parquet").instance_id)
+    used = set(pd.read_parquet(f"{DATA_ROOT}/hindsight/key.parquet").instance_id)
     pool = df[(df.model_name == "swe-agent-llama-70b") & df.n.between(8, 30) & ~df.instance_id.isin(used)]
     pool = pool.sample(frac=1, random_state=SEED)
     succ = pool[pool.target].groupby("instance_id").head(1)

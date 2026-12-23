@@ -23,15 +23,27 @@ def signflip_p(d, n_perm=100000, seed=0, exact_max_n=20):
         hits += int(np.sum(np.abs(signs @ d) >= obs)); done += m
     return float((1 + hits) / (1 + n_perm))
 
-def paired_effect(d, n_boot=10000, seed=0, n_perm=100000):
-    """Mean of paired differences with a percentile pair-bootstrap CI and a two-sided sign-flip permutation p-value."""
+def paired_effect(d, n_boot=10000, seed=0, n_perm=100000, margin=None):
+    """Mean of paired differences with a percentile pair-bootstrap CI and a two-sided sign-flip permutation p-value.
+
+    margin: also test equivalence, |mean| < margin, by TOST at alpha = 0.05: the result then has lo90 and hi90, the
+    90% CI from the same bootstrap draws, and equivalent, True when that CI lies inside (-margin, +margin). This is
+    the pre-registered test of the factual tags in Exp 9 (REPORT.md section 3.5), with margin 0.05, which is 5
+    percentage points on a yes/no label. With fewer than 3 differences equivalent is False."""
     d = np.asarray(d, float); d = d[~np.isnan(d)]
     if len(d) < 3:
-        return dict(est=np.nan, lo=np.nan, hi=np.nan, p=np.nan, n=len(d))
+        out = dict(est=np.nan, lo=np.nan, hi=np.nan, p=np.nan, n=len(d))
+        if margin is not None:
+            out.update(lo90=np.nan, hi90=np.nan, equivalent=False)
+        return out
     rng = np.random.default_rng(seed)
     bs = d[rng.integers(0, len(d), (n_boot, len(d)))].mean(1)
     p = signflip_p(d, n_perm=n_perm, seed=seed)
-    return dict(est=float(d.mean()), lo=float(np.percentile(bs, 2.5)), hi=float(np.percentile(bs, 97.5)), p=float(p), n=len(d))
+    out = dict(est=float(d.mean()), lo=float(np.percentile(bs, 2.5)), hi=float(np.percentile(bs, 97.5)), p=float(p), n=len(d))
+    if margin is not None:
+        lo90, hi90 = (float(v) for v in np.percentile(bs, [5, 95]))
+        out.update(lo90=lo90, hi90=hi90, equivalent=bool(-margin < lo90 and hi90 < margin))
+    return out
 
 def twin_gap(label_success, label_failure, **kw):
     """Twin test. label_success[i], label_failure[i]: the judge's label of the SHARED prefix of twin pair i,

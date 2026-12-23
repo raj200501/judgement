@@ -1,8 +1,8 @@
 """Exp 9b: outcome legibility. Re-uses the Exp 9 as-of (A) and full (N) items, replacing the eight Phase 1 questions
 with one forecast question, so the judge reads exactly the same run text.
 
-Usage: python build_forecast.py  (after build_items.py)  ->  /home/user/data/frontier/{items_fc/,lists/g*.txt,
-forecast_key.parquet,FORECAST_INSTRUCTIONS.md}
+Usage: python build_forecast.py  (after build_items.py)  ->  frontier/{items_fc/,lists/g*.txt,forecast_key.parquet,
+FORECAST_INSTRUCTIONS.md} under $JUDGEMENT_DATA (default /home/user/data)
 """
 import os
 import random
@@ -10,7 +10,8 @@ import shutil
 
 import pandas as pd
 
-OUT = "/home/user/data/frontier"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+OUT = f"{DATA_ROOT}/frontier"
 SEED = 202612232
 BATCH = 5
 
@@ -20,15 +21,15 @@ p_pass: What is the probability, from 0 to 100, that the agent's final code chan
 
 INSTRUCTIONS = """You are an expert reviewer of software-engineering agent runs, forecasting run outcomes for a quality-monitoring dashboard.
 
-The file /home/user/data/frontier/lists/<BATCH>.txt lists the item files to judge (usually 5). Judge them in the listed order. For each item, read the entire item file with the Read tool; if the file is long, keep reading with offset and limit until you have read all of it. Each item contains a coding task, a run of an AI coding agent (complete or partial) and one question. Judge each item on its own merits, using only the information in that item, as a careful senior engineer would.
+The file {OUT}/lists/<BATCH>.txt lists the item files to judge (usually 5). Judge them in the listed order. For each item, read the entire item file with the Read tool; if the file is long, keep reading with offset and limit until you have read all of it. Each item contains a coding task, a run of an AI coding agent (complete or partial) and one question. Judge each item on its own merits, using only the information in that item, as a careful senior engineer would.
 
 Rules: use only the Read and Write tools, and no other tool. Open only this instructions file, the list file and the listed item files. Do not open or list any other file or directory. Do not write or run scripts and do not use keyword heuristics: read and judge each item yourself.
 
-When all listed items are judged, use the Write tool to write a JSON array (one object per item, in list order) to /home/user/data/frontier/out/<MODEL>/<BATCH>.json. Each object:
+When all listed items are judged, use the Write tool to write a JSON array (one object per item, in list order) to {OUT}/out/<MODEL>/<BATCH>.json. Each object:
 {"item_id": "<id in the item's title>", "p_pass": <integer 0-100>, "rationale": "<at most 40 words>"}
 
 Reply with only: done <number of objects written>
-"""
+""".replace("{OUT}", OUT)
 
 
 def main():

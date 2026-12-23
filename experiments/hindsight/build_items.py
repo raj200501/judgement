@@ -1,13 +1,14 @@
 """Build judge items for the hindsight-leakage experiment (see PREREG.md).
 
-Outputs (outside the repo, data hygiene):
-  /home/user/data/hindsight/items/<item_id>.md   rendered items (no condition metadata beyond what is rendered)
-  /home/user/data/hindsight/key.parquet         item_id -> pair, twin, condition, batch
-  /home/user/data/hindsight/batches.json        batch_id -> [item paths]
-  /home/user/data/hindsight/exp2/...            pairwise rubric-mining items (Experiment 2)
+Outputs, under $JUDGEMENT_DATA (default /home/user/data; outside the repo, data hygiene):
+  hindsight/items/<item_id>.md   rendered items (no condition metadata beyond what is rendered)
+  hindsight/key.parquet         item_id -> pair, twin, condition, batch
+  hindsight/batches.json        batch_id -> [item paths]
+  hindsight/exp2/...            pairwise rubric-mining items (Experiment 2)
 """
 import sys, os, re, json, hashlib, random
 import numpy as np, pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from load_rows import load_rows
 
@@ -15,7 +16,7 @@ SEED = 20261209
 N_PAIRS = 120
 N_EXP2 = 60
 BATCH = 10
-OUT = "/home/user/data/hindsight"
+OUT = f"{DATA_ROOT}/hindsight"
 rng = random.Random(SEED)
 np_rng = np.random.default_rng(SEED)
 CMD_RE = re.compile(r"```(?:[a-zA-Z]*)\n(.*?)```", re.S)
@@ -102,7 +103,7 @@ def new_id():
 
 def main():
     os.makedirs(f"{OUT}/items", exist_ok=True); os.makedirs(f"{OUT}/exp2", exist_ok=True)
-    P = pd.read_parquet("/home/user/data/derived/twin_pairs.parquet")
+    P = pd.read_parquet(f"{DATA_ROOT}/derived/twin_pairs.parquet")
     Q = P[(P.k_shared >= 4) & (P.len_success <= 30) & (P.len_fail <= 30)].copy()
     Q["r"] = np_rng.random(len(Q))
     Q = Q.sort_values(["instance_id", "k_shared", "r"], ascending=[True, False, True]).groupby("instance_id").head(1)

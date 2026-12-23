@@ -7,6 +7,7 @@ Secondary: q2, q4 (factual control), q5.
 """
 import os, json, glob
 import numpy as np, pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, "results"); os.makedirs(RES, exist_ok=True)
 rng = np.random.default_rng(20261217)
 LABELS = ["q1", "q3", "q2", "q4", "q5"]
@@ -60,9 +61,9 @@ def holm(ps):
 
 
 def main():
-    O6 = load("/home/user/data/implicit", "opus", "o*.json"); O6 = O6[O6.ptype == "OPP"]
-    H6 = load("/home/user/data/implicit", "haiku"); H6 = H6[H6.ptype == "OPP"]
-    E1 = load("/home/user/data/hindsight", "opus")
+    O6 = load(f"{DATA_ROOT}/implicit", "opus", "o*.json"); O6 = O6[O6.ptype == "OPP"]
+    H6 = load(f"{DATA_ROOT}/implicit", "haiku"); H6 = H6[H6.ptype == "OPP"]
+    E1 = load(f"{DATA_ROOT}/hindsight", "opus")
     E1 = E1[(E1.cond == "none") & (~E1["asof"].astype(bool))]
     WO6, WH6, WE1 = wide(O6), wide(H6), wide(E1)
     pooled = pd.concat([WO6, WE1])

@@ -6,11 +6,12 @@ import sys
 import numpy as np
 import pandas as pd
 
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from nc_lib import CLAIM_RE, HEDGE_RE, STRONG_CLAIM_RE, TESTPASS_RE  # noqa: E402
 
-D = "/home/user/data/derived/provable_nulls"
+D = f"{DATA_ROOT}/derived/provable_nulls"
 SEED, N = 20261209, 20
 
 

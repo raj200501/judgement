@@ -1,8 +1,10 @@
 import pandas as pd, numpy as np
-ft = pd.read_parquet('/home/user/data/derived/nebius_features.parquet')
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+ft = pd.read_parquet(f'{DATA_ROOT}/derived/nebius_features.parquet')
 d = ft[ft.model_name=='swe-agent-llama-70b'].reset_index(drop=True)
 d['y'] = d.target.astype(float); cnt = d.groupby('instance_id').size(); d = d[d.instance_id.map(cnt)>=4].reset_index(drop=True)
-S = pd.read_parquet('/home/user/data/derived/nebius_step_feats.parquet'); S = S[S.model=='swe-agent-llama-70b']; S = S[S.instance_id.map(cnt).fillna(0)>=4]
+S = pd.read_parquet(f'{DATA_ROOT}/derived/nebius_step_feats.parquet'); S = S[S.model=='swe-agent-llama-70b']; S = S[S.instance_id.map(cnt).fillna(0)>=4]
 def fe(y, b, g):
     yd = y - y.groupby(g).transform('mean'); bd = b - b.groupby(g).transform('mean'); den = (bd**2).sum()
     beta = (bd*yd).sum()/den; res = yd - beta*bd

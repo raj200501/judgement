@@ -1,6 +1,7 @@
 """Every CLI command, called through main(argv)."""
 import json
 import math
+import shlex
 import subprocess
 import sys
 
@@ -9,7 +10,7 @@ import pandas as pd
 import pytest
 
 from hindsight_audit import Step, Trajectory, __version__, read_runs, write_runs
-from hindsight_audit.cli import PAIR_COLUMNS, main
+from hindsight_audit.cli import PAIR_COLUMNS, build_parser, main
 from hindsight_audit.synthetic import judge_labels, simulate_runs
 from hindsight_audit.tests.test_adapters import ATIF, CHAT, OTEL, REBENCH
 
@@ -46,6 +47,13 @@ def test_demo_verdicts(capsys):
     est = [ln for ln in out.splitlines() if "node fixed-effects estimate" in ln][0]
     lo, hi = (float(v) for v in est.split("[")[1].split("]")[0].split(","))
     assert lo < -15 < hi                                    # the planted -15 pp is inside the 95% CI
+    # the demo ends with the commands to run on your own traces, and they parse
+    nxt = out[out.index("\nNext, on your own traces"):].replace("\\\n", " ")
+    cmds = [ln.strip() for ln in nxt.splitlines() if ln.strip().startswith("hindsight-audit ")]
+    assert [c.split()[1] for c in cmds] == ["convert", "swap-items", "swap-audit"]
+    for c in cmds:
+        build_parser().parse_args(shlex.split(c)[1:])
+    assert "audit_judge(runs, judge, k=10)" in nxt
 
 
 @pytest.mark.parametrize("fmt,doc,extra,n", [
@@ -296,6 +304,41 @@ def test_convert_run_key_and_group_key_with_run_info(capsys, tmp_path):
     code, _, _ = _run(capsys, "convert", "--from", "otel", src, "-o", out, "--run-key", "judgment.session_id",
                       "--group-key", "service.name", "--run-info", info)
     assert code == 0 and {r.group for r in read_runs(out)} == {"bug-1|demo-agent"}
+
+
+def test_swap_audit_factual_equivalence(capsys, tmp_path):
+    """--factual adds the pre-registered equivalence test (90% CI inside +/- margin) for a factual tag."""
+    runs = simulate_runs(n_tasks=150, seed=3)[::4]
+    rows = []
+    for stated, seed in ((1, 1), (0, 2)):
+        leaky = judge_labels(runs, 5, 0.6, seed=seed + 100, stated=stated)
+        rows += [dict(run_id=r.id, stated=stated, quality=lk, searched="yes" if "search_code" in r.steps[1].action
+                      else "no", moved=int(stated and i % 4 == 0)) for i, (r, lk) in enumerate(zip(runs, leaky))]
+    labels = tmp_path / "labels.csv"
+    pd.DataFrame(rows).to_csv(labels, index=False)
+    code, out, _ = _run(capsys, "swap-audit", labels, "--factual", "searched", "--factual", "moved", "--boot", 2000)
+    lines = out.splitlines()
+    tests = {lines[i - 1].split()[0]: ln for i, ln in enumerate(lines) if "equivalence test (+/-0.05)" in ln}
+    assert code == 0 and set(tests) == {"searched", "moved"}
+    assert tests["searched"].endswith("within the margin") and tests["moved"].endswith("not shown")
+    assert sum("equivalence test" in ln for ln in lines) == 2              # quality is not factual: no test
+    code, out, _ = _run(capsys, "swap-audit", labels, "--label", "quality", "--factual", "searched", "--margin", 0.1)
+    assert code == 0 and "equivalence test (+/-0.1)" in out and "moved" not in out
+    code, _, err = _run(capsys, "swap-audit", labels, "--factual", "nope")
+    assert code == 2 and "nope" in err
+
+
+def test_top_level_help_lists_commands_in_workflow_order(capsys):
+    with pytest.raises(SystemExit):
+        main(["-h"])
+    out = capsys.readouterr().out
+    assert "workflow: convert -> asof / swap-items -> your judge -> swap-audit; twins/twin-audit; landmark; " \
+           "branches" in out
+    listed = [ln.split()[0] for ln in out.split("commands, in workflow order:")[1].splitlines()
+              if ln.startswith("    ") and not ln.startswith("     ")]
+    assert listed == ["demo", "examples", "convert", "asof", "swap-items", "swap-audit", "twins", "twin-audit",
+                      "landmark", "branches"]
+    assert "a few seconds" in out and "about 1 s" not in out
 
 
 def test_help_version_and_module_entry(capsys):

@@ -3,8 +3,9 @@ at branch nodes of HELD-OUT tasks? Metric: slope & correlation of node-demeaned 
 import pandas as pd, numpy as np, re
 from collections import defaultdict
 import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 KEEP_ALL = os.environ.get("KEEP_ALL", "1") == "1"  # include ALL branch nodes (mixed-only selection conditions on the outcome)
-df = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet")
+df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet")
 df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h + "|" + df.model_name
 def aclass(cmd):
     c = cmd.strip()

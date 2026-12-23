@@ -1,13 +1,14 @@
 """Exp 6 item builder (see PREREG.md): OPP twins (350) + SAME twins (100 S/S + 100 F/F), Exp 1 'none' rendering."""
 import sys, os, json, hashlib, random
 import numpy as np, pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "hindsight"))
 from load_rows import load_rows
 from build_items import steps_of, get_issue, render_item
 
 SEED = 20261213
-OUT = "/home/user/data/implicit"
+OUT = f"{DATA_ROOT}/implicit"
 BATCH = 10
 rng = random.Random(SEED); np_rng = np.random.default_rng(SEED)
 new_id = lambda: hashlib.sha1(str(rng.random()).encode()).hexdigest()[:10]
@@ -18,11 +19,11 @@ def one_per_task(Q):
 
 def main():
     for d in ("items", "lists", "out/haiku", "out/opus"): os.makedirs(f"{OUT}/{d}", exist_ok=True)
-    used = set(pd.read_parquet("/home/user/data/hindsight/key.parquet").instance_id)
-    T = pd.read_parquet("/home/user/data/derived/twin_pairs.parquet")
+    used = set(pd.read_parquet(f"{DATA_ROOT}/hindsight/key.parquet").instance_id)
+    T = pd.read_parquet(f"{DATA_ROOT}/derived/twin_pairs.parquet")
     O = one_per_task(T[(T.k_shared >= 4) & (T.len_success <= 40) & (T.len_fail <= 40) & ~T.instance_id.isin(used)])
     O = O.sort_values("instance_id").reset_index(drop=True)
-    P = pd.read_parquet("/home/user/data/derived/same_twins.parquet")
+    P = pd.read_parquet(f"{DATA_ROOT}/derived/same_twins.parquet")
     P = P[(P.k_shared >= 4) & (P.len_a <= 40) & (P.len_b <= 40) & ~P.instance_id.isin(used | set(O.instance_id))]
     SS = one_per_task(P[P.y == 1]).sample(100, random_state=SEED)
     FF = one_per_task(P[P.y == 0])
@@ -73,7 +74,9 @@ def main():
             items.loc[i, "batch"] = bid; items.loc[i, "pos"] = pos
         open(f"{OUT}/lists/{bid}.txt", "w").write("\n".join(f"{OUT}/items/{items.item_id[i]}.md" for i in idx) + "\n")
     items.to_parquet(f"{OUT}/key.parquet")
-    instr = open("/home/user/data/hindsight/JUDGE_INSTRUCTIONS.md").read().replace("/home/user/data/hindsight/", f"{OUT}/")
+    # point the instructions at OUT, whether they name $JUDGEMENT_DATA or the original root (as the committed copy does)
+    instr = open(f"{DATA_ROOT}/hindsight/JUDGE_INSTRUCTIONS.md").read()
+    instr = instr.replace(f"{DATA_ROOT}/hindsight/", f"{OUT}/").replace("/home/user/data/hindsight/", f"{OUT}/")
     open(f"{OUT}/JUDGE_INSTRUCTIONS.md", "w").write(instr)
     print("pairs:", pd.Series([p["ptype"] for p in pairs]).value_counts().to_dict(), "items:", len(K), "batches:", nb)
     print("k:", K.groupby("pair_id").k.first().describe().round(1).to_dict())

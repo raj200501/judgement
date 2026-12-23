@@ -18,7 +18,8 @@ import re
 import numpy as np
 import pandas as pd
 
-DATA = "/home/user/data/frontier"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA = f"{DATA_ROOT}/frontier"
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "results")
 SEED = 20261228

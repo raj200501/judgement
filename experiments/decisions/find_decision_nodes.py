@@ -3,6 +3,7 @@ sibling branches take DIFFERENT action classes next, each followed by >= MIN_RUN
 import sys, os, re
 import pandas as pd, numpy as np
 from collections import defaultdict
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pilot"))
 MIN_RUNS = int(os.environ.get("MIN_RUNS", "3"))
 def aclass(cmd):
@@ -18,7 +19,7 @@ def aclass(cmd):
     if nm == "edit": return "edit"
     if nm == "submit": return "submit"
     return "other"
-df = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet").reset_index().rename(columns={"index": "row"})
+df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet").reset_index().rename(columns={"index": "row"})
 df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h + "|" + df.model_name
 out = []
 for ctx, g in df.groupby("ctx"):
@@ -61,4 +62,4 @@ print("models:", O.model.value_counts().to_dict())
 print("informative (any success in either branch):", int(((O.s_A + O.s_B) > 0).sum()))
 pairs = O.apply(lambda r: tuple(sorted([r.class_A, r.class_B])), axis=1).value_counts()
 print(pairs.head(15).to_string())
-O.to_parquet("/home/user/data/derived/decision_nodes.parquet")
+O.to_parquet(f"{DATA_ROOT}/derived/decision_nodes.parquet")

@@ -2,7 +2,9 @@
 Adds: landmark within-task estimator (action class taken AT step t, among runs alive at t; strata task x t) and placebo-free ever-exposure."""
 import pandas as pd, numpy as np, re
 from collections import defaultdict
-df = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet")
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet")
 df = df[df.model_name=="swe-agent-llama-70b"].reset_index(drop=True)
 df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h
 def aclass(cmd):

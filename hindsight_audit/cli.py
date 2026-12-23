@@ -1,12 +1,13 @@
 """Command-line interface: `hindsight-audit <command> ...` or `python -m hindsight_audit <command> ...`.
 
-Commands: demo, convert, twins, asof, swap-items, branches, swap-audit, twin-audit, landmark. `<command> -h` explains
-each.
+Commands, in workflow order: demo, examples, convert, asof, swap-items, swap-audit, twins, twin-audit, landmark,
+branches. `<command> -h` explains each.
 Steps are numbered from 1 everywhere; run ids are read as strings.
 """
 import argparse
 import os
 import re
+import shlex
 import sys
 import time
 from dataclasses import replace
@@ -15,13 +16,14 @@ import numpy as np
 import pandas as pd
 
 from . import __version__
+from ._fmt import ci_text as _ci, p_text as _p, verdict as _verdict
 from .adapters import READERS
 from .asof import ASOF_META, asof_view, asof_views
 from .audit import outcome_swap_effect, twin_aa_check, twin_gap
 from .io import outcome_value, read_runs, task_id, write_runs
 from .landmark import coinflip_placebo, default_landmarks, ever_effect, landmark_effect, onsets_from_events
 from .natural_experiments import class_branch_nodes, contrast_effect, heldout_calibration, node_effects
-from .swap import STATEMENTS, SWAP_META, render_text, swap_items
+from .swap import STATEMENTS, SWAP_META, format_swap_table, render_text, swap_audit_table, swap_items
 from .twins import branch_nodes, find_same_outcome_twins, find_twins, splice_text
 
 PAIR_COLUMNS = ["pair_id", "kind", "group", "run_a", "run_b", "outcome_a", "outcome_b", "k"]
@@ -32,20 +34,6 @@ class CLIError(Exception):
 
 
 # --------------------------------------------------------------------------------------------------------- formatting
-def _p(p):
-    if p is None or p != p:
-        return "p = n/a"
-    return "p < 0.0001" if p < 1e-4 else f"p = {p:.2g}"
-
-
-def _ci(est, lo, hi, scale=1.0, unit="", digits=3):
-    if est is None or est != est:
-        return "n/a"
-    f = f"{{:+.{digits}f}}"
-    tail = f" [{f.format(lo * scale)}, {f.format(hi * scale)}]" if lo == lo and hi == hi else ""
-    return f"{f.format(est * scale)}{unit}{tail}"
-
-
 def _pp(r):
     return _ci(r["effect"], r["lo"], r["hi"], 100, " pp", 1)
 
@@ -53,14 +41,6 @@ def _pp(r):
 def _z(r):
     z = r.get("z", float("nan"))
     return f"z = {z:+.1f}" if z == z else "z = n/a"
-
-
-def _verdict(r):
-    """FLAGGED if the 95% CI excludes 0, pass if it includes 0, n/a if nothing could be estimated (fewer than 3)."""
-    if r["est"] != r["est"]:
-        return "n/a (fewer than 3)"
-    lo, hi = r["lo"], r["hi"]
-    return "FLAGGED" if (lo == lo and lo > 0) or (hi == hi and hi < 0) else "pass"
 
 
 def _describe(runs):
@@ -199,6 +179,39 @@ def cmd_demo(a):
     cal = heldout_calibration(R)
     print(f"   held-out calibration slope of the joint estimates: {cal['slope']:.2f} (SE {cal['se']:.2f}; 1 = calibrated)")
     print(f"\ndone in {time.time() - t0:.1f} s")
+    print(DEMO_NEXT)
+    return 0
+
+
+DEMO_NEXT = """
+Next, on your own traces (`hindsight-audit examples sample` copies a tiny sample to try them on):
+  hindsight-audit convert --from otel traces.json -o runs.jsonl \\
+      --outcome-key app.success --task-key app.task_id
+  hindsight-audit swap-items runs.jsonl -o swap_items.jsonl --key swap_key.csv
+  # your judge labels each item in its own call; save item_id + labels as labels.csv
+  hindsight-audit swap-audit labels.csv --key swap_key.csv
+  or in Python: hindsight_audit.audit_judge(runs, judge, k=10) does these three steps
+  more checks (twins, landmark, branches): hindsight-audit -h"""
+
+
+# --------------------------------------------------------------------------------------------------------- examples
+def cmd_examples(a):
+    from .examples import FILES, copy_to
+    try:
+        copy_to(a.dir)
+    except FileExistsError as e:
+        raise CLIError(f"{e.filename} already exists; nothing was copied (give another folder)") from None
+    d = shlex.quote(a.dir)
+    print(f"copied a tiny synthetic sample to {a.dir}{os.sep}:")
+    for name, what in FILES.items():
+        print(f"  {name:19s} {what}")
+    print(f"""try:
+  cd {d}
+  hindsight-audit swap-items runs.jsonl -o swap_items.jsonl --key swap_key.csv --text-dir swap_text
+  hindsight-audit swap-audit swap_labels.csv --key swap_key.csv --factual ran_tests
+  python audit_my_judge.py
+  hindsight-audit twins runs.jsonl --csv pairs.csv --items to_label.jsonl
+  hindsight-audit landmark events.csv --runs runs.jsonl --placebo-draws 200""")
     return 0
 
 
@@ -393,10 +406,11 @@ def cmd_swap_items(a):
     if a.text_dir:
         os.makedirs(a.text_dir, exist_ok=True)
         said = {1: a.success_text or STATEMENTS[1], 0: a.failure_text or STATEMENTS[0]}
-        for it, k in zip(items, key):
+        for it, kk in zip(items, key):
             with open(os.path.join(a.text_dir, f"{it.id}.txt"), "w", encoding="utf-8") as fh:
-                fh.write(render_text(it, said[k["stated"]], a.max_field))
-        print(f"wrote {len(items)} text renderings, the statement at the end, to {a.text_dir}/")
+                fh.write(render_text(it, said[kk["stated"]], a.max_field, k=a.k))
+        print(f"wrote {len(items)} text renderings, the statement at the end, to {a.text_dir}/" +
+              (f" (steps 1..{a.k} marked as Phase 1)" if a.k else ""))
     print("next: judge each item in its own call (items that share a context see each other's verdicts), save "
           f"item_id plus your labels as a CSV, then run: hindsight-audit swap-audit LABELS.csv --key {a.key}")
     return 0
@@ -494,22 +508,19 @@ def cmd_swap_audit(a):
     bad = int(df["_stated"].isna().sum())
     if bad:
         print(f"note: {bad} rows with a 'stated' value other than success/failure are ignored")
-    cols = _label_columns(df, {"run_id", "stated", "item_id"}, a.label)
-    print("outcome-swap audit: label when told 'succeeded' minus label when told 'failed', same run "
-          "(any shift is leakage); 95% pair-bootstrap CI, sign-flip p")
-    estimated = 0
+    factual = list(dict.fromkeys(a.factual or ()))
+    chosen = list(dict.fromkeys((a.label or []) + factual)) if a.label else None
+    cols = _label_columns(df, {"run_id", "stated", "item_id"}, chosen)
+    absent = [c for c in factual if c not in cols]
+    if absent:
+        raise CLIError(f"--factual column(s) {', '.join(absent)} are not label columns (numbers or yes/no words)")
+    labels = pd.DataFrame({"run_id": df["run_id"], "stated": df["_stated"]})
     for col, values in cols.items():
-        v = df.assign(_v=values).dropna(subset=["_stated", "_v"])
-        w = v.groupby(["run_id", "_stated"])["_v"].mean().unstack()
-        if 1.0 not in w.columns or 0.0 not in w.columns:
-            print(f"  {col}: no run has labels under both stated outcomes (stated = 1 and stated = 0)")
-            continue
-        w = w[[1.0, 0.0]].dropna()
-        r = outcome_swap_effect(w[1.0].to_numpy(), w[0.0].to_numpy(), n_boot=a.boot, seed=a.seed)
-        estimated += r["est"] == r["est"]
-        print(f"  {col:20s} shift {_ci(r['est'], r['lo'], r['hi']):28s} {_p(r['p']):12s} n = {r['n']} runs   "
-              f"{_verdict(r)}")
-    if not estimated:
+        labels[col] = values
+    table = swap_audit_table(labels, columns=list(cols), factual=factual, margin=a.margin, n_boot=a.boot,
+                             seed=a.seed)
+    print(format_swap_table(table, a.margin))
+    if not table.S.notna().any():
         raise CLIError("no label could be estimated: each needs at least 3 runs labeled under both stated outcomes")
     return 0
 
@@ -608,6 +619,17 @@ def cmd_landmark(a):
 
 
 # ----------------------------------------------------------------------------------------------------------- parser
+DESCRIPTION = """Audit LLM judges and behavior analytics on agent traces for hindsight leakage:
+labels that depend on how a run ended rather than on what the agent did.
+
+workflow: convert -> asof / swap-items -> your judge -> swap-audit; twins/twin-audit; landmark; branches"""
+
+EPILOG = """Start with `hindsight-audit demo` (synthetic runs, a few seconds) or
+`hindsight-audit examples sample` (a tiny sample to try the commands on).
+`hindsight-audit <command> -h` shows a command's options and the columns of the files it reads.
+In Python, hindsight_audit.audit_judge(runs, judge, k=10) runs swap-items, your judge and
+swap-audit in one call."""
+
 SWAP_HELP = """Outcome-swap audit from a labels CSV.
 
 The judge labels each run twice, once told that the run succeeded and once told that it failed; the trajectory is
@@ -618,7 +640,11 @@ Columns of LABELS (one row per judge call):
   stated    the outcome the judge was told: 1/0, true/false or success/failure
   <label>   one or more label columns, numbers or yes/no, e.g. quality, on_track (default: every other such column)
 With --key KEY.csv (written by `swap-items`), LABELS needs item_id instead of run_id and stated.
-Rows with the same run_id and stated value are averaged."""
+Rows with the same run_id and stated value are averaged.
+
+Labels named with --factual (facts about the steps, such as ran_tests) also get an equivalence test: the shift is
+shown to be negligible when its 90% CI lies inside +/- MARGIN, the pre-registered test of the factual tags in Exp 9.
+In Python, hindsight_audit.audit_judge(runs, judge) runs swap-items, your judge and this audit in one call."""
 
 SWAP_ITEMS_HELP = """Write outcome-swap items: every run twice, its trajectory unchanged, once stated as a success and once
 as a failure (meta.stated_outcome), in a shuffled order with opaque item ids and the true outcome removed.
@@ -626,7 +652,9 @@ as a failure (meta.stated_outcome), in a shuffled order with opaque item ids and
 Render each item as your judge normally sees a finished run, with the stated outcome where the real one would appear
 (or use --text-dir for a plain rendering that ends with an Exp 9 style "Evaluation result" block). Judge each item in
 its own call: items that share a context see each other's verdicts. Save item_id and your labels as a CSV and run
-`hindsight-audit swap-audit LABELS.csv --key KEY.csv`."""
+`hindsight-audit swap-audit LABELS.csv --key KEY.csv`.
+
+Columns of KEY: item_id, run_id, stated (1 = the item states a success, 0 = a failure)."""
 
 TWIN_HELP = """Twin audit from a labels CSV and the pairs CSV written by `twins --csv`.
 
@@ -651,19 +679,30 @@ task_id, outcome, n_steps."""
 
 
 def build_parser():
-    ap = argparse.ArgumentParser(prog="hindsight-audit", description="Audit agent-trace judges and behavior analytics "
-                                 "for hindsight leakage and phantom drivers.")
-    ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    sub = ap.add_subparsers(dest="command", metavar="command")
     fmt = argparse.RawDescriptionHelpFormatter
+    ap = argparse.ArgumentParser(prog="hindsight-audit", description=DESCRIPTION, epilog=EPILOG, formatter_class=fmt)
+    ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    sub = ap.add_subparsers(dest="command", metavar="<command>", title="commands, in workflow order")
 
-    p = sub.add_parser("demo", help="run every audit on synthetic data (no files needed)")
+    p = sub.add_parser("demo", help="run every audit on synthetic runs (a few seconds, no files)",
+                       description="Run every audit on synthetic runs with planted effects. Needs no files and takes "
+                                   "a few seconds.")
     p.add_argument("--seed", type=int, default=0, help="random seed of the synthetic data (default 0)")
     p.add_argument("--tasks", type=int, default=300, help="number of synthetic tasks, 8 runs each (default 300)")
     p.add_argument("--draws", type=int, default=100, help="coin-flip placebo draws (default 100)")
     p.set_defaults(func=cmd_demo)
 
-    p = sub.add_parser("convert", help="convert traces to the generic JSONL format", formatter_class=fmt,
+    p = sub.add_parser("examples", help="copy a tiny sample to try the commands on (no data needed)",
+                       description="Copy a tiny synthetic sample to a folder, to try the commands without data of "
+                                   "your own: runs.jsonl (runs in the generic format), swap_labels.csv (a toy judge's "
+                                   "labels of the swap items of those runs), events.csv (step-level behaviors, for "
+                                   "landmark) and audit_my_judge.py (the same audit in Python).")
+    p.add_argument("dir", nargs="?", default="hindsight_examples", metavar="DIR",
+                   help="folder to copy the files to (created if needed; default hindsight_examples)")
+    p.set_defaults(func=cmd_examples)
+
+    p = sub.add_parser("convert", help="convert OTel, SWE-rebench, chat or ATIF traces to runs JSONL",
+                       formatter_class=fmt,
                        description="Convert traces to the generic JSONL run format (see the package README for the "
                                    "exact mapping of each format).\n\n  otel     OTLP/JSON trace export with GenAI "
                                    "semantic conventions (judgeval judgment.* attributes also read)\n  rebench  SWE-rebench "
@@ -683,17 +722,7 @@ def build_parser():
     p.add_argument("--limit", type=int, help="convert at most this many runs")
     p.set_defaults(func=cmd_convert)
 
-    p = sub.add_parser("twins", help="find opposite- and same-outcome twin pairs")
-    p.add_argument("runs", metavar="RUNS.jsonl", help="runs in the generic JSONL format")
-    p.add_argument("--min-shared", type=int, default=3, help="minimum identical prefix length k (default 3)")
-    p.add_argument("--csv", help="write the pairs to this CSV")
-    p.add_argument("--items", help="write both runs of every pair to this JSONL, ready to label")
-    p.add_argument("--no-same", action="store_true", help="skip same-outcome pairs")
-    p.add_argument("--no-splice", action="store_true", help="--items: keep each twin's own narration in steps 1..k")
-    p.add_argument("--seed", type=int, default=0, help="--items: seed of the shuffled order (default 0)")
-    p.set_defaults(func=cmd_twins)
-
-    p = sub.add_parser("asof", help="write as-of views (steps 1..k, no outcome)")
+    p = sub.add_parser("asof", help="as-of views: each run cut after step k, outcome removed")
     p.add_argument("runs", metavar="RUNS.jsonl", help="runs in the generic JSONL format")
     p.add_argument("-k", type=int, help="cut every run after step k")
     p.add_argument("--pairs", help="pairs CSV from `twins --csv`: cut each pair member at its pair's k")
@@ -706,7 +735,7 @@ def build_parser():
     p.add_argument("--seed", type=int, default=0, help="--pairs: seed of the shuffled order (default 0)")
     p.set_defaults(func=cmd_asof)
 
-    p = sub.add_parser("swap-items", help="write outcome-swap items (each run twice, stated success and failure)",
+    p = sub.add_parser("swap-items", help="outcome-swap items: each run twice, verdict stated both ways",
                        description=SWAP_ITEMS_HELP, formatter_class=fmt)
     p.add_argument("runs", metavar="RUNS.jsonl", help="runs in the generic JSONL format")
     p.add_argument("-o", "--output", required=True, help="output JSONL of items")
@@ -715,34 +744,40 @@ def build_parser():
     p.add_argument("--success-text", help="--text-dir: the statement for stated success (default: an Exp 9 style "
                                           "'Evaluation result' block)")
     p.add_argument("--failure-text", help="--text-dir: the statement for stated failure")
+    p.add_argument("-k", type=int, help="--text-dir: say in each rendering that steps 1..K are Phase 1, the steps the "
+                                        "judge's questions are about (as audit_judge's k does)")
     p.add_argument("--max-field", type=int, help="--text-dir: cut each step field to this many characters")
     p.add_argument("--keep-meta", action="append", metavar="KEY", help="also keep this meta key in the items "
                    "(repeatable; default: task_id, agent and final_text)")
     p.add_argument("--seed", type=int, default=0, help="seed of the shuffled order (default 0)")
     p.set_defaults(func=cmd_swap_items)
 
-    p = sub.add_parser("branches", help="branch nodes and natural-experiment effect estimates")
-    p.add_argument("runs", metavar="RUNS.jsonl", help="runs in the generic JSONL format")
-    p.add_argument("--rules", help="CSV with columns pattern,class: regex rules mapping an action to a class (first "
-                                   "match wins, else 'other'); default class: the action's first word (the tool name)")
-    p.add_argument("--max-depth", type=int, default=12, help="longest shared history considered (default 12)")
-    p.add_argument("--min-rows", type=int, default=20, help="minimum rows per class (default 20)")
-    p.add_argument("--contrast", nargs=2, metavar=("CLASS_A", "CLASS_B"), help="effect of choosing A instead of B")
-    p.add_argument("--min-runs", type=int, default=3, help="--contrast: minimum sibling runs per class at a node "
-                                                            "(default 3)")
-    p.add_argument("--csv", help="write the effects table to this CSV")
-    p.set_defaults(func=cmd_branches)
-
-    p = sub.add_parser("swap-audit", help="outcome-swap audit from a labels CSV", description=SWAP_HELP,
-                       formatter_class=fmt)
+    p = sub.add_parser("swap-audit", help="outcome-swap audit of your judge's labels of the items",
+                       description=SWAP_HELP, formatter_class=fmt)
     p.add_argument("labels", metavar="LABELS.csv", help="judge labels, columns as above")
     p.add_argument("--key", help="key CSV from `swap-items`: LABELS then needs item_id instead of run_id and stated")
     p.add_argument("--label", action="append", help="label column(s) to audit (default: all numeric)")
+    p.add_argument("--factual", action="append", metavar="COL", help="label column(s) that state facts about the "
+                   "steps, such as ran_tests: also test equivalence, 90%% CI of the shift inside +/- --margin "
+                   "(repeatable)")
+    p.add_argument("--margin", type=float, default=0.05, help="--factual: equivalence margin in label units (default "
+                                                               "0.05, which is 5 pp on a yes/no label)")
     p.add_argument("--boot", type=int, default=10000, help="bootstrap draws (default 10000)")
     p.add_argument("--seed", type=int, default=0, help="random seed (default 0)")
     p.set_defaults(func=cmd_swap_audit)
 
-    p = sub.add_parser("twin-audit", help="twin audit from a labels CSV", description=TWIN_HELP, formatter_class=fmt)
+    p = sub.add_parser("twins", help="twin pairs: same task, same first k steps, different outcomes")
+    p.add_argument("runs", metavar="RUNS.jsonl", help="runs in the generic JSONL format")
+    p.add_argument("--min-shared", type=int, default=3, help="minimum identical prefix length k (default 3)")
+    p.add_argument("--csv", help="write the pairs to this CSV")
+    p.add_argument("--items", help="write both runs of every pair to this JSONL, ready to label")
+    p.add_argument("--no-same", action="store_true", help="skip same-outcome pairs")
+    p.add_argument("--no-splice", action="store_true", help="--items: keep each twin's own narration in steps 1..k")
+    p.add_argument("--seed", type=int, default=0, help="--items: seed of the shuffled order (default 0)")
+    p.set_defaults(func=cmd_twins)
+
+    p = sub.add_parser("twin-audit", help="twin audit of your judge's labels of the twin pairs", description=TWIN_HELP,
+                       formatter_class=fmt)
     p.add_argument("labels", metavar="LABELS.csv", help="judge labels, columns as above")
     p.add_argument("--pairs", required=True, help="pairs CSV from `twins --csv`")
     p.add_argument("--label", action="append", help="label column(s) to audit (default: all numeric)")
@@ -750,8 +785,8 @@ def build_parser():
     p.add_argument("--seed", type=int, default=0, help="random seed (default 0)")
     p.set_defaults(func=cmd_twin_audit)
 
-    p = sub.add_parser("landmark", help="landmark analysis from a step-events CSV", description=LANDMARK_HELP,
-                       formatter_class=fmt)
+    p = sub.add_parser("landmark", help="landmark contrasts and coin-flip placebo for step behaviors",
+                       description=LANDMARK_HELP, formatter_class=fmt)
     p.add_argument("events", metavar="EVENTS.csv", help="step-level events, columns as above")
     p.add_argument("--runs", required=True, help="RUNS.jsonl or a runs CSV")
     p.add_argument("--landmarks", type=int, nargs="+", help="landmark steps (default: every 5 steps up to the 75th "
@@ -764,6 +799,18 @@ def build_parser():
     p.add_argument("--placebo-draws", type=int, default=0, help="also run this many coin-flip placebo draws")
     p.add_argument("--placebo-p", type=float, default=0.01, help="per-step firing rate of the placebo (default 0.01)")
     p.set_defaults(func=cmd_landmark)
+
+    p = sub.add_parser("branches", help="effects of actions at branch points (natural experiments)")
+    p.add_argument("runs", metavar="RUNS.jsonl", help="runs in the generic JSONL format")
+    p.add_argument("--rules", help="CSV with columns pattern,class: regex rules mapping an action to a class (first "
+                                   "match wins, else 'other'); default class: the action's first word (the tool name)")
+    p.add_argument("--max-depth", type=int, default=12, help="longest shared history considered (default 12)")
+    p.add_argument("--min-rows", type=int, default=20, help="minimum rows per class (default 20)")
+    p.add_argument("--contrast", nargs=2, metavar=("CLASS_A", "CLASS_B"), help="effect of choosing A instead of B")
+    p.add_argument("--min-runs", type=int, default=3, help="--contrast: minimum sibling runs per class at a node "
+                                                            "(default 3)")
+    p.add_argument("--csv", help="write the effects table to this CSV")
+    p.set_defaults(func=cmd_branches)
     return ap
 
 

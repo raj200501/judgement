@@ -2,6 +2,7 @@
 import glob
 import json
 import math
+import os
 
 import pytest
 
@@ -162,7 +163,8 @@ def test_rebench_mapping(tmp_path):
     assert [len(x.steps) for x in read_rebench(p)] == [5, 5]
 
 
-REBENCH_DATA = sorted(glob.glob("/home/user/data/swe_rebench_lb/python_spring2026/*.parquet"))
+DATA = os.environ.get("JUDGEMENT_DATA", "/home/user/data")        # local copies of the public datasets
+REBENCH_DATA = sorted(glob.glob(os.path.join(DATA, "swe_rebench_lb", "python_spring2026", "*.parquet")))
 
 
 @pytest.mark.skipif(not REBENCH_DATA, reason="SWE-rebench leaderboard parquet files not present")

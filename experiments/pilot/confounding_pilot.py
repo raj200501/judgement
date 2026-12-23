@@ -1,6 +1,8 @@
 import pandas as pd, numpy as np
 from scipy import stats
-df = pd.read_parquet("/home/user/data/derived/nebius_features.parquet")
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_features.parquet")
 df["y"] = df.target.astype(float)
 B = {
  "created_repro": df.created_repro,

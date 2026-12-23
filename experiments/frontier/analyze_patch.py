@@ -1,7 +1,8 @@
 """Exp 9c analysis (legibility of the final patch), as fixed in Addendum 2 of experiments/frontier/PREREG.md.
 
-Reads /home/user/data/frontier/{patch_key.parquet,forecast_key.parquet,out/<judge>_patch/*.json,out/<judge>_fc/*.json}
-and writes experiments/frontier/results/patch_<judge>.md and patch_<judge>.csv.
+Reads frontier/{patch_key.parquet,forecast_key.parquet,out/<judge>_patch/*.json,out/<judge>_fc/*.json} under
+$JUDGEMENT_DATA (default /home/user/data) and writes experiments/frontier/results/patch_<judge>.md and
+patch_<judge>.csv.
 
 Usage: python analyze_patch.py [haiku] [opus]
 """
@@ -14,7 +15,8 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-DATA = "/home/user/data/frontier"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA = f"{DATA_ROOT}/frontier"
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
 SEED = 20261227
 B = 2000

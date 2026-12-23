@@ -1,7 +1,9 @@
 """Staggered canary: arm A = 70B, arm B = 8B (shared tasks). Sessions arrive 1/min per arm, 1 step/min.
 At calendar time tau, compare naive success among COMPLETED sessions vs true eventual success."""
 import pandas as pd, numpy as np
-ft = pd.read_parquet('/home/user/data/derived/nebius_features.parquet', columns=['instance_id','model_name','target','n_steps','verified_after_last_edit'])
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+ft = pd.read_parquet(f'{DATA_ROOT}/derived/nebius_features.parquet', columns=['instance_id','model_name','target','n_steps','verified_after_last_edit'])
 ft['L'] = ft.n_steps.clip(lower=1); ft['y'] = ft.target.astype(float)
 shared = set(ft[ft.model_name=='swe-agent-llama-8b'].instance_id)
 pools = {}

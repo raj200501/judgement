@@ -11,8 +11,9 @@ import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 RES = os.path.join(HERE, "results")
-DERIVED = "/home/user/data/derived"
-RAW = "/home/user/data/nebius_swe_agent"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DERIVED = f"{DATA_ROOT}/derived"
+RAW = f"{DATA_ROOT}/nebius_swe_agent"
 STEPS_PATH = os.path.join(DERIVED, "immortal_steps.parquet")
 MODEL = "swe-agent-llama-70b"
 MIN_RUNS = 4

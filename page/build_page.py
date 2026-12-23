@@ -82,7 +82,7 @@ intro = re.search(r"^\*(A research report.*?)\*$", SRC, re.S | re.M).group(1).re
 PAGE = r"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Phantom failure drivers</title>
+<title>Free experiments hidden in agent logs</title>
 <meta name="claude:search" content="A research report on how agent analytics and LLM judges invent failure drivers, and on free controls hidden in ordinary agent logs (trajectory twins, branch points, provable nulls) that catch them. It opens with a ruler-like chart of how much telling the judge the verdict inflates what its early-step labels predict on frontier coding-agent runs, four key figures, then the full report with its tables. Reads like a technical preprint or white paper.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">

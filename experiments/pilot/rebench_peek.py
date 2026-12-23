@@ -1,5 +1,7 @@
 import pyarrow.parquet as pq, json, glob, collections, sys
-files = sorted(glob.glob("/home/user/data/swe_rebench_lb/python_spring2026/*.parquet"))
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+files = sorted(glob.glob(f"{DATA_ROOT}/swe_rebench_lb/python_spring2026/*.parquet"))
 t = pq.read_table(files[0], columns=["instance_id","agent_config_id","canonical_model","scaffold","run_index","resolved","exit_status","trajectory"])
 row = t.slice(0,1).to_pylist()[0]
 traj = json.loads(row["trajectory"])

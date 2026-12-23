@@ -4,6 +4,7 @@ Usage: analyze.py            (writes results/summary.md, results/*.csv)"""
 import os, sys, re
 from collections import defaultdict
 import numpy as np, pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, "results"); os.makedirs(RES, exist_ok=True)
 sys.path.insert(0, os.path.join(HERE, "..", ".."))
 from hindsight_audit.natural_experiments import joint_effects, heldout_calibration
@@ -71,7 +72,7 @@ def est(C, ys, B=B):
 def fmt(e): return "n=0" if e["n"] == 0 else f"{100 * e['est']:+.1f}pp [{100 * e['lo']:+.1f}, {100 * e['hi']:+.1f}] (nodes {e['n']}, tasks {e['tasks']})"
 
 def load_openhands():
-    S = pd.read_parquet("/home/user/data/openhands/steps.parquet")
+    S = pd.read_parquet(f"{DATA_ROOT}/openhands/steps.parquet")
     S["iterlimit"] = S.exit_status.str.contains("maximum iteration", case=False).astype(float)
     return S
 
@@ -91,7 +92,7 @@ def aclass(cmd):
     return "other"
 
 def load_llama():
-    df = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet")
+    df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet")
     df = df[df.model_name == "swe-agent-llama-70b"].reset_index(drop=True)
     df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h + "|" + df.model_name
     df["classes"] = [[aclass(c) for c in cs] for cs in df.cmds]

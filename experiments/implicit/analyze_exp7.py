@@ -9,11 +9,12 @@ Usage: analyze_exp7.py [model=haiku]
 """
 import sys, os, json, glob
 import numpy as np, pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, "results"); os.makedirs(RES, exist_ok=True)
 MODEL = sys.argv[1] if len(sys.argv) > 1 else "haiku"
 rng = np.random.default_rng(20261214)
 LABELS = ["q1", "q3", "q2", "q4", "q5"]
-D6, D7 = "/home/user/data/implicit", "/home/user/data/implicit7"
+D6, D7 = f"{DATA_ROOT}/implicit", f"{DATA_ROOT}/implicit7"
 
 
 def encode(L):

@@ -2,8 +2,10 @@
 prefix of >= MIN_K steps, then diverge, with different final outcomes (one resolved, one not).
 Any judge-label difference about the SHARED prefix is an error by construction (hindsight leakage)."""
 import pandas as pd, numpy as np, itertools, json, sys
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 MIN_K = int(sys.argv[1]) if len(sys.argv) > 1 else 3
-df = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet").reset_index().rename(columns={"index": "row"})
+df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet").reset_index().rename(columns={"index": "row"})
 df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h + "|" + df.model_name
 def shared_len(a, b):
     n = 0
@@ -33,4 +35,4 @@ for ctx, g in df.groupby("ctx"):
 P = pd.DataFrame(pairs)
 print("twin pairs:", len(P), " tasks:", P.instance_id.nunique(), " models:", P.model.value_counts().to_dict())
 print("shared-prefix length:", P.k_shared.describe().round(1).to_dict())
-P.to_parquet("/home/user/data/derived/twin_pairs.parquet"); print("saved")
+P.to_parquet(f"{DATA_ROOT}/derived/twin_pairs.parquet"); print("saved")

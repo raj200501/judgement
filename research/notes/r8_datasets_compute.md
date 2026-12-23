@@ -29,7 +29,7 @@ Characters-to-tokens: measured ≈3.0–3.4 chars/token on tool output and ≈3.
   - **Fix (user action):** save a valid HF read token in the environment's network secrets, and accept the gate terms on the HF website for `PatronusAI/TRAIL` and `SALT-NLP/SWE-chat`. Both use auto-approval.
   - The datasets-server host (`datasets-server.huggingface.co`) never receives the injected credential, so `/info`, `/first-rows` and `/statistics` return 401 for gated datasets even when the token works. Download parquet from `huggingface.co/.../resolve/main/` instead.
 - **Public data works.** Public downloads and the APIs work without a token, at about 60–70 MB/s.
-- **Reading single columns remotely.** This is cheap. `huggingface_hub.HfFileSystem` + `pyarrow.parquet.ParquetFile(...).read(columns=[...])` read `instance_id` / `resolved` / model columns for 80k rows in ~30 s without downloading GBs. Script: `/tmp/claude-0/s/241455202046/scratchpad/scripts/cols.py`.
+- **Reading single columns remotely.** This is cheap. `huggingface_hub.HfFileSystem` + `pyarrow.parquet.ParquetFile(...).read(columns=[...])` read `instance_id` / `resolved` / model columns for 80k rows in ~30 s without downloading GBs. Script: `cols.py` in the session scratchpad.
 - **Memory traps (15 GB RAM).**
   - SWE-rebench-openhands is one 2.08 GB parquet that expands to 16.6 GB in memory; each row group is 4,096 rows ≈ 1 GB uncompressed. Stream it with `iter_batches` / polars `scan_parquet` / duckdb.
   - SWE-chat full has a 6.4 GB `conversations.parquet`.
@@ -223,7 +223,7 @@ Search queries: trajectories, agent traces, feedback, webarena, terminal-bench, 
 ## 4. Compute feasibility (Task 2)
 
 ### 4.1 Installability
-All 10 packages install cleanly into a fresh Python 3.13 venv with `uv` at `/tmp/claude-0/s/241455202046/scratchpad/venv` (1.9 GB):
+All 10 packages install cleanly into a fresh Python 3.13 venv with `uv` at the session scratchpad (1.9 GB):
 
 | Package | Version | Install time | Notes |
 |---|---|---|---|
@@ -301,7 +301,7 @@ All 10 packages install cleanly into a fresh Python 3.13 venv with `uv` at `/tmp
 - **SWE-smith-trajectories:** `patch` looks misaligned; verify `resolved` before use (§2.11).
 
 ## 6. Reproducibility
-Scripts are in `/tmp/claude-0/s/241455202046/scratchpad/scripts/`. The scratchpad is ephemeral, so copy anything worth keeping.
+Scripts are in the session scratchpad. The scratchpad is ephemeral, so copy anything worth keeping.
 
 | Script | Purpose |
 |---|---|
@@ -313,4 +313,4 @@ Scripts are in `/tmp/claude-0/s/241455202046/scratchpad/scripts/`. The scratchpa
 | `swechat.py` | SWE-chat label distributions |
 | `bench_embed.py`, `bench_llm.py` | CPU benchmarks |
 
-Raw API dumps are in `/tmp/claude-0/s/241455202046/scratchpad/hf/`; downloaded samples are in `.../scratchpad/dl/`; GGUFs are in `.../scratchpad/models/` (4.6 GB).
+Raw API dumps (`hf/`), downloaded samples (`dl/`) and GGUFs (`models/`, 4.6 GB) were in the session scratchpad and were not kept.

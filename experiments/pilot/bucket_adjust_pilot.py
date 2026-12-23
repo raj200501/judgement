@@ -9,8 +9,10 @@ from sklearn.cluster import KMeans
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold
 import statsmodels.api as sm
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 rng = np.random.default_rng(0)
-df = pd.read_parquet("/home/user/data/derived/nebius_features.parquet")
+df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_features.parquet")
 df["y"] = df.target.astype(float)
 R = pd.read_csv("/home/user/judgement/experiments/pilot/confounding_pilot_results.csv").set_index("behavior")
 Bdef = {

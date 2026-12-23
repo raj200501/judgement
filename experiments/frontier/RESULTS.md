@@ -126,7 +126,8 @@ within each judge. Factual tags: 90% CI for the equivalence test (TOST, margin Â
 
   **Not supported for Opus; borderline for Haiku.** Haiku's lower bound was exactly 0.000 in the first analysis run
   and +0.006 after the revision below, which changed the random draws; over 200 seeds of the same bootstrap it is
-  above 0 in 61% (independent audit). Precision rests on 27-72 flagged runs.
+  above 0 in 123 of 200 (61.5%; `h4_seed_stability.py`, first run by an independent audit; 129 of 200 if the draws
+  index pairs in the order `analyze.py` uses). Precision rests on 27-72 flagged runs.
 
 ### Exploratory (no multiplicity control)
 

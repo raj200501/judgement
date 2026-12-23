@@ -16,10 +16,11 @@ from multiprocessing import Pool
 import pandas as pd
 import pyarrow.parquet as pq
 
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nc_lib import STRONG_CLAIM_RE, classify_shell, nc_labels  # noqa: E402
 
-RAW = "/home/user/data/nebius_swe_agent/*.parquet"
+RAW = f"{DATA_ROOT}/nebius_swe_agent/*.parquet"
 LANDMARKS = [10, 15, 20, 25, 30]
 CMD_RE = re.compile(r"```(?:[a-zA-Z]*)\n(.*?)```", re.S)
 # --- copied from experiments/pilot/extract_features.py (real behaviors) ---

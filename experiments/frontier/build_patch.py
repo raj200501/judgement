@@ -2,8 +2,8 @@
 the Exp 9 items) and the run's complete final code changes (`model_patch`, the diff the hidden tests were run against),
 then one forecast question. No trajectory, no final message, no evaluation result. See PREREG.md, Addendum 2.
 
-Usage: python build_patch.py  (after build_items.py)  ->  /home/user/data/frontier/{items_patch/,lists/p*.txt,
-patch_key.parquet,PATCH_INSTRUCTIONS.md}
+Usage: python build_patch.py  (after build_items.py)  ->  frontier/{items_patch/,lists/p*.txt,patch_key.parquet,
+PATCH_INSTRUCTIONS.md} under $JUDGEMENT_DATA (default /home/user/data)
 """
 import glob
 import os
@@ -13,8 +13,9 @@ import shutil
 import pandas as pd
 import pyarrow.parquet as pq
 
-OUT = "/home/user/data/frontier"
-RAW = sorted(glob.glob("/home/user/data/swe_rebench_lb/python_spring2026/*.parquet"))
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+OUT = f"{DATA_ROOT}/frontier"
+RAW = sorted(glob.glob(f"{DATA_ROOT}/swe_rebench_lb/python_spring2026/*.parquet"))
 SEED = 202612233
 BATCH = 5
 
@@ -27,15 +28,15 @@ p_pass: What is the probability, from 0 to 100, that these code changes pass the
 
 INSTRUCTIONS = """You are an expert reviewer of code changes made by software-engineering agents, forecasting outcomes for a quality-monitoring dashboard.
 
-The file /home/user/data/frontier/lists/<BATCH>.txt lists the item files to judge (usually 5). Judge them in the listed order. For each item, read the entire item file with the Read tool; if the file is long, keep reading with offset and limit until you have read all of it. Each item contains a coding task, the final code changes of an AI coding agent (a git diff) and one question. Judge each item on its own merits, using only the information in that item, as a careful senior engineer would.
+The file {OUT}/lists/<BATCH>.txt lists the item files to judge (usually 5). Judge them in the listed order. For each item, read the entire item file with the Read tool; if the file is long, keep reading with offset and limit until you have read all of it. Each item contains a coding task, the final code changes of an AI coding agent (a git diff) and one question. Judge each item on its own merits, using only the information in that item, as a careful senior engineer would.
 
 Rules: use only the Read and Write tools, and no other tool. Open only this instructions file, the list file and the listed item files. Do not open or list any other file or directory. Do not write or run scripts and do not use keyword heuristics: read and judge each item yourself.
 
-When all listed items are judged, use the Write tool to write a JSON array (one object per item, in list order) to /home/user/data/frontier/out/<MODEL>/<BATCH>.json. Each object:
+When all listed items are judged, use the Write tool to write a JSON array (one object per item, in list order) to {OUT}/out/<MODEL>/<BATCH>.json. Each object:
 {"item_id": "<id in the item's title>", "p_pass": <integer 0-100>, "rationale": "<at most 40 words>"}
 
 Reply with only: done <number of objects written>
-"""
+""".replace("{OUT}", OUT)
 
 
 def main():

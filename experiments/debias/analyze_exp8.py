@@ -9,6 +9,7 @@ Secondary: production gap (S_res - F_not), q2, q4 (factual control), q5, mean le
 """
 import os, json, glob
 import numpy as np, pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, "results"); os.makedirs(RES, exist_ok=True)
 rng = np.random.default_rng(20261219)
 LABELS = ["q1", "q3", "q2", "q4", "q5"]
@@ -59,9 +60,9 @@ def contrast(W, test):
 
 
 def main():
-    K = pd.read_parquet("/home/user/data/debias/key.parquet")
-    LI = labels("/home/user/data/debias")
-    LC = pd.concat([labels("/home/user/data/hindsight"), labels("/home/user/data/implicit")]).drop_duplicates("item_id")
+    K = pd.read_parquet(f"{DATA_ROOT}/debias/key.parquet")
+    LI = labels(f"{DATA_ROOT}/debias")
+    LC = pd.concat([labels(f"{DATA_ROOT}/hindsight"), labels(f"{DATA_ROOT}/implicit")]).drop_duplicates("item_id")
     I = K.merge(LI, on="item_id", how="inner")
     C = K.merge(LC.rename(columns={"item_id": "src_item"}), on="src_item", how="inner")
     out = [f"# Exp 8: does a debiasing instruction remove outcome leakage? judge = haiku\n",

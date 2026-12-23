@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hindsight-audit"
-version = "1.2.0"
+version = "1.3.0"
 description = "Audit agent-trace judges for outcome leakage, check behavior analytics for phantom drivers, and estimate behavior effects from natural experiments in agent logs"
 readme = "hindsight_audit/README.md"
 requires-python = ">=3.10"
@@ -32,7 +32,11 @@ hindsight-audit = "hindsight_audit.cli:main"
 Repository = "https://github.com/raj200501/judgement"
 
 [tool.setuptools]
-packages = ["hindsight_audit", "hindsight_audit.tests"]
+packages = ["hindsight_audit", "hindsight_audit.examples", "hindsight_audit.tests"]
+
+[tool.setuptools.package-data]
+# the bundled sample (runs, labels, events) that `hindsight-audit examples` copies
+"hindsight_audit.examples" = ["*.jsonl", "*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["hindsight_audit/tests"]

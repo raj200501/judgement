@@ -2,7 +2,9 @@
 Such branch points are natural experiments created by LLM sampling randomness."""
 import pandas as pd, numpy as np
 from collections import defaultdict
-df = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet")
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet")
 print("distinct system prompts:", df.sys_h.nunique(), " distinct issue texts per instance (max):", df.groupby("instance_id").issue_h.nunique().max())
 # group by (instance, issue_h, sys_h, model) to ensure identical starting context
 df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h + "|" + df.model_name
@@ -43,4 +45,4 @@ print("... and mixed outcomes at node:", ((B.n_children_ge2 >= 2) & B.informativ
 print("depth distribution of informative branch points:", B[(B.n_children_ge2>=2)&B.informative].depth.describe().to_dict())
 print("distinct tasks with informative branch points:", B[(B.n_children_ge2>=2)&B.informative].ctx.nunique())
 print("node size of informative bps:", B[(B.n_children_ge2>=2)&B.informative].n.describe().to_dict())
-B.to_pickle("/home/user/data/derived/nebius_branchpoints.pkl")
+B.to_pickle(f"{DATA_ROOT}/derived/nebius_branchpoints.pkl")

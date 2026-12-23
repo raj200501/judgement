@@ -1,7 +1,8 @@
 """Exp 9e: list files that put each Exp 9 T and X item in its own judge context (PREREG.md, Addendum 4).
 
 The item files are the Exp 9 items, unchanged: this script only writes one list file per item
-(/home/user/data/frontier/lists/u001.txt ...) and the mapping /home/user/data/frontier/single_key.parquet.
+(frontier/lists/u001.txt ...) and the mapping frontier/single_key.parquet, under $JUDGEMENT_DATA (default
+/home/user/data).
 Each list is judged by a fresh judge with the Exp 9 instructions (JUDGE_INSTRUCTIONS.md, which already allow one item).
 
 Usage: python build_single.py
@@ -10,7 +11,8 @@ import os
 
 import pandas as pd
 
-DATA = "/home/user/data/frontier"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA = f"{DATA_ROOT}/frontier"
 SEED = 20261223 + 5  # list order only; each list holds one item, so the order cannot affect a label
 
 key = pd.read_parquet(os.path.join(DATA, "key.parquet"))

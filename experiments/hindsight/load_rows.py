@@ -1,7 +1,8 @@
 """Fetch raw Nebius SWE-agent trajectories by global row index (row order = sorted shards, row groups, rows,
 matching extract_cmdseq.py)."""
 import pyarrow.parquet as pq, glob, os, numpy as np
-DATA = "/home/user/data/nebius_swe_agent"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA = f"{DATA_ROOT}/nebius_swe_agent"
 COLS = ["instance_id", "model_name", "target", "trajectory", "exit_status", "generated_patch"]
 def load_rows(rows):
     files = sorted(glob.glob(os.path.join(DATA, "*.parquet")))

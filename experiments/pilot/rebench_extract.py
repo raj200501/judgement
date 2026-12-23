@@ -2,6 +2,8 @@
 import pyarrow.parquet as pq, json, glob, hashlib, ast, re, sys
 from multiprocessing import Pool
 import pandas as pd
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 def h(s): return hashlib.md5((s or "").encode()).hexdigest()[:10]
 def norm_input(tool, inp):
     try: d = ast.literal_eval(inp) if isinstance(inp, str) else inp
@@ -33,7 +35,7 @@ def process(path):
                         acts=acts, obsh=[o or "" for o in obs]))
     return out
 if __name__ == "__main__":
-    files = sorted(glob.glob("/home/user/data/swe_rebench_lb/python_spring2026/*.parquet"))
+    files = sorted(glob.glob(f"{DATA_ROOT}/swe_rebench_lb/python_spring2026/*.parquet"))
     with Pool(4) as p: res = p.map(process, files)
-    df = pd.DataFrame([r for rr in res for r in rr]); df.to_parquet("/home/user/data/derived/rebench_actions.parquet")
+    df = pd.DataFrame([r for rr in res for r in rr]); df.to_parquet(f"{DATA_ROOT}/derived/rebench_actions.parquet")
     print(df.shape); print(df.groupby("config").y.agg(["mean","count"]).sort_values("mean").to_string())

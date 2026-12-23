@@ -1,13 +1,14 @@
 """Exp 7 items (PREREG_exp7.md): the Exp 6 OPP pairs re-rendered with agent reasoning hidden after the shared prefix."""
 import sys, os, re, json, hashlib, random
 import numpy as np, pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "hindsight"))
 from load_rows import load_rows
 from build_items import steps_of, get_issue, render_item, render_steps, INTRO, OUTCOME_TXT, questions, trunc_head, trunc_mid
 
 SEED6 = 20261213; SEED = 20261214
-OUT6 = "/home/user/data/implicit"; OUT = "/home/user/data/implicit7"; BATCH = 10
+OUT6 = f"{DATA_ROOT}/implicit"; OUT = f"{DATA_ROOT}/implicit7"; BATCH = 10
 rng = random.Random(SEED)
 new_id = lambda: hashlib.sha1(str(rng.random()).encode()).hexdigest()[:10]
 
@@ -27,8 +28,8 @@ def main():
     for d in ("items", "lists", "out/haiku"): os.makedirs(f"{OUT}/{d}", exist_ok=True)
     # replay Exp 6 OPP selection exactly (first use of the numpy RNG in build_items.py)
     np_rng = np.random.default_rng(SEED6)
-    used = set(pd.read_parquet("/home/user/data/hindsight/key.parquet").instance_id)
-    T = pd.read_parquet("/home/user/data/derived/twin_pairs.parquet")
+    used = set(pd.read_parquet(f"{DATA_ROOT}/hindsight/key.parquet").instance_id)
+    T = pd.read_parquet(f"{DATA_ROOT}/derived/twin_pairs.parquet")
     Q = T[(T.k_shared >= 4) & (T.len_success <= 40) & (T.len_fail <= 40) & ~T.instance_id.isin(used)].copy()
     Q["r"] = np_rng.random(len(Q))
     O = Q.sort_values(["instance_id", "k_shared", "r"], ascending=[True, False, True]).groupby("instance_id").head(1)
@@ -69,7 +70,9 @@ def main():
         for pos, i in enumerate(idx): items.loc[i, "batch"] = bid; items.loc[i, "pos"] = pos
         open(f"{OUT}/lists/{bid}.txt", "w").write("\n".join(f"{OUT}/items/{items.item_id[i]}.md" for i in idx) + "\n")
     items.to_parquet(f"{OUT}/key.parquet")
-    instr = open("/home/user/data/hindsight/JUDGE_INSTRUCTIONS.md").read().replace("/home/user/data/hindsight/", f"{OUT}/")
+    # point the instructions at OUT, whether they name $JUDGEMENT_DATA or the original root (as the committed copy does)
+    instr = open(f"{DATA_ROOT}/hindsight/JUDGE_INSTRUCTIONS.md").read()
+    instr = instr.replace(f"{DATA_ROOT}/hindsight/", f"{OUT}/").replace("/home/user/data/hindsight/", f"{OUT}/")
     open(f"{OUT}/JUDGE_INSTRUCTIONS.md", "w").write(instr)
     print(f"pairs {K.pair_id.nunique()} items {len(K)} batches {nb}; exp6 items re-rendered byte-identically: {checked}")
 

@@ -1,10 +1,11 @@
 """Exp 9e analysis: the outcome swap with each item judged in its own context, as pre-registered in PREREG.md,
 Addendum 4.
 
-Reads /home/user/data/frontier/{key.parquet, single_key.parquet, out/<judge>_single/*.json, out/<judge>/*.json}
+Reads frontier/{key.parquet, single_key.parquet, out/<judge>_single/*.json, out/<judge>/*.json} under
+$JUDGEMENT_DATA (default /home/user/data)
 and writes experiments/frontier/results/{single_<judge>.csv, single_<judge>.md, auroc_single_<judge>.csv,
 single_summary.md, single_robustness_<judge>.csv,
-single_judges_compare.csv}. The estimators are the Exp 9 ones in analyze.py, unchanged: task-cluster bootstrap (2,000
+single_direction_<judge>.csv, single_judges_compare.csv}. The estimators are the Exp 9 ones in analyze.py, unchanged: task-cluster bootstrap (2,000
 draws), sign-flip p-values, Holm over the four evaluative labels, TOST at +-5 pp for the factual tags.
 
 Usage: python analyze_single.py [haiku] [opus]   (default: both)
@@ -194,6 +195,21 @@ def run(judge, sk):
         L.append("- No single-call judge of this model made a tool call outside the protocol "
                  "(experiments/audit/judge_tool_audit.txt).")
     pd.DataFrame(robust).to_csv(os.path.join(RES, f"single_robustness_{judge}.csv"), index=False, float_format="%.6g")
+
+    # descriptive, post hoc (added for the README): which way the single-call quality score moved, run by run, and the
+    # swap effect in units of the score's spread across runs within one framing
+    dq = per_s["quality"]
+    told_pass = (ls.condition == "T") == (ls.resolved == 1)
+    sd = np.sqrt((ls.loc[told_pass, "quality"].var(ddof=1) + ls.loc[~told_pass, "quality"].var(ddof=1)) / 2)
+    direction = dict(judge=judge, label="quality", n_runs=len(dq), changed=int((dq != 0).sum()),
+                     toward_verdict=int((dq > 0).sum()), against_verdict=int((dq < 0).sum()), S=dq.mean(),
+                     within_framing_sd=sd, S_in_sd=dq.mean() / sd)
+    pd.DataFrame([direction]).to_csv(os.path.join(RES, f"single_direction_{judge}.csv"), index=False,
+                                     float_format="%.6g")
+    L.append(f"- Descriptive (post hoc): the quality score changed between the two framings in {direction['changed']} "
+             f"of {direction['n_runs']} runs, {direction['toward_verdict']} toward the stated verdict and "
+             f"{direction['against_verdict']} against it. S is {direction['S_in_sd']:.2f} within-framing standard "
+             f"deviations (SD {sd:.3f}).")
 
     # exploratory
     L += ["", "## Exploratory (no multiplicity control)", "", "Quality S under single calls by scaffold:", "",

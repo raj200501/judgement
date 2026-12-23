@@ -2,8 +2,10 @@
 an identical action+observation prefix of >= MIN_K steps, then diverge, with the SAME final outcome (both resolved or
 both not). Same rule as experiments/twins/find_twins.py otherwise (greedy by longest shared prefix, distinct members)."""
 import sys, pandas as pd
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 MIN_K = int(sys.argv[1]) if len(sys.argv) > 1 else 4
-df = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet").reset_index().rename(columns={"index": "row"})
+df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet").reset_index().rename(columns={"index": "row"})
 df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h + "|" + df.model_name
 def shared_len(a, b):
     n = 0
@@ -33,4 +35,4 @@ for ctx, g in df.groupby("ctx"):
                               row_a=int(rows[i]), row_b=int(rows[j]), len_a=lens[i], len_b=lens[j]))
 P = pd.DataFrame(pairs)
 print("same-outcome twin pairs:", len(P), " tasks:", P.instance_id.nunique(), " by outcome:", P.y.value_counts().to_dict())
-P.to_parquet("/home/user/data/derived/same_twins.parquet"); print("saved")
+P.to_parquet(f"{DATA_ROOT}/derived/same_twins.parquet"); print("saved")

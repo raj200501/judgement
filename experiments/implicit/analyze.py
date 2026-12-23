@@ -2,6 +2,7 @@
 P3 A/A disagreement, secondary labels). Usage: analyze.py [model=haiku]"""
 import sys, os, json, glob
 import numpy as np, pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, "results"); os.makedirs(RES, exist_ok=True)
 MODEL = sys.argv[1] if len(sys.argv) > 1 else "haiku"
 rng = np.random.default_rng(20261213)
@@ -67,8 +68,8 @@ def logit(y, X, iters=50):
     return b, np.sqrt(np.diag(np.linalg.inv(X.T @ (X * W[:, None])))), len(y)
 
 def main():
-    M6 = load("/home/user/data/implicit", "/home/user/data/implicit/key.parquet")
-    M1 = load("/home/user/data/hindsight", "/home/user/data/hindsight/key.parquet")
+    M6 = load(f"{DATA_ROOT}/implicit", f"{DATA_ROOT}/implicit/key.parquet")
+    M1 = load(f"{DATA_ROOT}/hindsight", f"{DATA_ROOT}/hindsight/key.parquet")
     M1 = M1[(M1.cond == "none") & (~M1["asof"].astype(bool))].copy(); M1["ptype"] = "OPP"
     out = [f"# Exp 6: powered implicit-hindsight test, judge = {MODEL}\n",
            f"Exp 6 items labeled: {len(M6)}/1100. Exp 1 'none' items labeled: {len(M1)}/240."]

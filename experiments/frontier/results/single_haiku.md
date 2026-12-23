@@ -41,6 +41,7 @@ AUROC within the 114 matched pairs; as-of labels from the Exp 9 batches (no verd
 - Without the 15 runs of the Haiku pilot: quality S = +0.230 [+0.138, +0.318] over 213 runs.
 - The pilot's 15 runs: quality S -0.067 in the pilot (single calls), +0.000 in this arm (single calls), +0.467 batched.
 - Post hoc: 61 of this judge's single-call judges made a tool call outside the protocol (session tools only; none read an item, a key or another output). Without the 55 runs they judged: quality S = +0.231 [+0.130, +0.331] over 173 runs.
+- Descriptive (post hoc): the quality score changed between the two framings in 82 of 228 runs, 61 toward the stated verdict and 21 against it. S is 0.36 within-framing standard deviations (SD 0.595).
 
 ## Exploratory (no multiplicity control)
 

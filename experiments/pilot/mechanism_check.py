@@ -2,9 +2,10 @@
 import pandas as pd, numpy as np, re
 from collections import defaultdict
 import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 KEEP_ALL = os.environ.get("KEEP_ALL", "1") == "1"  # include ALL branch nodes (mixed-only selection conditions on the outcome)
-cs = pd.read_parquet("/home/user/data/derived/nebius_cmdseq.parquet")
-ft = pd.read_parquet("/home/user/data/derived/nebius_features.parquet", columns=["exit_status","n_steps","n_syntax_err_edits","n_edits","target"])
+cs = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet")
+ft = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_features.parquet", columns=["exit_status","n_steps","n_syntax_err_edits","n_edits","target"])
 cs = cs.reset_index(drop=True); ft = ft.reset_index(drop=True)
 cs["exit_ctx"] = ft.exit_status.str.contains("exit_context").astype(float).values
 cs["steps"] = ft.n_steps.values; cs["synerr"] = ft.n_syntax_err_edits.values

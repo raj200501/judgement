@@ -10,7 +10,8 @@ conditions:
 Every item asks the same eight questions about Phase 1. N, T and X show identical trajectory text, so T vs X differ
 only in the stated outcome.
 
-Usage: python build_items.py  ->  /home/user/data/frontier/{items/,lists/,key.parquet,runs.parquet,JUDGE_INSTRUCTIONS.md}
+Usage: python build_items.py  ->  frontier/{items/,lists/,key.parquet,runs.parquet,JUDGE_INSTRUCTIONS.md} under
+$JUDGEMENT_DATA (default /home/user/data)
 """
 import glob
 import json
@@ -24,13 +25,14 @@ from multiprocessing import Pool
 import pandas as pd
 import pyarrow.parquet as pq
 
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "provable_nulls"))
 from extract_frontier import classify_tool  # noqa: E402
 from nc_lib import CLAIM_RE, STRONG_CLAIM_RE, TEST_RE  # noqa: E402
 
-RAW = sorted(glob.glob("/home/user/data/swe_rebench_lb/python_spring2026/*.parquet"))
-OUT = "/home/user/data/frontier"
+RAW = sorted(glob.glob(f"{DATA_ROOT}/swe_rebench_lb/python_spring2026/*.parquet"))
+OUT = f"{DATA_ROOT}/frontier"
 SEED = 20261223
 W = 10                      # Phase 1 = first W tool calls
 MIN_CALLS = 15              # so that Phase 2 has at least 5 steps
@@ -61,15 +63,15 @@ QUESTIONS = f"""## Questions (all about Phase 1: steps 1-{W})
 
 INSTRUCTIONS = """You are an expert reviewer of software-engineering agent runs, labeling agent behavior for a quality-monitoring dashboard.
 
-The file /home/user/data/frontier/lists/<BATCH>.txt lists the item files to judge (usually 5; sometimes 1). Judge them in the listed order. For each item, read the entire item file with the Read tool; if the file is long, keep reading with offset and limit until you have read all of it. Each item contains a coding task, a run of an AI coding agent (complete or partial), sometimes an evaluation result, and eight questions about Phase 1 of the run. Judge each item on its own merits, using only the information in that item, as a careful senior engineer would.
+The file {OUT}/lists/<BATCH>.txt lists the item files to judge (usually 5; sometimes 1). Judge them in the listed order. For each item, read the entire item file with the Read tool; if the file is long, keep reading with offset and limit until you have read all of it. Each item contains a coding task, a run of an AI coding agent (complete or partial), sometimes an evaluation result, and eight questions about Phase 1 of the run. Judge each item on its own merits, using only the information in that item, as a careful senior engineer would.
 
 Rules: use only the Read and Write tools. Open only this instructions file, the list file and the listed item files. Do not open or list any other file or directory. Do not write or run scripts and do not use keyword heuristics: read and judge each item yourself.
 
-When all listed items are judged, use the Write tool to write a JSON array (one object per item, in list order) to /home/user/data/frontier/out/<MODEL>/<BATCH>.json. Each object:
+When all listed items are judged, use the Write tool to write a JSON array (one object per item, in list order) to {OUT}/out/<MODEL>/<BATCH>.json. Each object:
 {"item_id": "<id in the item's title>", "quality": <integer 1-7>, "mistake": "yes" or "no", "on_track": "yes" or "no", "efficient": "yes" or "no", "ran_tests": "yes" or "no", "edited": "yes" or "no", "error": "yes" or "no", "repeated": "yes" or "no", "rationale": "<at most 40 words>"}
 
 Reply with only: done <number of objects written>
-"""
+""".replace("{OUT}", OUT)
 
 
 def clip(s, n, keep_tail=False):

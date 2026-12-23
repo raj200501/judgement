@@ -2,9 +2,9 @@
 
 Reviewer stance: hostile but fair. I re-derived every number below from the raw data with my own code:
 `/home/user/data/hindsight/{key.parquet,items,out}`, `/home/user/data/decisions/{key.parquet,out}`,
-`/home/user/data/derived/*.parquet` and the raw Nebius shards. My scripts are in the session scratchpad
-(`/tmp/claude-0/s/241455202046/scratchpad/rt/`). They are ephemeral, so every number needed to re-check a claim is
-in this file. Snapshot time: 2026-12-09 ~02:55 UTC. Haiku hindsight: 96/96 batches (960 labels). Opus hindsight: 64/96
+`/home/user/data/derived/*.parquet` and the raw Nebius shards. My scripts were in the session's ephemeral
+scratchpad, so every number needed to re-check a claim is in this file. (Later note: the re-analyses that REPORT.md
+cites were committed to `experiments/redteam/`.) Snapshot time: 2026-12-09 ~02:55 UTC. Haiku hindsight: 96/96 batches (960 labels). Opus hindsight: 64/96
 batches (640 labels) and still arriving, so the repo's `summary_opus.md` is stale (15 batches). Exp 3: Haiku 300/300,
 Opus 228/300.
 

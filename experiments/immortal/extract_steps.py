@@ -1,7 +1,8 @@
 """Per-step flags for every nebius trajectory (all models), in the global row order of nebius_features.parquet.
 
-Writes /home/user/data/derived/immortal_steps.parquet (one row per assistant turn) and checks that per-run sums
-reproduce the run-level features of experiments/pilot/extract_features.py. Single process, one row group at a time.
+Writes derived/immortal_steps.parquet under $JUDGEMENT_DATA (default /home/user/data), one row per assistant turn, and
+checks that per-run sums reproduce the run-level features of experiments/pilot/extract_features.py. Single process,
+one row group at a time.
 """
 import sys, os, glob, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

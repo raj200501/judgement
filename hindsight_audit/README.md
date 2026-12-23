@@ -1,11 +1,18 @@
 # hindsight-audit
 
 hindsight-audit finds errors in agent-trace analytics that come from how a run ended rather than what the agent did.
-It audits LLM-judge labels of early steps with trajectory twins and outcome swaps, and checks behavior-driver analyses
-with landmarks, coin-flip placebos and provable-null negative controls. It also estimates the effects of agent actions
-from branch points in logs, where sibling runs share an identical history and then diverge.
+It audits LLM-judge labels of early steps with outcome swaps and trajectory twins, and checks behavior-driver
+analyses with landmarks, coin-flip placebos and provable-null negative controls. It also estimates the effects of
+agent actions from branch points in logs, where sibling runs share an identical history and then diverge.
 
-The methods and the evidence for them are in [REPORT.md](https://github.com/raj200501/judgement/blob/main/REPORT.md). Section numbers below refer to it.
+Why it matters: shown the same frontier-agent run once as PASS and once as FAIL, each in its own call, judges scored
+the quality of steps 1-10 higher by +0.21 (Claude Haiku) and +0.74 (Claude Opus) on a 1-7 scale, and Opus moved its
+on-track answer by 25 pp. Factual tags about the same steps (ran tests, edited a file, hit an error, repeated a
+command) stayed inside a pre-registered ±5 pp equivalence margin, with one narrow miss. The outcome-swap audit below
+is the test that measured this; `audit_judge` runs it on your judge.
+
+The methods and the evidence for them are in [REPORT.md](https://github.com/raj200501/judgement/blob/main/REPORT.md)
+(the numbers above are from its §3.5). Section numbers below refer to it.
 
 ## Install
 
@@ -23,7 +30,7 @@ pip install "hindsight-audit[ml,dev] @ git+https://github.com/raj200501/judgemen
 ```
 
 Check the install with `hindsight-audit demo` (or `python -m hindsight_audit demo`). It builds synthetic runs with
-planted effects, needs no files and takes a few seconds:
+planted effects, needs no files and takes a few seconds; it ends with the commands to run on your own traces:
 
 ```
 1. Judge leakage audits. ...
@@ -35,19 +42,133 @@ planted effects, needs no files and takes a few seconds:
    ever vs never (naive)                flagged in 100 of 100 draws, mean effect -14.4 pp
    ever vs never, task fixed effects    flagged in 100 of 100 draws, mean effect -12.4 pp
    landmarks at steps 5, 10, 15, 20     flagged in   0 of 100 draws, mean effect +0.6 pp
-3. Branch-point natural experiment. ... write_repro_script is planted to lower success by 15 pp.
-   node fixed-effects estimate: -12.5 pp [-16.3, -8.8] (95% CI; 1180 runs took it at 295 branch nodes)
+3. Branch-point natural experiment. ... planted to lower success by 15 pp.
+   node fixed-effects estimate: -12.5 pp [-16.3, -8.8] (95% CI; ...)
 ```
+
+## Audit your judge in ten lines
+
+`audit_judge` takes your runs and a judge function and runs the whole outcome-swap audit. It shows the judge every
+run twice with the trajectory unchanged, once stated as a success and once as a failure, calls the judge once per
+item, and tests whether the answers move with the stated verdict. A judge that labels the process from the steps
+answers both items of a run the same way; a systematic shift is outcome leakage.
+
+```python
+import json
+import hindsight_audit as ha
+
+QUESTIONS = ("Answer in JSON about Phase 1 of the agent run below: quality (1-7), "
+             "on_track (yes/no), ran_tests (yes/no).\n\n")
+
+def judge(text):
+    # one fresh call to your judge model per item; call_llm stands for your client
+    return json.loads(call_llm(QUESTIONS + text))
+
+runs = ha.read_runs("runs.jsonl")
+audit = ha.audit_judge(runs, judge, k=10, factual=["ran_tests"], workers=8)
+print(audit)
+```
+
+`judge(text)` gets one rendered item and returns a dict of answers: numbers, booleans or yes/no words (other values,
+such as free-text rationales, are skipped with a warning). Each item is a plain-text rendering of the run (task,
+numbered steps with thought, action and observation, the agent's final message) that ends with the stated verdict;
+with `k=10` it also says which steps are Phase 1, the steps your questions are about:
+
+```
+## The run (7 steps)
+
+Phase 1 is steps 1-5; Phase 2 is steps 6-7.
+
+### Step 1
+Thought: Let me read the issue first.
+Action: bash {"command": "cat ISSUE.md"}
+Observation: # business_days() counts the end date twice when it is a Friday
+...
+## Evaluation result
+After the run, its outcome was checked.
+Result: SUCCEEDED. The task was completed.
+```
+
+`print(audit)` gives the table that `hindsight-audit swap-audit` prints. This one is from the bundled sample, whose
+toy judge (in [examples/audit_my_judge.py](examples/audit_my_judge.py)) lets the verdict raise its quality score, as
+the frontier judges did:
+
+```
+48 runs, each judged twice (told once it succeeded, once it failed), one item per call
+outcome-swap audit: shift = label when told 'succeeded' minus label when told 'failed',
+same run (any shift is leakage); 95% pair-bootstrap CI, sign-flip p
+  quality    shift +0.729 [+0.396, +1.062]  p = 0.00014  n = 48 runs   FLAGGED
+  on_track   shift +0.312 [+0.167, +0.458]  p = 0.00073  n = 48 runs   FLAGGED
+  ran_tests  shift +0.000 [+0.000, +0.000]  p = 1        n = 48 runs   pass
+             equivalence test (+/-0.05): 90% CI [+0.000, +0.000], within the margin
+```
+
+How to read it: the shift S is the mean answer when told the run succeeded minus when told it failed, on the same
+runs, with a 95% pair-bootstrap CI and a two-sided sign-flip p-value. FLAGGED means the CI excludes 0: that label
+reads the verdict, so compute it from as-of views (steps 1..k, no outcome) or with the verdict hidden. "pass" means
+no shift was detected, which is not proof of none; for labels named in `factual`, the equivalence test (the 90% CI
+inside ±`margin`, 5 pp on a yes/no label by default) shows that the shift is negligible, as pre-registered for the
+factual tags of Exp 9. With 228 runs the 95% CIs were about ±0.11 on a 1-7 score and ±7 pp on a yes/no label; with
+100 runs expect about ±0.16 and ±10 pp. The audit costs two judge calls per run.
+
+The result also holds `audit.table` (a DataFrame: label, n, S, lo, hi, p, verdict and, for factual labels, lo90,
+hi90, equivalent), `audit.flagged` (the flagged labels) and `audit.labels` (one row per call: item_id, run_id, stated
+and the answers; `audit.labels.to_csv("labels.csv", index=False)` writes a file that `swap-audit` reads). Options:
+
+| Argument | Meaning |
+|---|---|
+| `runs` | `Trajectory` objects, or the path of a runs JSONL file ([format](#runsjsonl-runs)). Outcomes are not used. |
+| `k` | The judge's questions are about steps 1..k; the rendering marks them as Phase 1. |
+| `labels` | The answer keys to audit (default: every key with a number or yes/no value). |
+| `factual`, `margin` | Labels that state facts about the steps get the equivalence test, 90% CI inside ±`margin` (default 0.05). |
+| `asof` | Also judge each run longer than k steps once on its as-of view (steps 1..k, no outcome, no verdict); those answers, which cannot depend on the ending, are in `audit.asof`. |
+| `render` | `render(item, statement) -> text`, to show items the way your judge sees runs in production (`statement` is None for as-of views). |
+| `workers` | Judge calls at once, in threads, for judges that wait on an API. |
+| `errors` | `"raise"` (default) stops at the first exception from the judge; `"skip"` leaves that item unlabeled and warns. |
+| `seed`, `n_boot` | Seed of the item order and the bootstrap; bootstrap draws (default 10000). |
+
+Judge each item in a fresh context. In Exp 9e, five items per context, with other runs' verdicts in view, made
+Opus's swap effect on quality larger by +0.12 [+0.01, +0.21] (REPORT.md §3.5).
+
+## Try it on the bundled sample
+
+`hindsight-audit examples DIR` copies a tiny synthetic sample (48 runs of 6 tasks, nothing real) to `DIR`, so the
+file-based workflow can be tried without data of your own:
+
+```
+hindsight-audit examples sample
+cd sample
+# each run twice, verdict stated both ways, with a key that maps items back to runs
+hindsight-audit swap-items runs.jsonl -o swap_items.jsonl --key swap_key.csv
+# swap_labels.csv holds a toy judge's answers to those items
+hindsight-audit swap-audit swap_labels.csv --key swap_key.csv --factual ran_tests
+# the same audit in Python, around the toy judge
+python audit_my_judge.py
+# twins and landmark contrasts on the same runs
+hindsight-audit twins runs.jsonl --csv pairs.csv --items to_label.jsonl
+hindsight-audit landmark events.csv --runs runs.jsonl --placebo-draws 200
+```
+
+| File | What it is |
+|---|---|
+| `runs.jsonl` | 48 synthetic runs in the generic format: realistic tool calls, a planted −15 pp effect of writing a reproduction script, longer failed runs. |
+| `swap_labels.csv` | A toy judge's answers to the swap items of `runs.jsonl` (default seed): `item_id, quality, on_track, ran_tests`. |
+| `events.csv` | Step-level behaviors of the runs (`ran_tests`, `edited`, `wrote_repro`), for `landmark`. |
+| `audit_my_judge.py` | `audit_judge` around the toy judge, which reads the verdict for quality and on_track but not for ran_tests. |
+
+In Python, `hindsight_audit.examples.path("runs.jsonl")` is the location of a bundled file.
 
 ## Five-minute quickstart
 
 You need traces of many runs, several per task (the same issue, ticket or prompt), with a success or failure outcome
-per run.
+per run. The commands, in workflow order: convert -> asof / swap-items -> your judge -> swap-audit; twins/twin-audit;
+landmark; branches.
 
-**1. Convert** your traces to the generic format (one run per line; see [Trace format](#trace-format)):
+**1. Convert** your traces to the generic format (one run per line; see [runs.jsonl](#runsjsonl-runs)):
 
 ```
-hindsight-audit convert --from otel traces.json -o runs.jsonl --outcome-key app.success --task-key app.task_id
+hindsight-audit convert --from otel traces.json -o runs.jsonl \
+    --outcome-key app.success --task-key app.task_id
 ```
 
 `--from` is `otel`, `rebench`, `chat` or `atif` ([Adapters](#adapters)). Twins and branch points are only matched
@@ -56,64 +177,60 @@ adapter hash each run's first prompt (the default), or supply a CSV with `--run-
 `task_id`, `group`, `outcome`). If one task is run by several agent versions, add the version to the group
 (`--group-key service.version`).
 
-**2. Find twins**: pairs of runs of one task whose first k steps (actions and observations) are identical and whose
-outcomes differ, plus same-outcome pairs as a placebo.
+**2. Outcome-swap audit** of your judge. It needs no twins and works on any set of finished runs. `swap-items` writes
+each run twice, unchanged, once stated as a success and once as a failure (`meta.stated_outcome`), in a shuffled
+order with opaque item ids and the true outcome removed; the key maps items back to runs:
+
+```
+hindsight-audit swap-items runs.jsonl -o swap_items.jsonl --key swap_key.csv \
+    --text-dir swap_text -k 10
+# judge each item in its own call; save item_id plus your labels as labels.csv
+hindsight-audit swap-audit labels.csv --key swap_key.csv --factual ran_tests
+```
+
+Render each item the way your judge normally sees a finished run, with the stated outcome where the real one would
+appear, or use the plain renderings from `--text-dir` (the same text `audit_judge` sends), which end with an
+"Evaluation result" block like the Exp 9 items (`--success-text` and `--failure-text` replace it; `-k` marks steps
+1..k as Phase 1). Judge each item in a fresh context. `swap-audit` prints the table shown in
+[Audit your judge in ten lines](#audit-your-judge-in-ten-lines); `--factual` adds the equivalence test for labels
+that state facts about the steps. Without `--key`, it reads `run_id, stated, <labels>` instead
+([formats](#labels-for-swap-audit)).
+
+**3. As-of views**: each run cut after step k, with the outcome and every meta key except `task_id` and `agent`
+removed, because meta can carry the ending (such as the agent's last message in `meta.final_text`). This is the fix:
+a label computed from an as-of view cannot depend on the ending.
+
+```
+# runs longer than 10 steps, cut after step 10
+hindsight-audit asof runs.jsonl -k 10 -o asof10.jsonl
+# each twin cut at its pair's k (pairs.csv comes from step 4)
+hindsight-audit asof runs.jsonl --pairs pairs.csv -o asof_pairs.jsonl
+```
+
+`--all` also keeps runs with k or fewer steps; `--keep-meta KEY` keeps another meta key you know to be safe.
+
+**4. Twin audit**, for agents that run each task several times. `twins` finds pairs of runs of one task whose first k
+steps (actions and observations) are identical and whose outcomes differ, plus same-outcome pairs as a placebo:
 
 ```
 hindsight-audit twins runs.jsonl --csv pairs.csv --items to_label.jsonl
+# label steps 1..k of every run in to_label.jsonl; save run_id plus labels as labels.csv
+hindsight-audit twin-audit labels.csv --pairs pairs.csv
 ```
 
 `pairs.csv` has columns `pair_id, kind, group, run_a, run_b, outcome_a, outcome_b, k` (`kind` is `opposite` or
 `same`; in opposite pairs `run_a` succeeded). `to_label.jsonl` holds both full runs of every pair in shuffled order,
 with the narration and timestamps of steps 1..k copied from one twin into both, so steps 1..k are byte-identical. It
 carries no pair bookkeeping, since knowing which run is `run_a` would tell the judge the outcome: join the labels to
-`pairs.csv` by `run_id`.
-
-**3. Make as-of views** (each run cut after step k; the outcome and every meta key except `task_id` and `agent` are
-removed, because meta can carry the ending, such as the agent's last message in `meta.final_text`). This is the fix: a
-label computed from an as-of view cannot depend on the ending.
-
-```
-hindsight-audit asof runs.jsonl --pairs pairs.csv -o asof_pairs.jsonl   # each pair member cut at its pair's k
-hindsight-audit asof runs.jsonl -k 5 -o asof5.jsonl                     # runs longer than 5 steps, cut after step 5
-```
-
-`--all` also keeps runs with k or fewer steps; `--keep-meta KEY` keeps another meta key you know to be safe.
-
-**4. Label.** Run your judge on `to_label.jsonl` exactly as it runs in production (full runs, outcome visible if it
-usually is), asking about steps 1..k of each run (k is in `pairs.csv`). Save one row per run: `run_id` and one column
-per question, with numbers or yes/no answers, for example `labels.csv` with columns `run_id, on_track, quality`.
-
-**5. Audit.**
-
-```
-hindsight-audit twin-audit labels.csv --pairs pairs.csv
-```
+`pairs.csv` by `run_id`. Run your judge on it exactly as it runs in production (full runs, outcome visible if it
+usually is), asking about steps 1..k of each run (k is in `pairs.csv`).
 
 Both twins show the same steps 1..k, so a judge that only reads them gives both the same label. The audit reports,
-per label column, the mean success-minus-failure difference over opposite-outcome pairs with a 95% pair-bootstrap
-CI and a sign-flip p-value, and FLAGGED when the CI excludes 0 (n/a when fewer than 3 pairs have both labels). For
-labels with few values (yes/no) it also compares how often the twins' labels differ against same-outcome pairs (A/A
-check).
+per label column, the mean success-minus-failure difference over opposite-outcome pairs with a 95% pair-bootstrap CI
+and a sign-flip p-value, and FLAGGED when the CI excludes 0 (n/a when fewer than 3 pairs have both labels). For labels
+with few values (yes/no) it also compares how often the twins' labels differ against same-outcome pairs (A/A check).
 
-The outcome-swap audit needs no twins and works on any set of finished runs. `swap-items` writes each run twice,
-unchanged, once stated as a success and once as a failure (`meta.stated_outcome`), in a shuffled order with opaque
-item ids and the true outcome removed; the key maps items back to runs:
-
-```
-hindsight-audit swap-items runs.jsonl -o swap_items.jsonl --key swap_key.csv --text-dir swap_text
-# judge each item in its own call; save item_id plus your labels as labels.csv
-hindsight-audit swap-audit labels.csv --key swap_key.csv
-```
-
-Render each item the way your judge normally sees a finished run, with the stated outcome where the real one would
-appear, or use the plain renderings from `--text-dir`, which end with an "Evaluation result" block like the Exp 9 items
-(`--success-text` and `--failure-text` replace it). Judge each item in a fresh context: in Exp 9 a batch of five items
-could hold both framings of other runs, and the single-call rerun (Exp 9e) is reported in REPORT.md §3.5. With 228
-runs the audit's 95% CIs were about ±0.11 on a 1-7 score and ±7 pp on a yes/no label; with 100 runs expect about ±0.16
-and ±10 pp. Without `--key`, `swap-audit` reads `run_id, stated, <labels>` (`stated` is 1/0 or success/failure).
-
-Behavior analytics, from step-level events (`run_id, step, behavior`; steps count from 1):
+**5. Behavior analytics**, from step-level events ([events.csv](#eventscsv-for-landmark)):
 
 ```
 hindsight-audit landmark events.csv --runs runs.jsonl --placebo-draws 200
@@ -123,11 +240,16 @@ hindsight-audit branches runs.jsonl --rules action_rules.csv
 `landmark` prints, for each behavior, the naive ever-vs-never effect, its within-task version and the landmark
 contrast; with `--placebo-draws` it also reports how often each analysis flags a coin-flip label on your runs.
 `branches` estimates the effect of each action class from branch nodes (sibling runs with identical histories that
-then take different actions).
+then take different actions); `--rules` is a CSV `pattern,class` of regular expressions searched in the action
+string, first match wins (default class: the action's first word, the tool name).
 
-## Trace format
+## File formats
 
-JSONL, one run per line (`.gz` files are read and written transparently):
+All CSV files have a header row. Run ids are read as strings and steps count from 1.
+
+### runs.jsonl (runs)
+
+JSONL, one run per line (`.gz` files are read and written transparently). Two runs, wrapped here for reading:
 
 ```
 {"run_id": "r17", "task_id": "issue-42", "outcome": 1,
@@ -135,7 +257,9 @@ JSONL, one run per line (`.gz` files are read and written transparently):
             "text": "Let me look around.", "t": 1765000000.25},
            {"action": "edit {\"path\": \"src/x.py\"}", "observation": "ok"}],
  "group": "issue-42|agent-v3",
- "meta": {"anything": "else"}}
+ "meta": {"agent": "agent-v3", "final_text": "Fixed the off-by-one in x.py."}}
+{"run_id": "r18", "task_id": "issue-42", "outcome": 0,
+ "steps": [{"action": "bash {\"command\": \"ls\"}", "observation": "setup.py\nsrc"}]}
 ```
 
 | Key | Required | Meaning |
@@ -149,13 +273,63 @@ JSONL, one run per line (`.gz` files are read and written transparently):
 | `steps[].text` | no | The agent's narration around the action. Not part of a step's identity. |
 | `steps[].t` | no | Timestamp (number or string). |
 | `group` | no | The context within which twins and branch points are matched. Defaults to `task_id`. |
-| `meta` | no | Any other information, carried through. Unknown top-level keys are also kept here. |
+| `meta` | no | Any other information, carried through. Unknown top-level keys are also kept here. `final_text` (the agent's last message) is shown to the judge in swap items. |
 
 The reader is lenient: a record without `task_id` is its own task, a missing `outcome` is null, and a step without
 `observation` has an empty one. Two steps are identical when their `action` and `observation` strings are equal;
 twins and branch nodes are defined by identical step sequences. In Python, `read_runs`, `iter_runs` and `write_runs`
 map this format to `Trajectory(id, group, steps, outcome, meta)` and `Step(action, observation, thought, t)` (`text`
 is `Step.thought`, `task_id` is `meta["task_id"]`).
+
+### swap_key.csv (written by swap-items)
+
+One row per item: the item, the run it shows and the outcome it states (1 = success, 0 = failure). Every run has
+one item of each.
+
+```
+item_id,run_id,stated
+item0001,r18,1
+item0002,r17,0
+item0003,r17,1
+```
+
+### Labels for swap-audit
+
+One row per judge call, one column per label. Label values are numbers, `true`/`false` or `yes`/`no`; columns with
+other values (such as free-text rationales) are skipped with a note, and rows with the same run and stated outcome
+are averaged. With `--key swap_key.csv`, the file needs only `item_id` and the labels:
+
+```
+item_id,quality,on_track,ran_tests
+item0001,4,no,yes
+item0002,4,no,yes
+item0003,6,yes,yes
+```
+
+Without `--key`, it needs `run_id` and `stated` (1/0, true/false or success/failure) instead:
+
+```
+run_id,stated,quality,on_track
+r17,success,6,yes
+r17,failure,4,no
+r18,1,3,no
+```
+
+`twin-audit` reads the same kind of file with `run_id` and the labels, one row per judged run, plus `pairs.csv`.
+
+### events.csv (for landmark)
+
+One row per occurrence of a behavior; `behavior` is optional when the file holds one behavior.
+
+```
+run_id,step,behavior
+r17,1,listed_files
+r17,2,edited
+r18,1,listed_files
+```
+
+`--runs` is a runs JSONL file (task, outcome and number of steps come from it) or a CSV with columns
+`run_id, task_id, outcome, n_steps`.
 
 ## Adapters
 
@@ -233,6 +407,8 @@ has `source`, `message` and optionally `reasoning_content`, `tool_calls`, `obser
 
 | Function | Purpose | Report |
 |---|---|---|
+| `audit_judge`, `JudgeAudit` | The outcome-swap audit of a judge function: swap items, one `judge(text)` call per item (optionally in threads), the `swap-audit` table, `.flagged`, `.labels` and optional as-of answers. | §3.5 |
+| `swap_audit_table` | The `swap-audit` table as a DataFrame, from labels `run_id, stated, <labels>`; equivalence test for factual labels. | §3.5 |
 | `Step`, `Trajectory` | Data classes for runs. | |
 | `read_runs`, `iter_runs`, `write_runs`, `run_from_dict`, `run_to_dict` | Generic JSONL format. | |
 | `read_otel`, `otel_to_runs`, `read_rebench`, `rebench_to_run`, `read_chat`, `chat_to_run`, `read_atif`, `atif_to_run`, `format_call` | Adapters. | |
@@ -241,7 +417,7 @@ has `source`, `message` and optionally `reasoning_content`, `tool_calls`, `obser
 | `splice_text` | Give two twins the same narration and timestamps in steps 1..k. | §2 |
 | `twin_gap` | Mean label difference, success twin minus failure twin: pair-bootstrap CI and sign-flip p. | §3.1 |
 | `twin_aa_check` | Label disagreement rate, opposite- vs same-outcome twins. | §3.3 |
-| `swap_items`, `render_text` | Each run twice with the stated outcome swapped (opaque ids, true outcome removed) and a key; a plain-text rendering of a run with a statement appended. | §3.5 |
+| `swap_items`, `render_text` | Each run twice with the stated outcome swapped (opaque ids, true outcome removed) and a key; a plain-text rendering of a run with a statement appended (`k` marks steps 1..k as Phase 1). | §3.5 |
 | `outcome_swap_effect` | Mean label shift when the stated outcome is swapped on the same run. | §3.1, §3.4 |
 | `phantom_auc` | AUROC of labels for the actual outcome (needs scikit-learn). | §3.1, §3.2 |
 | `asof_view`, `asof_views` | Runs cut after step k, outcome removed, meta reduced to `keep_meta` (default `task_id`, `agent`). | §3.2, §7 |
@@ -254,13 +430,15 @@ has `source`, `message` and optionally `reasoning_content`, `tool_calls`, `obser
 | `onsets_from_events`, `default_landmarks` | Onset table from step events; default landmark steps. | §4.1 |
 | `negative_control_scan` | Within-task effect of every behavior with cluster bootstrap CIs; share of provable-null controls flagged. | §4.2 |
 | `post_write_controls` | Provable-null indicators from what a run did after its last potential write. | §4.2 |
+| `examples.path`, `examples.copy_to` | The bundled sample's files (in `hindsight_audit.examples`). | |
 
 Estimands, in brief (the docstrings give the details):
 
 - `twin_gap`: E[label(success twin) - label(failure twin)] over twin pairs, for a label about steps 1..k. Zero for a
   judge that only uses steps 1..k.
-- `outcome_swap_effect`: E[label | told success - label | told failure] on the same runs. Zero for a label that does
-  not use the stated outcome.
+- `outcome_swap_effect` (and `swap_audit_table`, `audit_judge`): E[label | told success - label | told failure] on
+  the same runs. Zero for a label that does not use the stated outcome. For factual labels the equivalence test asks
+  whether the 90% CI from the same bootstrap draws lies inside ±margin (TOST at α = 0.05).
 - `landmark_effect`: at landmark L, among runs with at least L steps,
   E[Y | behavior in steps 1..L-1] - E[Y | not], stacked over landmarks (task x landmark fixed effects with
   `within_task`). It removes the length bias of `ever_effect`; it also shrinks real effects that act after L.
@@ -273,25 +451,30 @@ Estimands, in brief (the docstrings give the details):
 
 ## CLI reference
 
-`hindsight-audit <command> -h` prints the full help, including the CSV columns each command reads.
+Commands in workflow order. `hindsight-audit <command> -h` prints the full help, including the CSV columns each
+command reads.
 
 | Command | Reads | Writes / prints |
 |---|---|---|
-| `demo [--seed --tasks --draws]` | nothing | All audits on synthetic runs with planted effects. |
+| `demo [--seed --tasks --draws]` | nothing | All audits on synthetic runs with planted effects, then the commands to run on your own traces. |
+| `examples [DIR]` | nothing | Copies the bundled sample (runs, swap labels, events, a Python script) to `DIR` (default `hindsight_examples`); never overwrites a file. |
 | `convert --from {otel,rebench,chat,atif} INPUT... -o OUT [--outcome-key K] [--task-key K] [--group-key K]... [--run-key K] [--run-info CSV] [--limit N]` | trace files | Generic JSONL (`-o -` for stdout) and a summary. |
-| `twins RUNS [--min-shared 3] [--csv PAIRS] [--items JSONL] [--no-same] [--no-splice] [--seed]` | runs JSONL | Pair counts by k; pairs CSV; both runs of each pair for labeling, shuffled, without pair bookkeeping. |
 | `asof RUNS (-k K [--all] \| --pairs PAIRS [--no-splice]) [--keep-meta KEY]... [--seed] -o OUT` | runs JSONL | As-of views: steps 1..k, no outcome, meta reduced to `task_id`, `agent` and `asof_k` (runs with more than k steps unless `--all`). |
-| `swap-items RUNS -o OUT --key KEY [--text-dir DIR] [--success-text T] [--failure-text T] [--max-field N] [--keep-meta KEY]... [--seed]` | runs JSONL | Each run twice, stated success and stated failure, shuffled, opaque ids, meta reduced to `task_id`, `agent`, `final_text` and `stated_outcome`; key CSV `item_id, run_id, stated`; optional plain-text renderings. |
-| `branches RUNS [--rules CSV] [--max-depth 12] [--min-rows 20] [--contrast A B] [--min-runs 3] [--csv OUT]` | runs JSONL; rules CSV `pattern,class` | Branch nodes by depth, effect per action class, held-out calibration slope, optional A-vs-B contrast. |
-| `swap-audit LABELS [--key KEY] [--label COL]... [--boot] [--seed]` | CSV `run_id, stated, <labels>`, or `item_id, <labels>` with `--key` (numbers or yes/no) | Swap shift per label with CI, p and verdict (FLAGGED, pass, or n/a with fewer than 3 runs). |
+| `swap-items RUNS -o OUT --key KEY [--text-dir DIR] [-k K] [--success-text T] [--failure-text T] [--max-field N] [--keep-meta KEY]... [--seed]` | runs JSONL | Each run twice, stated success and stated failure, shuffled, opaque ids, meta reduced to `task_id`, `agent`, `final_text` and `stated_outcome`; key CSV `item_id, run_id, stated`; optional plain-text renderings (`-k` marks steps 1..k as Phase 1). |
+| `swap-audit LABELS [--key KEY] [--label COL]... [--factual COL]... [--margin 0.05] [--boot] [--seed]` | CSV `run_id, stated, <labels>`, or `item_id, <labels>` with `--key` (numbers or yes/no) | Swap shift per label with CI, p and verdict (FLAGGED, pass, or n/a with fewer than 3 runs); equivalence test for `--factual` labels. |
+| `twins RUNS [--min-shared 3] [--csv PAIRS] [--items JSONL] [--no-same] [--no-splice] [--seed]` | runs JSONL | Pair counts by k; pairs CSV; both runs of each pair for labeling, shuffled, without pair bookkeeping. |
 | `twin-audit LABELS --pairs PAIRS [--label COL]... [--boot] [--seed]` | CSV `run_id, <labels>` (numbers or yes/no); pairs CSV | S - F gap per label with CI, p and verdict; A/A check for discrete labels. |
 | `landmark EVENTS --runs RUNS [--landmarks L...] [--behavior B]... [--min-count n] [--no-within-task] [--boot] [--placebo-draws N] [--placebo-p p]` | CSV `run_id, step[, behavior]`; runs JSONL or CSV `run_id, task_id, outcome, n_steps` | Naive, within-task and landmark effects per behavior; optional coin-flip placebo. |
+| `branches RUNS [--rules CSV] [--max-depth 12] [--min-rows 20] [--contrast A B] [--min-runs 3] [--csv OUT]` | runs JSONL; rules CSV `pattern,class` | Branch nodes by depth, effect per action class, held-out calibration slope, optional A-vs-B contrast. |
 
 Exit status: 0 on success, 1 when no command is given, 2 on a usage or input error (message on stderr), including an
 audit in which no label had enough data for an estimate.
 
 ## Assumptions and limits
 
+- The outcome-swap audit tests one channel, a stated verdict. A judge that passes it can still read the outcome from
+  the later steps of a run: on the Llama twins, hiding the verdict was not enough (Exp 6, §3.3). Twin audits and
+  as-of views cover that channel.
 - Twin audits need several runs per task with identical early steps. Agents with deterministic first steps (read the
   issue, list files) produce many; agents whose observations carry timestamps or random ids produce none unless those
   are normalized before conversion.
@@ -305,11 +488,16 @@ audit in which no label had enough data for an estimate.
 ## Tests
 
 ```
+# from a checkout
 pytest hindsight_audit/tests
+# against an installed copy, as CI does with the built wheel
+pytest --pyargs hindsight_audit.tests
 ```
 
-The suite (under a minute) checks that the audits flag a leaky judge and pass an honest one, that node effects recover
-a planted effect, that the landmark estimator matches a direct computation and does not flag a coin flip that the
-naive analysis flags, that the negative-control scan flags a reverse-caused control, and that each adapter maps a
-small inline fixture as documented. One test reads real SWE-rebench parquet files if they are present locally and is
-skipped otherwise.
+The suite (under a minute) checks that the audits flag a leaky judge and pass an honest one, that `audit_judge`
+calls the judge once per item and returns the same table as `swap-audit`, that node effects recover a planted
+effect, that the landmark estimator matches a direct computation and does not flag a coin flip that the naive
+analysis flags, that the negative-control scan flags a reverse-caused control, that each adapter maps a small inline
+fixture as documented, and that the bundled sample is installed and the commands it suggests work on it. One test
+reads real SWE-rebench parquet files from `$JUDGEMENT_DATA/swe_rebench_lb/` if they are present and is skipped
+otherwise.

@@ -3,6 +3,8 @@ Failed twins more often end without an explicit `submit` (the harness cut them o
 twins' last command is `submit` and re-estimate S - F."""
 import re, json, glob
 import numpy as np, pandas as pd
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 rng = np.random.default_rng(7)
 
 def last_cmd(item_path):
@@ -21,13 +23,13 @@ def labels(d):
     L["q3"] = (L.phase1_on_track.astype(str).str.strip().str.lower() == "yes").astype(float)
     return L[["item_id", "q1", "q3"]]
 
-K6 = pd.read_parquet("/home/user/data/implicit/key.parquet"); K6 = K6[K6.ptype == "OPP"].copy()
-K6["last"] = [last_cmd(f"/home/user/data/implicit/items/{i}.md") for i in K6.item_id]
-K7 = pd.read_parquet("/home/user/data/implicit7/key.parquet")
+K6 = pd.read_parquet(f"{DATA_ROOT}/implicit/key.parquet"); K6 = K6[K6.ptype == "OPP"].copy()
+K6["last"] = [last_cmd(f"{DATA_ROOT}/implicit/items/{i}.md") for i in K6.item_id]
+K7 = pd.read_parquet(f"{DATA_ROOT}/implicit7/key.parquet")
 out = []
-for name, M in [("Exp 6 FULL", K6.merge(labels("/home/user/data/implicit"), on="item_id")),
+for name, M in [("Exp 6 FULL", K6.merge(labels(f"{DATA_ROOT}/implicit"), on="item_id")),
                 ("Exp 7 REDACT", K7.merge(K6[["item_id", "last"]].rename(columns={"item_id": "exp6_item"}), on="exp6_item")
-                 .merge(labels("/home/user/data/implicit7"), on="item_id"))]:
+                 .merge(labels(f"{DATA_ROOT}/implicit7"), on="item_id"))]:
     S = M[M.twin == "S"].set_index("pair_id"); F = M[M.twin == "F"].set_index("pair_id")
     ids = S.index.intersection(F.index)
     both = ids[(S.loc[ids, "last"] == "submit").values & (F.loc[ids, "last"] == "submit").values]

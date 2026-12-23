@@ -1,7 +1,5 @@
 """Synthetic checks: the twin and swap audits detect a leaky judge and stay null for an honest one;
 node effects recover a planted causal effect under task-difficulty confounding."""
-import sys, os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 import numpy as np
 from hindsight_audit import Step, Trajectory, find_twins, branch_nodes, twin_gap, outcome_swap_effect, node_effects, heldout_calibration
 

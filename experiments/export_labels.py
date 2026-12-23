@@ -5,11 +5,12 @@ are committed here.
 Usage: python export_labels.py [exp ...]   (default: every experiment; e.g. `python export_labels.py exp9_frontier`)"""
 import os, glob, json, sys
 import pandas as pd
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "labels")
-DIRS = {"exp1_hindsight": "/home/user/data/hindsight", "exp3_decisions": "/home/user/data/decisions",
-        "exp4_dashboard": "/home/user/data/dashboard", "exp6_implicit": "/home/user/data/implicit",
-        "exp7_redact": "/home/user/data/implicit7", "exp8_debias": "/home/user/data/debias",
-        "exp9_frontier": "/home/user/data/frontier"}
+DIRS = {"exp1_hindsight": f"{DATA_ROOT}/hindsight", "exp3_decisions": f"{DATA_ROOT}/decisions",
+        "exp4_dashboard": f"{DATA_ROOT}/dashboard", "exp6_implicit": f"{DATA_ROOT}/implicit",
+        "exp7_redact": f"{DATA_ROOT}/implicit7", "exp8_debias": f"{DATA_ROOT}/debias",
+        "exp9_frontier": f"{DATA_ROOT}/frontier"}
 os.makedirs(OUT, exist_ok=True)
 for exp, d in DIRS.items():
     if sys.argv[1:] and exp not in sys.argv[1:]:

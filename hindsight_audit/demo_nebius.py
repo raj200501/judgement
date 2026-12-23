@@ -2,13 +2,25 @@
 1) find trajectory twins (identical action+observation prefixes, divergent outcomes)
 2) find branch nodes and estimate per-action-class causal effects with node fixed effects
 3) check held-out calibration of node-FE estimates vs naive (observational) estimates
-Usage: python -I demo_nebius.py [path to nebius_cmdseq.parquet]
+Usage: python -m hindsight_audit.demo_nebius [path to nebius_cmdseq.parquet]
+(from the repository root, or anywhere once the package is installed). Without a path it reads
+$JUDGEMENT_DATA/derived/nebius_cmdseq.parquet; JUDGEMENT_DATA defaults to /home/user/data. Reading .parquet needs pyarrow.
 """
-import sys, os, re, time
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import numpy as np, pandas as pd
+import os
+import re
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+
 from hindsight_audit import Step, Trajectory, find_twins, branch_nodes, node_effects, heldout_calibration
-from hindsight_audit.natural_experiments import joint_effects
+
+
+def default_path():
+    """$JUDGEMENT_DATA/derived/nebius_cmdseq.parquet, read when called; JUDGEMENT_DATA defaults to /home/user/data."""
+    return os.path.join(os.environ.get("JUDGEMENT_DATA", "/home/user/data"), "derived", "nebius_cmdseq.parquet")
+
 
 def aclass(cmd):
     c = (cmd or "").strip()
@@ -24,9 +36,9 @@ def aclass(cmd):
     if nm == "submit": return "submit"
     return "other"
 
-def main(path="/home/user/data/derived/nebius_cmdseq.parquet"):
+def main(path=None):
     t0 = time.time()
-    df = pd.read_parquet(path)
+    df = pd.read_parquet(path or default_path())
     trajs = [Trajectory(id=i, group=f"{r.instance_id}|{r.issue_h}|{r.sys_h}|{r.model_name}",
                         steps=[Step(c, o) for c, o in zip(r.cmds, r.obsh)], outcome=float(r.target))
              for i, r in enumerate(df.itertuples())]

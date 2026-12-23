@@ -298,7 +298,7 @@ fixed effects.
 **Exp 6 design.**
 - 350 new opposite-outcome twin pairs, plus 200 same-outcome twins (100 resolved/resolved, 100 failed/failed) as an A/A
   placebo. There is no outcome statement anywhere.
-- Pooled with Exp 1's 120 no-outcome pairs that gives 470 pairs, close to the red team's power target of about 480.
+- Pooled with Exp 1's 120 no-outcome pairs that gives 470 pairs, close to the red team's power target of about 480 (481; experiments/redteam/h1_power.py).
 - **Length control:** a pre-registered regression separates "the judge infers the outcome" from "the judge reacts to suffix
   length". Failures are longer: 18.2 vs 14.9 steps.
 - **Prior work.** Later content is known to shift LLM judgments about an earlier point: post-cutoff data shifts clinical
@@ -519,7 +519,7 @@ alert-precision test (H4) is not supported for Opus.**
   conditions, so no share is defined.
 - **H4 is not supported for Opus and is borderline for Haiku.** Precision of an alert on "made a mistake" is higher
   with the verdict for Haiku (0.56 vs 0.39 on 27 and 31 flagged runs, +0.17 [+0.01, +0.35]; the lower bound is above 0
-  for 61% of 200 bootstrap seeds), and not detectably for Opus (0.60 vs 0.55, +0.05 [−0.03, +0.13]).
+  for 123 of 200 bootstrap seeds, experiments/frontier/h4_seed_stability.py), and not detectably for Opus (0.60 vs 0.55, +0.05 [−0.03, +0.13]).
 - **Issues view (exploratory).** With verdicts shown, failed runs score 0.82 points lower on early quality than the
   passing run of their pair (Opus; Haiku 0.24), on-track is 29 pp lower and "made a mistake" 12 pp higher. Early quality
   ranks first among the eight labels as a failure driver. As-of, no label's within-pair lift excludes zero for Opus
@@ -690,7 +690,8 @@ with its own fix and its own free check:
 | Within-task "ever did X" (what a dashboard with task controls shows) | 0.14 ± 0.08 | 0.14 ± 0.04 |
 | Naive "ever did X" | 0.04 ± 0.03 | 0.03 ± 0.02 |
 
-- Pooled column: mean ± SD over the 5 folds, and the pooled fit with a task-cluster SE (research/notes/redteam_methods.md).
+- Pooled column: mean ± SD over the 5 folds, and the pooled fit with a task-cluster SE (research/notes/redteam_methods.md;
+  script: experiments/redteam/heldout_calibration_joint.py).
   70B column: cluster SEs (experiments/immortal/RESULTS.md; class-grouped nodes from Exp 5).
 
 - Average class effects transfer. Neither approach predicts individual decisions (R² < 0.1%).
@@ -725,7 +726,7 @@ in pp:
   creating the script lowers the resolve rate by **4.4 pp [2.8, 6.2]** (394 nodes).
   - At the first action alone (256 nodes, history = the prompt): −6.6 pp [−9.2, −4.2].
   - Joint node FE against search: −4.3 pp on 70B class-grouped nodes. Pooled over Llama 8B, 70B and 405B: −4.3 pp,
-    z = −8.3.
+    z = −8.3 (experiments/redteam/joint_effects_vs_search.py).
 - **The dashboard depends on the label.** Within-task, the broad action class "ever created a repro-, bug- or test-named
   file" (64% of runs) looks *positive* (+1.0 pp). The narrower regex label "ever created a repro script" (46% of runs)
   already shows a harm (−2.1 pp [−2.9, −1.2]).
@@ -875,7 +876,7 @@ in pp:
      could from the final patch (§3.5).
 
 ## 8. Toolkit
-`hindsight_audit/` (version 1.2.0) is a Python package with a command-line tool, `hindsight-audit`. It needs Python
+`hindsight_audit/` (version 1.3.0) is a Python package with a command-line tool, `hindsight-audit`. It needs Python
 3.10+, numpy and pandas (scikit-learn only for `phantom_auc`, pyarrow only to read `.parquet` files such as
 SWE-rebench leaderboard exports), and installs with
 `pip install "git+https://github.com/raj200501/judgement"`. Its README is `hindsight_audit/README.md`.
@@ -893,6 +894,9 @@ SWE-rebench leaderboard exports), and installs with
   `negative_control_scan` for provable-null controls such as actions after the last potential write.
 - **Natural experiments:** `branch_nodes`, `class_branch_nodes`, `node_effects`, `joint_effects`,
   `heldout_calibration` and `contrast_effect` (`branches`).
+- **Python API for a judge callable:** `audit_judge(runs, judge, k=10)` renders each run twice with the verdict stated
+  both ways, calls the judge once per item and returns the swap-audit table, with an equivalence test for factual
+  labels; a bundled synthetic sample (`hindsight-audit examples`) lets the file-based workflow run without data.
 - **Demo:** `hindsight-audit demo` plants each failure mode in synthetic runs and shows each check catching it: a
   leaky judge flagged by the twin and swap audits while an honest one passes; a coin-flip label flagged in 100 of 100
   draws by ever-versus-never analyses and in 0 of 100 by landmarks; a planted −15 pp branch effect estimated at
@@ -900,14 +904,17 @@ SWE-rebench leaderboard exports), and installs with
 
 Paired audits report a pair-bootstrap CI and an exact (or Monte Carlo) sign-flip p-value, as in the corrected analyses.
 On the study's own data the landmark and negative-control estimators reproduce the experiment scripts to floating-point
-precision. The suite has 44 tests; CI runs 43 of them on Python 3.10-3.14 and again on the built wheel installed in a
-clean environment (the 44th needs local SWE-rebench files). They check, among other things, that the audits flag a leaky judge and
+precision. The suite has 59 tests; CI runs 58 of them on Python 3.10-3.14 and again on the built wheel installed in a
+clean environment (the 59th needs local SWE-rebench files). They check, among other things, that the audits flag a leaky judge and
 pass an honest one, that node effects recover a planted −0.15 effect within ±0.04 when task difficulty varies, that
 class-grouped nodes recover a planted −0.10 effect and a planted null, and that the sign-flip p-value matches exact
 enumeration. With fewer than 30 tasks, clustered standard errors are unreliable, and the CLI says so.
 
 `hindsight_audit/demo_nebius.py` runs twin finding, branch-node effects and held-out calibration end to end on the
-public Nebius SWE-agent trajectories (80,036 runs); its output is in `hindsight_audit/DEMO_NEBIUS_OUTPUT.txt`.
+public Nebius SWE-agent trajectories (80,036 runs); its output is in `hindsight_audit/DEMO_NEBIUS_OUTPUT.txt`. Its
+node-FE calibration slope (0.92, SE 0.11, on 29,925 branch nodes) is close to §5.1's pooled fit (0.93 ± 0.11, 29,622
+nodes). Its naive slope (−0.19) is not cross-fitted and is fit to node-demeaned outcomes, so it is not comparable with
+§5.1's naive row.
 
 ## 9. Reproducibility and audit trail
 - **Pre-registrations**, committed before any labels: experiments/hindsight/PREREG.md (Exp 1-2),

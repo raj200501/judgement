@@ -1,5 +1,7 @@
 import pandas as pd, numpy as np
-ft = pd.read_parquet('/home/user/data/derived/nebius_features.parquet', columns=['instance_id','model_name','target','n_steps','exit_status'])
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+ft = pd.read_parquet(f'{DATA_ROOT}/derived/nebius_features.parquet', columns=['instance_id','model_name','target','n_steps','exit_status'])
 d = ft[ft.model_name=='swe-agent-llama-70b'].copy()
 d['L'] = d.n_steps.clip(lower=1)
 tasks = {k:(g.L.values, g.target.values.astype(float)) for k,g in d.groupby('instance_id') if len(g)>=8}

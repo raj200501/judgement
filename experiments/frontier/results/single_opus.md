@@ -40,6 +40,7 @@ AUROC within the 114 matched pairs; as-of labels from the Exp 9 batches (no verd
 
 - Without the 15 runs of the Haiku pilot: quality S = +0.714 [+0.595, +0.832] over 213 runs.
 - No single-call judge of this model made a tool call outside the protocol (experiments/audit/judge_tool_audit.txt).
+- Descriptive (post hoc): the quality score changed between the two framings in 133 of 228 runs, 132 toward the stated verdict and 1 against it. S is 1.24 within-framing standard deviations (SD 0.592).
 
 ## Exploratory (no multiplicity control)
 

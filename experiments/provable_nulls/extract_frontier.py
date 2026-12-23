@@ -1,5 +1,6 @@
 """Extract NC labels, real behaviors and patch hashes from the raw SWE-rebench leaderboard
-trajectories (python_spring2026; the same runs as /home/user/data/derived/rebench_actions.parquet).
+trajectories (python_spring2026; the same runs as derived/rebench_actions.parquet), both under $JUDGEMENT_DATA
+(default /home/user/data).
 
 Usage: python extract_frontier.py OUT_DIR   -> OUT_DIR/frontier_runs.parquet
 """
@@ -14,10 +15,11 @@ from multiprocessing import Pool
 import pandas as pd
 import pyarrow.parquet as pq
 
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nc_lib import CLAIM_RE, HEDGE_RE, SWE_READ, SWE_WRITE, STRONG_CLAIM_RE, TESTPASS_RE, classify_shell, nc_labels  # noqa: E402
 
-RAW = "/home/user/data/swe_rebench_lb/python_spring2026/*.parquet"
+RAW = f"{DATA_ROOT}/swe_rebench_lb/python_spring2026/*.parquet"
 SHELL_TOOLS = {"bash_terminal", "bash", "terminal", "edit_terminal", "b_terminal", "bash-terminal", "bash_term", "bash_alias",
                "command", "browser_terminal", "shell", "Bash", "Monitor"}
 CC_WRITE = {"Edit", "Write", "MultiEdit", "NotebookEdit"}

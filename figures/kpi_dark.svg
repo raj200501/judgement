@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="216" viewBox="0 0 840 216" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif" role="img">
+<rect width="840" height="216" fill="#191919"/>
+<rect x="2" y="0" width="194" height="1.5" fill="#474747"/>
+<text x="2" y="26" font-size="12.5" font-weight="600" fill="#9c9c9c">Hindsight bias</text>
+<text x="2" y="70" font-size="30" font-weight="600" fill="#efefef" letter-spacing="-0.5">+0.74</text>
+<text x="2" y="97" font-size="13.5" fill="#efefef">added to the 1–7 quality</text>
+<text x="2" y="115" font-size="13.5" fill="#efefef">score of the same first 10</text>
+<text x="2" y="133" font-size="13.5" fill="#efefef">steps when the judge is told</text>
+<text x="2" y="151" font-size="13.5" fill="#efefef">the run passed, not failed</text>
+<text x="2" y="177" font-size="12" fill="#9c9c9c">Claude Opus judge</text>
+<text x="2" y="193" font-size="12" fill="#9c9c9c">95% CI +0.62 to +0.86</text>
+<text x="2" y="209" font-size="12" fill="#9c9c9c">228 runs</text>
+<rect x="216" y="0" width="194" height="1.5" fill="#474747"/>
+<text x="216" y="26" font-size="12.5" font-weight="600" fill="#9c9c9c">Dashboard illusion</text>
+<text x="216" y="70" font-size="30" font-weight="600" fill="#efefef" letter-spacing="-0.5">0.77 → 0.50</text>
+<text x="216" y="97" font-size="13.5" fill="#efefef">“early warning” AUROC</text>
+<text x="216" y="115" font-size="13.5" fill="#efefef">of those scores: told the</text>
+<text x="216" y="133" font-size="13.5" fill="#efefef">outcome vs. judged as a</text>
+<text x="216" y="151" font-size="13.5" fill="#efefef">live monitor sees the run</text>
+<text x="216" y="177" font-size="12" fill="#9c9c9c">0.50 is chance</text>
+<text x="216" y="193" font-size="12" fill="#9c9c9c">114 matched pass/fail pairs</text>
+<rect x="430" y="0" width="194" height="1.5" fill="#474747"/>
+<text x="430" y="26" font-size="12.5" font-weight="600" fill="#9c9c9c">Phantom failure drivers</text>
+<text x="430" y="70" font-size="30" font-weight="600" fill="#efefef" letter-spacing="-0.5">200 / 200</text>
+<text x="430" y="97" font-size="13.5" fill="#efefef">random coin-flip labels that</text>
+<text x="430" y="115" font-size="13.5" fill="#efefef">a standard failure-driver</text>
+<text x="430" y="133" font-size="13.5" fill="#efefef">analysis calls significant,</text>
+<text x="430" y="151" font-size="13.5" fill="#efefef">even with per-task controls</text>
+<text x="430" y="177" font-size="12" fill="#9c9c9c">landmark contrasts flag 2 / 200</text>
+<rect x="644" y="0" width="194" height="1.5" fill="#474747"/>
+<text x="644" y="26" font-size="12.5" font-weight="600" fill="#9c9c9c">A free causal referee</text>
+<text x="644" y="70" font-size="30" font-weight="600" fill="#efefef" letter-spacing="-0.5">−4.4 pp</text>
+<text x="644" y="97" font-size="13.5" fill="#efefef">resolve rate when the agent</text>
+<text x="644" y="115" font-size="13.5" fill="#efefef">writes a repro script first, as</text>
+<text x="644" y="133" font-size="13.5" fill="#efefef">its prompt instructs, instead</text>
+<text x="644" y="151" font-size="13.5" fill="#efefef">of searching the code</text>
+<text x="644" y="177" font-size="12" fill="#9c9c9c">natural experiments in the logs</text>
+<text x="644" y="193" font-size="12" fill="#9c9c9c">Llama-3.1-70B</text>
+<text x="644" y="209" font-size="12" fill="#9c9c9c">394 decision points</text>
+</svg>

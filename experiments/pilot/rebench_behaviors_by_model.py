@@ -1,7 +1,9 @@
 """Within-(config, task) associations of code-detectable behaviors with resolve, per configuration (5 runs/task).
 Tests whether the 'right hill' differs by model."""
 import pandas as pd, numpy as np, re, json
-df = pd.read_parquet("/home/user/data/derived/rebench_actions.parquet")
+import os
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+df = pd.read_parquet(f"{DATA_ROOT}/derived/rebench_actions.parquet")
 df = df[df.n_tool_calls > 0]
 REPRO = re.compile(r"(cat\s*>+\s*\S*(repro|reproduce|test_issue|debug|check_|verify)\S*|(create|write)[^\n]{0,80}(repro|reproduce|test_issue)|python3?\s+\S*(repro|reproduce|test_issue|debug)\S*\.py)", re.I)
 TEST = re.compile(r"(pytest|python3?\s+-m\s+(pytest|unittest)|\btox\b|manage\.py\s+test|runtests)", re.I)

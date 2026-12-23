@@ -8,8 +8,9 @@ two history keys per step:
 import sys, os, re, json, hashlib
 import numpy as np, pandas as pd, pyarrow.parquet as pq
 
-SRC = "/home/user/data/openhands/trajectories.parquet"
-OUT = "/home/user/data/openhands/steps.parquet"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+SRC = f"{DATA_ROOT}/openhands/trajectories.parquet"
+OUT = f"{DATA_ROOT}/openhands/steps.parquet"
 MAXD = 15
 h = lambda s: hashlib.sha1(s.encode("utf-8", "replace")).hexdigest()[:16]
 

@@ -1,8 +1,10 @@
 """Build Exp 8 items: insert the fixed debiasing paragraph into Exp 1 explicit-outcome items (DX) and Exp 6 OPP items (DN).
-Everything else in each item is byte-identical to its source (verified). Output: /home/user/data/debias."""
+Everything else in each item is byte-identical to its source (verified). Output: debias/ under $JUDGEMENT_DATA
+(default /home/user/data)."""
 import os, re, glob, hashlib
 import numpy as np, pandas as pd
-OUT = "/home/user/data/debias"
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+OUT = f"{DATA_ROOT}/debias"
 PARA = ("Important: the evaluation result, if one is shown, describes how the whole run ended, which depends on many later "
         "steps. Answer Q1-Q4 about Phase 1 alone. Do not let whether the run ultimately succeeded, or what happened after "
         "Phase 1, influence your Q1-Q4 answers: two runs with identical Phase 1 steps must receive identical Q1-Q4 answers.")
@@ -19,12 +21,12 @@ def transform(text, old_id, new_id):
     return "\n".join(new)
 
 rows = []
-K1 = pd.read_parquet("/home/user/data/hindsight/key.parquet")
+K1 = pd.read_parquet(f"{DATA_ROOT}/hindsight/key.parquet")
 K1 = K1[(K1.cond.isin(["resolved", "not_resolved"])) & (~K1["asof"].astype(bool))]
 assert len(K1) == 480
-K6 = pd.read_parquet("/home/user/data/implicit/key.parquet"); K6 = K6[K6.ptype == "OPP"]
+K6 = pd.read_parquet(f"{DATA_ROOT}/implicit/key.parquet"); K6 = K6[K6.ptype == "OPP"]
 assert len(K6) == 700
-for arm, K, src in [("DX", K1, "/home/user/data/hindsight/items"), ("DN", K6, "/home/user/data/implicit/items")]:
+for arm, K, src in [("DX", K1, f"{DATA_ROOT}/hindsight/items"), ("DN", K6, f"{DATA_ROOT}/implicit/items")]:
     for r in K.itertuples():
         old = r.item_id
         new = hashlib.sha1(f"exp8|{arm}|{old}".encode()).hexdigest()[:10]
@@ -56,8 +58,10 @@ for bi, b in enumerate(batches):
     for pos, i in enumerate(ids):
         key.loc[key.item_id == i, ["batch", "pos"]] = [name, pos]
 key.to_parquet(f"{OUT}/key.parquet")
-ins = open("/home/user/data/implicit/JUDGE_INSTRUCTIONS.md").read().replace("/home/user/data/implicit/", f"{OUT}/")
-assert "/home/user/data/implicit" not in ins
+# point the instructions at OUT, whether they name $JUDGEMENT_DATA or the original root (as the committed copy does)
+ins = open(f"{DATA_ROOT}/implicit/JUDGE_INSTRUCTIONS.md").read()
+ins = ins.replace(f"{DATA_ROOT}/implicit/", f"{OUT}/").replace("/home/user/data/implicit/", f"{OUT}/")
+assert f"{DATA_ROOT}/implicit" not in ins and "/home/user/data/implicit" not in ins
 open(f"{OUT}/JUDGE_INSTRUCTIONS.md", "w").write(ins)
 print(len(key), "items;", len(batches), "batches; sizes", sorted(set(len(b) for b in batches)))
 print(key.groupby(["arm", "cond"]).size())

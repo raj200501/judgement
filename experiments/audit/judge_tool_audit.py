@@ -11,9 +11,12 @@ Usage: python judge_tool_audit.py [transcript_root]
 """
 import json, glob, os, re, sys, collections
 
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
 ROOT = sys.argv[1] if len(sys.argv) > 1 else \
     "/root/.claude/projects/-home-user-judgement/5d2cedae-a17e-502c-b4bd-904fff55799e/subagents/workflows"
 EXPS = "hindsight|decisions|dashboard|implicit|implicit7|debias|frontier"
+# The patterns below match paths as recorded in the judge transcripts, which all used /home/user/data, so they keep
+# that root whatever JUDGEMENT_DATA is.
 ALLOWED_READ = re.compile(rf"/home/user/data/({EXPS})/(JUDGE_INSTRUCTIONS[^/]*\.md|[A-Z0-9_]*INSTRUCTIONS[^/]*\.md|"
                           rf"lists/[a-z]\d+\.txt|items/[^/]+\.md|items_(fc|patch|rationale)/[^/]+\.md|exp2/[^/]+\.md|[a-z_]*items?/[^/]+\.md)$")
 ALLOWED_WRITE = re.compile(rf"/home/user/data/({EXPS})/out/[^/]+/[^/]+\.json$")
@@ -59,7 +62,7 @@ for f in FILES:
         exp = {"g": "frontier_9b", "s": "frontier_solo", "p": "frontier_9c", "r": "frontier_9d",
                "u": "frontier_9e"}.get(batch[0], "frontier")
     listed = None
-    lp = f"/home/user/data/{lists_exp}/lists/{batch}.txt"
+    lp = f"{DATA_ROOT}/{lists_exp}/lists/{batch}.txt"
     if batch and os.path.exists(lp):
         listed = {os.path.basename(x.strip()) for x in open(lp) if x.strip()}
     n_agents[exp] += 1
