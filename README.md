@@ -1,16 +1,20 @@
-# Free experiments hidden in agent logs
+# LLM judges grade AI agents with hindsight
 
 [![tests](https://github.com/raj200501/judgement/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/raj200501/judgement/actions/workflows/tests.yml)
 ![Python 3.10-3.14](https://img.shields.io/badge/python-3.10%E2%80%933.14-3776AB)
 [![pre-registered](https://img.shields.io/badge/experiments-pre--registered-2ea44f)](#how-the-evidence-was-built)
 [![data CC-BY-4.0](https://img.shields.io/badge/data-CC--BY--4.0-lightgrey)](#data-and-attribution)
 
-**LLM judges grade AI agents with hindsight, and agent analytics inherit it.** Tell a judge that a coding agent's run
-passed instead of failed, and it scores the *same* first ten steps higher. Early-warning scores computed that way seem
-to predict failure; judged the way a live monitor sees each run, they are at chance on matched pairs of runs. This
-repository measures that on public traces of Claude Code, Codex, Cursor and other coding agents, finds two more ways
-agent analytics invent failure causes, and builds checks that catch all three from the logs themselves, with no human
-labels and no extra agent runs. The checks ship as `hindsight-audit`, a small Python toolkit.
+**Tell a judge that a coding agent's run passed instead of failed, and it scores the *same* first ten steps higher:
++0.74 on a 1-7 scale for a Claude Opus judge.** Early-warning scores built that way seem to predict failure (AUROC
+0.77); scored the way a live monitor sees each run, they are at chance (0.50) on 114 matched pairs of passed and failed
+runs.
+
+This repository measures that in pre-registered experiments on public traces of Claude Code, Codex, Cursor and other
+coding agents. It also finds two ways agent analytics invent failure causes with no judge at all (long runs give any
+label more chances to fire, and behavior that comes after the result is already fixed still ranks as a top driver), and
+ships `hindsight-audit`, a small Python toolkit that checks for all three from the logs themselves, with no human
+labels and no extra agent runs.
 
 **[Report](REPORT.md)** ·
 **[Web edition](https://htmlpreview.github.io/?https://github.com/raj200501/judgement/blob/main/page/index.html)** ·
@@ -23,20 +27,21 @@ labels and no extra agent runs. The checks ship as `hindsight-audit`, a small Py
   <source media="(max-width: 700px) and (prefers-color-scheme: dark)" srcset="figures/kpi_narrow_dark.svg">
   <source media="(max-width: 700px)" srcset="figures/kpi_narrow_light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="figures/kpi_dark.svg">
-  <img alt="Four headline results. Hindsight bias: a Claude Opus judge adds +0.74 points on a 1-7 scale to the same first 10 steps when told the run passed, not failed (95% CI +0.62 to +0.86, 228 runs). Dashboard illusion: the early-warning AUROC of those scores is 0.77 when the judge was told the outcome and 0.50, chance, when it judged the run as a live monitor sees it (114 matched pass/fail pairs). Phantom failure drivers: a standard failure-driver analysis calls 200 of 200 random coin-flip labels significant, even with per-task controls, while landmark contrasts flag 2 of 200. A free causal referee: natural experiments in the logs show that writing a reproduction script first, as its prompt instructs, lowers a Llama-3.1-70B agent's resolve rate by 4.4 percentage points compared with searching the code (394 decision points)." src="figures/kpi_light.svg" width="100%">
+  <img alt="Four headline results. Hindsight bias: a Claude Opus judge adds +0.74 points on a 1-7 scale to the same first 10 steps when told the run passed, not failed (95% CI +0.62 to +0.86, 228 runs). Dashboard illusion: the early-warning AUROC of those scores is 0.77 when the judge was told the outcome and 0.50, chance, when it judged the run as a live monitor sees it (114 matched pass/fail pairs). Phantom failure drivers: on 74,277 Llama-3.1-70B agent runs, a standard failure-driver analysis calls 200 of 200 random coin-flip labels significant, even with per-task controls, while landmark contrasts flag 2 of 200. Free natural experiments: branch points in a Llama-3.1-70B SWE-agent's logs show that writing a reproduction script first, as its prompt instructs, lowers its resolve rate by 4.4 percentage points compared with searching the code (394 decision points)." src="figures/kpi_light.svg" width="100%">
 </picture>
 
 ## Why it matters
 
-Production agent traces are increasingly treated as the highest-signal data for improving agents. This work asks what
-goes wrong when that data is mined with LLM judges and behavior analytics, and what the logs themselves offer to catch
-it.
+Production agent traces are increasingly treated as the highest-signal data for improving agents. If you score finished
+traces with an LLM judge, write step-level reward labels after the outcome is known, or rank "failure drivers" from
+logs, part of what you measure can be the ending rather than the agent's behavior. The checks here tell the two apart,
+and [the table below](#what-to-change-in-an-agent-monitoring-pipeline) turns each finding into a rule.
 
 - **Scores of finished traces absorb the ending.** Process scores and step-level reward labels computed after the
   outcome is known partly encode it. Updating on the outcome may be reasonable for the judge; using those labels to
   explain or predict outcomes is circular.
-- **Early-warning signals can be pure leakage.** On matched pairs of frontier-agent runs, all of the early-warning
-  signal in the judge's early-step scores came from the stated verdict.
+- **Early-warning signals can be pure leakage.** On matched pairs of frontier-agent runs, essentially all of the
+  early-warning signal in the judge's early-step scores came from the stated verdict.
 - **Failure-driver analytics invent causes, even with no judge.** Long runs give any label more chances to fire, and
   the outcome shows in later steps, so random labels and behaviors that cannot affect the result rank as top
   "drivers".
@@ -101,6 +106,8 @@ hindsight-audit demo: synthetic runs in which every effect is planted (no files 
 - **Control.** Factual tags about the same steps (ran tests, edited a file, hit an error, repeated a command) stay
   within a pre-registered ±5 pp margin for Opus, none moving by more than half a percentage point, and for Haiku on
   three of the four. The judge reads the trace correctly; it grades it with hindsight.
+- **Rationales do not show it.** Where neither of Opus's two rationales for a run mentions the verdict, its score still
+  moves **+0.42** [+0.30, +0.56] (post hoc), so reading the judge's explanation does not catch the leak.
 
 ### 2. The dashboard illusion
 
@@ -118,27 +125,27 @@ hindsight-audit demo: synthetic runs in which every effect is planted (no files 
   without the verdict, Opus's early-step scores do not separate passed from failed runs either (0.49).
 - Asked directly to forecast the outcome from the first ten steps, both judges are at chance (0.50 and 0.51).
 
-### 3. Hiding the verdict is not enough: twin runs
+### 3. Hiding the verdict is not always enough: twin runs
 
+- On the frontier traces, scores of the whole run with the verdict hidden did not separate passed from failed runs
+  (section 2). On an older open-weight agent, judges still picked up the outcome with no verdict in sight.
 - **Trajectory twins** are two runs of the same task whose first steps issue the same commands and see the same
   outputs, and which then end differently. Any label about those shared steps should come out the same for both.
 - For a Llama-3.1 SWE-agent it does not: shown those steps as byte-identical text, with **no verdict**, judges still
   score them lower on average when the run went on to fail (470 twin pairs, pre-registered: Haiku +0.19, Opus +0.26
   on the 1-7 scale). Stripping the agent's narration, or telling the judge to ignore the outcome, leaves a significant
   leak (Haiku). Judging each step as of that step removes it by construction.
-- Reading the judge's rationale does not catch the leak: where neither of Opus's two rationales for a frontier run
-  mentions the verdict, its score still moves **+0.42** [+0.30, +0.56] (post hoc).
 
 ### 4. Phantom failure drivers, with no judge at all
 
-- Failed runs are longer, so a label that fires at random on 1% of steps is a significant "failure driver" (|z| > 3)
-  in **200 of 200** draws, even with per-task fixed effects. Landmark contrasts, which compare runs only on steps both
+- In 74,277 Llama-3.1-70B SWE-agent runs, failed runs are longer, so a label that fires at random on 1% of steps is a
+  significant "failure driver" (|z| > 3) in **200 of 200** draws, even with per-task fixed effects. Landmark contrasts, which compare runs only on steps both
   have reached, flag it in 2 of 200.
 - Nothing after an agent's last possible file write can change its test result, yet for the Llama agent, success words
   in the final message rank first among 25 within-task "drivers" (+6.9 pp, z = 16). Such provable nulls make free
   negative controls for any driver method.
 
-### 5. A free causal referee in your logs
+### 5. Free natural experiments in your logs
 
 - Sibling runs that share a history and then sample different next actions are natural experiments. For a
   Llama-3.1-70B SWE-agent they show that writing a reproduction script first, as its own prompt instructs, lowers the
@@ -146,7 +153,7 @@ hindsight-audit demo: synthetic runs in which every effect is planted (no files 
   between the two.
 - For the Llama agents, these effect estimates transfer to held-out tasks: calibration slope 0.90-0.96, against 0.14
   for what a dashboard with per-task controls shows (the held-out target is itself a branch-point estimate, so this
-  shows the estimates transfer across tasks). For a stronger agent, Qwen3-Coder on OpenHands, branch effects were
+  tests whether the estimates transfer across tasks, not whether they match an independent ground truth). For a stronger agent, Qwen3-Coder on OpenHands, branch effects were
   small (within ±4 pp) and its class effects did not transfer (slope 0.07 ± 0.30).
 
 ### What is new here
@@ -178,12 +185,13 @@ and judge-free phantom drivers with provable-null controls.
   for example, at 09:06:15 UTC, with its first label at 09:07:01 ([timing table](experiments/frontier/RESULTS.md)).
   The one post hoc check, of the judges' rationales, is labeled as such.
 - **Scale.** 12,692 judged items from 2,422 judge sessions (Claude Haiku and Claude Opus, run as Claude Code
-  subagents) in eight judge experiments (Exp 1-4 and 6-9); 80,036 Llama SWE-agent runs and 67,074 Qwen3-Coder runs for
+  subagents in December 2026) in eight judge experiments (Exp 1-4 and 6-9); 80,036 Llama SWE-agent runs and 67,074 Qwen3-Coder runs for
   the label-free studies. Public data only.
-- **Adversarially checked.** Four waves of claims audits checked 1,840 claims against the committed results, and 158
-  upheld corrections were applied; red-team reviews of the methods and the interpretation were answered with
-  re-analyses; an audit of all 2,422 judge transcripts found no judge that read an answer key or another judge's
-  output ([audits](experiments/audit/), [corrections](experiments/CORRECTIONS.md)).
+- **Adversarially checked.** Separate AI agents ran four waves of claims audits: 1,840 claims checked against the
+  committed results, each flag re-checked by a second agent that tried to refute it, and 158 upheld corrections
+  applied. Red-team reviews of the methods and the interpretation were answered with re-analyses, and an audit of all
+  2,422 judge transcripts found no judge that read an answer key or another judge's output
+  ([audits](experiments/audit/), [corrections](experiments/CORRECTIONS.md)).
 - **Reproducible from a fresh clone.** Every raw judge output is committed (1.3 MB packed), and the judge analyses
   rerun from it to reproduce their committed tables byte for byte. CI runs the toolkit's tests on Python 3.10-3.14,
   tests the built wheel and rebuilds the web edition.
@@ -364,4 +372,4 @@ samples in `experiments/provable_nulls/results/`), and judge labels and rational
 trajectories. Two gated datasets (TRAIL, SWE-chat) were not used.
 
 The motivating thesis, that production agent data is the highest-signal source for improving agents, is Judgment
-Labs'. This is independent research, not affiliated with Judgment Labs. The judges were run without paid API calls.
+Labs'. This is independent research, not affiliated with Judgment Labs. The judges ran as Claude Code subagents, not through direct API calls.

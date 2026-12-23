@@ -26,15 +26,16 @@
 <text x="4" y="351.5" font-size="13" fill="#efefef">a standard failure-driver</text>
 <text x="4" y="369" font-size="13" fill="#efefef">analysis calls significant,</text>
 <text x="4" y="386.5" font-size="13" fill="#efefef">even with per-task controls</text>
-<text x="4" y="412" font-size="11.5" fill="#9c9c9c">landmark contrasts flag 2 / 200</text>
+<text x="4" y="412" font-size="11.5" fill="#9c9c9c">74,277 Llama-3.1-70B runs</text>
+<text x="4" y="427.5" font-size="11.5" fill="#9c9c9c">landmark contrasts flag 2 / 200</text>
 <rect x="205" y="239" width="181" height="1.5" fill="#474747"/>
-<text x="205" y="265" font-size="12.5" font-weight="600" fill="#9c9c9c">A free causal referee</text>
+<text x="205" y="265" font-size="12.5" font-weight="600" fill="#9c9c9c">Free natural experiments</text>
 <text x="205" y="307" font-size="28" font-weight="600" fill="#efefef" letter-spacing="-0.5">−4.4 pp</text>
 <text x="205" y="334" font-size="13" fill="#efefef">resolve rate when the agent</text>
 <text x="205" y="351.5" font-size="13" fill="#efefef">writes a repro script first, as</text>
 <text x="205" y="369" font-size="13" fill="#efefef">its prompt instructs, instead</text>
 <text x="205" y="386.5" font-size="13" fill="#efefef">of searching the code</text>
-<text x="205" y="412" font-size="11.5" fill="#9c9c9c">natural experiments in the logs</text>
-<text x="205" y="427.5" font-size="11.5" fill="#9c9c9c">Llama-3.1-70B</text>
+<text x="205" y="412" font-size="11.5" fill="#9c9c9c">branch points in the logs</text>
+<text x="205" y="427.5" font-size="11.5" fill="#9c9c9c">Llama-3.1-70B SWE-agent</text>
 <text x="205" y="443" font-size="11.5" fill="#9c9c9c">394 decision points</text>
 </svg>

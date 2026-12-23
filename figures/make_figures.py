@@ -584,6 +584,8 @@ def kpi_values():
     pl = pl[(pl.family == "bernoulli") & (pl.label == "p=1%")].set_index("estimator")
     wt, lm = (int(round(pl.loc[e, "share_absz_gt3"] * pl.loc[e, "n_rep"])) for e in ("WT", "LM"))
     n_rep = int(pl.loc["WT", "n_rep"])
+    imm = open(os.path.join(ROOT, "experiments", "immortal", "RESULTS.md")).read()
+    n_runs = re.search(r"Llama-3\.1-70B SWE-agent runs \(nebius\), ([\d,]+) runs", imm).group(1)
     summ = open(os.path.join(ROOT, "experiments", "replication_openhands", "results", "summary.md")).read()
     llama = summ[summ.index("### Llama-3.1-70B"):]
     m = re.search(r"create_repro - search \[top2\]: ([-+][0-9.]+)pp \[([-+][0-9.]+), ([-+][0-9.]+)\] \(nodes (\d+)", llama)
@@ -598,10 +600,11 @@ def kpi_values():
          "of those scores: told the outcome vs. judged as a live monitor sees the run",
          ["0.50 is chance", f"{int(one.n_runs) // 2} matched pass/fail pairs"]),
         ("Phantom failure drivers", f"{wt} / {n_rep}", "random coin-flip labels that a standard failure-driver "
-         "analysis calls significant, even with per-task controls", [f"landmark contrasts flag {lm}{nb}/{nb}{n_rep}"]),
-        ("A free causal referee", f"{pp(m.group(1))} pp", "resolve rate when the agent writes a repro script first, "
+         "analysis calls significant, even with per-task controls",
+         [f"{n_runs} Llama-3.1-70B runs", f"landmark contrasts flag {lm}{nb}/{nb}{n_rep}"]),
+        ("Free natural experiments", f"{pp(m.group(1))} pp", "resolve rate when the agent writes a repro script first, "
          "as its prompt instructs, instead of searching the code",
-         ["natural experiments in the logs", "Llama-3.1-70B", f"{m.group(4)} decision points"]),
+         ["branch points in the logs", "Llama-3.1-70B SWE-agent", f"{m.group(4)} decision points"]),
     ]
 
 
