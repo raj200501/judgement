@@ -168,6 +168,34 @@ both were still being collected.
     rendering showed. If it includes 0.5, the judge cannot tell from the complete patch either which run of a matched
     pair passed.
 
+## Addendum 3: Exp 9d, do the rationales disclose the verdict? (post hoc)
+
+Committed before any Exp 9d classification was collected. **This analysis is post hoc.** The Exp 9 labels of both
+judges had been analyzed, and a keyword prototype had been run on their rationales. Its result: rationales citing the
+verdict, Haiku 0-2% in every condition; Opus 46-52% when told FAIL and 17-18% when told PASS, against 0% for N, which
+has no verdict. Reading a sample of rationale pairs showed that the keywords miss paraphrases ("Final evaluation
+failed", "heading toward the eventual passing fix"). Exp 9d replaces the keywords with a classifier that cannot see the
+condition.
+
+- **Why.** Monitoring tools show a judge's rationale next to its score, and reviewing rationales is a common check on a
+  judge. If the stated verdict moves scores without being mentioned, that review cannot detect the leak.
+- **Items.** The rationale (at most 40 words) of every Exp 9 N, T and X item, for both judges: 1,368 notes. They are
+  shuffled across judges and conditions and split into 12 batches of 114, each line holding only a note id and the note
+  (`build_rationale.py`). N carries the same trajectory text as T and X without a verdict, so its rate of "yes" answers
+  is the false-positive rate of the classifier.
+- **Classifier.** Opus subagents, instructions in `experiments/judge_instructions/frontier_rationale.md`, verbatim. Two
+  yes/no questions per note: `outcome` (does the note state or clearly imply how the run ended?) and `later` (does it
+  describe anything after step 10 other than the outcome?).
+- **Analyses** (descriptive, per judge; task-cluster bootstrap, 2,000 draws):
+  - **R1.** The share of notes with `outcome` = yes, under stated FAIL, stated PASS and N.
+  - **R2.** Among runs whose quality score differs between the PASS and FAIL framings, the share in which neither
+    framing's note has `outcome` = yes.
+  - **R3 ("silent shift").** The quality swap effect S over runs in which neither framing's note has `outcome` = yes.
+  - **Robustness.** R2 and R3 again, counting a note as citing the outcome if the classifier or the keyword prototype
+    (`rationale_check.py`) says so.
+  - **Reading.** If R3's CI excludes 0, the stated verdict moves the score in runs whose rationales never mention it, so
+    reviewing rationales cannot catch the leak there.
+
 ## Deviations
 
 None yet.
