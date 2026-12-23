@@ -1,7 +1,7 @@
 """Exp 6 item builder (see PREREG.md): OPP twins (350) + SAME twins (100 S/S + 100 F/F), Exp 1 'none' rendering."""
 import sys, os, json, hashlib, random
 import numpy as np, pandas as pd
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "hindsight"))
 from load_rows import load_rows

@@ -3,7 +3,7 @@ sibling branches take DIFFERENT action classes next, each followed by >= MIN_RUN
 import sys, os, re
 import pandas as pd, numpy as np
 from collections import defaultdict
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pilot"))
 MIN_RUNS = int(os.environ.get("MIN_RUNS", "3"))
 def aclass(cmd):

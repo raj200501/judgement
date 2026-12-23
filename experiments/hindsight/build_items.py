@@ -8,7 +8,7 @@ Outputs, under $JUDGEMENT_DATA (default /home/user/data; outside the repo, data 
 """
 import sys, os, re, json, hashlib, random
 import numpy as np, pandas as pd
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from load_rows import load_rows
 

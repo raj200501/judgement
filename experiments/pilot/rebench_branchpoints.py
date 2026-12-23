@@ -2,7 +2,7 @@
 import pandas as pd, numpy as np
 from collections import defaultdict
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 df = pd.read_parquet(f"{DATA_ROOT}/derived/rebench_actions.parquet")
 rows = []; depth_hist = defaultdict(int)
 for (cfg, task), g in df.groupby(["config","instance_id"]):

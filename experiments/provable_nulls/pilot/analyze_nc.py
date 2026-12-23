@@ -1,6 +1,6 @@
 import pandas as pd, numpy as np
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 df = pd.read_parquet("nc_features.parquet")
 F = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_features.parquet", columns=["created_repro","n_search","no_matches" if False else "n_no_matches","n_syntax_err_edits","max_consecutive_repeat"])
 df = pd.concat([df.reset_index(drop=True), F.reset_index(drop=True)], axis=1)

@@ -2,7 +2,7 @@
 
 These scripts recompute four numbers in REPORT.md. Three come from the methods red team's re-analysis
 (research/notes/redteam_methods.md) and one from an audit's seed check of Exp 9. The original scripts were never
-committed. These scripts read the data under /home/user/data and rebuild every intermediate.
+committed. These scripts read the data under `$JUDGEMENT_DATA` (default `/home/user/data`) and rebuild every intermediate.
 
 Run each from the repository root with `python -I <script>`. Each prints its numbers, writes the results file listed
 below and takes under 15 seconds.

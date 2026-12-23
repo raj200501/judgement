@@ -3,7 +3,7 @@ outcome leakage. Conditions: A = full + true outcome, B = full, no outcome, C = 
 import sys, os, json, glob
 import numpy as np, pandas as pd
 from sklearn.metrics import roc_auc_score
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 D = f"{DATA_ROOT}/dashboard"
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, "results"); os.makedirs(RES, exist_ok=True)
 rng = np.random.default_rng(20261211)

@@ -163,7 +163,7 @@ def test_rebench_mapping(tmp_path):
     assert [len(x.steps) for x in read_rebench(p)] == [5, 5]
 
 
-DATA = os.environ.get("JUDGEMENT_DATA", "/home/user/data")        # local copies of the public datasets
+DATA = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"        # local copies of the public datasets
 REBENCH_DATA = sorted(glob.glob(os.path.join(DATA, "swe_rebench_lb", "python_spring2026", "*.parquet")))
 
 

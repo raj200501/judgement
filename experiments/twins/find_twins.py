@@ -3,7 +3,7 @@ prefix of >= MIN_K steps, then diverge, with different final outcomes (one resol
 Any judge-label difference about the SHARED prefix is an error by construction (hindsight leakage)."""
 import pandas as pd, numpy as np, itertools, json, sys
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 MIN_K = int(sys.argv[1]) if len(sys.argv) > 1 else 3
 df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_cmdseq.parquet").reset_index().rename(columns={"index": "row"})
 df["ctx"] = df.instance_id + "|" + df.issue_h + "|" + df.sys_h + "|" + df.model_name

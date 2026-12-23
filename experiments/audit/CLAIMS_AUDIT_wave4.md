@@ -108,7 +108,7 @@ when the fix differs from the verifier's text.
 
 - **Rejected** F16 (REPORT.md §8, HEAD lines 782-783 (working tree lines 817-818)): "installs with `pip install "git+https://github.com/raj200501/judgement"`"
   - Auditor: [minor, not true yet] This URL installs the default branch, main. Per the local refs, origin/main is 58258ac (v1.0.0, pushed 2026-12-10, still main in FETCH_HEAD at 07:05 today), and it has no pyproject.toml or setup.py. The documented command fails until this branch is merged. The local refs may be stale.
-  - Evidence: git -C /home/user/judgement ls-tree -r 58258ac --name-only | grep -c 'setup.py\|pyproject' returns 0. .git/FETCH_HEAD (2026-12-23 07:05) lists 58258ac for main. Packaging exists only on claude/epic-fermi-4g3dwk, from b8c1584 onward.
+  - Evidence: git ls-tree -r 58258ac --name-only | grep -c 'setup.py\|pyproject' returns 0. .git/FETCH_HEAD (2026-12-23 07:05) lists 58258ac for main. Packaging exists only on claude/epic-fermi-4g3dwk, from b8c1584 onward.
   - Verifier: The facts are right: by the local refs, origin/main is 58258ac (v1.0.0) and has no pyproject.toml or setup.py; packaging exists only from b8c1584 on the pushed branch (origin/claude/epic-fermi-4g3dwk). But this is a release-order dependency, not a wrong claim. The command is correct for the report as published on main, and README.md and hindsight_audit/README.md give the same command. Writing the branch name into the report would go stale at merge.
 
 - **UPHELD** F17 (REPORT.md §8, HEAD lines 781-782 (working tree lines 816-817)): "It needs Python 3.10+, numpy and pandas (scikit-learn only for `phantom_auc`)"

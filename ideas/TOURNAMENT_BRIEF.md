@@ -1,9 +1,9 @@
 # Tournament brief (shared by evaluator agents)
 
-Context: /home/user/judgement/research/00_judgment_labs_thesis.md, /home/user/judgement/ideas/GENERATOR_BRIEF.md (incl.
-crowded areas & open gaps), /home/user/judgement/experiments/pilot/PILOT_FINDINGS.md, research notes in
-/home/user/judgement/research/notes/. Literature search: WebSearch budget is likely exhausted — use the arXiv API
-(/home/user/judgement/research/SEARCH_TIPS.md) and WebFetch on arxiv.org/abs/<id>.
+Context: research/00_judgment_labs_thesis.md, ideas/GENERATOR_BRIEF.md (incl.
+crowded areas & open gaps), experiments/pilot/PILOT_FINDINGS.md, research notes in
+research/notes/. Literature search: WebSearch budget is likely exhausted — use the arXiv API
+(research/SEARCH_TIPS.md) and WebFetch on arxiv.org/abs/<id>.
 
 Scoring rubric (1-10 each, be harsh; 5 = typical workshop paper, 8 = strong main-conference paper, 10 = field-changing):
 - NOVELTY: after searching, how much of the core contribution is genuinely new (method, finding, or framing)?

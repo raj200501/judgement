@@ -11,7 +11,7 @@ import os
 
 import pandas as pd
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 DATA = f"{DATA_ROOT}/frontier"
 SEED = 20261223 + 5  # list order only; each list holds one item, so the order cannot affect a label
 

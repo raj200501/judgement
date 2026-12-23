@@ -15,7 +15,7 @@ from multiprocessing import Pool
 import pandas as pd
 import pyarrow.parquet as pq
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nc_lib import CLAIM_RE, HEDGE_RE, SWE_READ, SWE_WRITE, STRONG_CLAIM_RE, TESTPASS_RE, classify_shell, nc_labels  # noqa: E402
 

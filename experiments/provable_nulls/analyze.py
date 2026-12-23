@@ -13,7 +13,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from nc_lib import NC1, NC2, boot_weights, cluster_stats, demean, ols_from_stats  # noqa: E402

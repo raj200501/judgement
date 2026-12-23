@@ -25,7 +25,7 @@ from multiprocessing import Pool
 import pandas as pd
 import pyarrow.parquet as pq
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "provable_nulls"))
 from extract_frontier import classify_tool  # noqa: E402

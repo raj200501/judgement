@@ -2,7 +2,7 @@
 P3 A/A disagreement, secondary labels). Usage: analyze.py [model=haiku]"""
 import sys, os, json, glob
 import numpy as np, pandas as pd
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, "results"); os.makedirs(RES, exist_ok=True)
 MODEL = sys.argv[1] if len(sys.argv) > 1 else "haiku"
 rng = np.random.default_rng(20261213)

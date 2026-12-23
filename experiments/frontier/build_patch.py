@@ -13,7 +13,7 @@ import shutil
 import pandas as pd
 import pyarrow.parquet as pq
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 OUT = f"{DATA_ROOT}/frontier"
 RAW = sorted(glob.glob(f"{DATA_ROOT}/swe_rebench_lb/python_spring2026/*.parquet"))
 SEED = 202612233

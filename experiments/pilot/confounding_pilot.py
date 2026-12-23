@@ -1,7 +1,8 @@
 import pandas as pd, numpy as np
 from scipy import stats
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_features.parquet")
 df["y"] = df.target.astype(float)
 B = {
@@ -68,4 +69,4 @@ print("\nsign flips:", R.sign_flip.sum(), "significant both & flipped:", R.sig_f
 print("naive-significant but within-instance n.s.:", ((R.naive_z.abs()>2)&(R.wi_z.abs()<=2)).sum())
 # rank correlation
 print("Spearman naive vs within:", stats.spearmanr(R.naive, R.within_inst))
-R.to_csv("/home/user/judgement/experiments/pilot/confounding_pilot_results.csv", index=False)
+R.to_csv(os.path.join(HERE, "confounding_pilot_results.csv"), index=False)

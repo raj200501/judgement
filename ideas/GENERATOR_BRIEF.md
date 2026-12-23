@@ -7,10 +7,10 @@ published or shipped), IMPACTFUL for Judgment Labs' thesis (continuous-improveme
 production data), and DEMONSTRABLE in this container.
 
 ## Read first
-- /home/user/judgement/research/00_judgment_labs_thesis.md (thesis, product, recent research posts)
-- /home/user/judgement/research/notes/*.md (literature reviews, competitive landscape, datasets/compute) — skim all,
+- research/00_judgment_labs_thesis.md (thesis, product, recent research posts)
+- research/notes/*.md (literature reviews, competitive landscape, datasets/compute) — skim all,
   read the ones closest to your lens carefully.
-- /home/user/judgement/experiments/pilot/*.csv and the pilot scripts (a finished pilot on 80k SWE-agent trajectories:
+- experiments/pilot/*.csv and the pilot scripts (a finished pilot on 80k SWE-agent trajectories:
   naive behavior->success associations are inflated ~2-5x vs within-task (instance fixed-effects) estimates; text-based
   scenario buckets & a TF-IDF prognostic difficulty score (AUC 0.63) recover little of the gap). You may build on this
   or ignore it — do NOT anchor on it if your lens suggests something better.

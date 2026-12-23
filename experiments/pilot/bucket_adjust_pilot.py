@@ -10,11 +10,11 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold
 import statsmodels.api as sm
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 rng = np.random.default_rng(0)
 df = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_features.parquet")
 df["y"] = df.target.astype(float)
-R = pd.read_csv("/home/user/judgement/experiments/pilot/confounding_pilot_results.csv").set_index("behavior")
+R = pd.read_csv(os.path.join(HERE, "confounding_pilot_results.csv")).set_index("behavior")
 Bdef = {
  "exit_context": lambda d: d.exit_status.str.contains("exit_context"),
  "same_cmd_total>=8": lambda d: d.max_same_cmd_total >= 8,
@@ -51,6 +51,7 @@ for f in range(5):
     clf = LogisticRegression(C=1.0, max_iter=2000).fit(Z[tr], (inst.sr[tr] > 0).astype(int))
     inst.loc[te, "prog"] = clf.predict_proba(Z[te])[:,1]
 from sklearn.metrics import roc_auc_score
+HERE = os.path.dirname(os.path.abspath(__file__))
 print("prognostic AUC (any success):", round(roc_auc_score(inst.sr > 0, inst.prog),3))
 df = df.merge(inst[["instance_id","bucket50","bucket200","prog"]], on="instance_id")
 
@@ -84,4 +85,4 @@ print(T[["naive_all","within_task_gold"]+cols].round(3).to_string())
 gold = T.within_task_gold
 for c in cols:
     err = (T[c]-gold); print(f"{c:10s} MAE vs within-task gold: {err.abs().mean():.4f}   mean |est|/|gold| ratio: {(T[c].abs()/gold.abs()).median():.2f}  spearman: {T[c].corr(gold, method='spearman'):.3f}")
-T.to_csv("/home/user/judgement/experiments/pilot/bucket_adjust_results.csv")
+T.to_csv(os.path.join(HERE, "bucket_adjust_results.csv"))

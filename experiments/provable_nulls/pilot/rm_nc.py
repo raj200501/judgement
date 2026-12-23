@@ -1,7 +1,7 @@
 import pandas as pd, numpy as np
 from sklearn.linear_model import LogisticRegression
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 df = pd.read_parquet("nc_features.parquet")
 F = pd.read_parquet(f"{DATA_ROOT}/derived/nebius_features.parquet")
 d = pd.concat([df.reset_index(drop=True), F.drop(columns=[c for c in F.columns if c in df.columns]).reset_index(drop=True)], axis=1)

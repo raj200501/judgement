@@ -8,7 +8,7 @@ two history keys per step:
 import sys, os, re, json, hashlib
 import numpy as np, pandas as pd, pyarrow.parquet as pq
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 SRC = f"{DATA_ROOT}/openhands/trajectories.parquet"
 OUT = f"{DATA_ROOT}/openhands/steps.parquet"
 MAXD = 15

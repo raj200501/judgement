@@ -87,6 +87,7 @@ def main4(out, title, path, status_path):
     # the auditors' scratch folders were ephemeral; name them generically
     text = re.sub(r"/tmp/claude-0/s/\d+/scratchpad", "<scratchpad>", text)
     text = text.replace("/tmp/claude-0/...", "<scratchpad>/...")
+    text = text.replace("git -C /home/user/judgement ", "git ").replace("/home/user/judgement/", "")  # repo-relative paths
     # quoted markdown links are relative to the quoted file, not to this record: show them as text
     text = re.sub(r"\]\((?!https?:)", "]\\(", text)
     open(out, "w").write(text)

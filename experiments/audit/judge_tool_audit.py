@@ -11,7 +11,7 @@ Usage: python judge_tool_audit.py [transcript_root]
 """
 import json, glob, os, re, sys, collections
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 ROOT = sys.argv[1] if len(sys.argv) > 1 else \
     "/root/.claude/projects/-home-user-judgement/5d2cedae-a17e-502c-b4bd-904fff55799e/subagents/workflows"
 EXPS = "hindsight|decisions|dashboard|implicit|implicit7|debias|frontier"

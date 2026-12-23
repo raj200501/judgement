@@ -4,7 +4,7 @@ twins' last command is `submit` and re-estimate S - F."""
 import re, json, glob
 import numpy as np, pandas as pd
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 rng = np.random.default_rng(7)
 
 def last_cmd(item_path):

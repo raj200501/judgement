@@ -1,6 +1,6 @@
 import pandas as pd, numpy as np
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 ft = pd.read_parquet(f'{DATA_ROOT}/derived/nebius_features.parquet')
 d = ft[ft.model_name=='swe-agent-llama-70b'].reset_index(drop=True)
 d['y'] = d.target.astype(float); d['L'] = d.n_steps.clip(lower=1)

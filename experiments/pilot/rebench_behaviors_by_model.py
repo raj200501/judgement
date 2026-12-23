@@ -2,7 +2,8 @@
 Tests whether the 'right hill' differs by model."""
 import pandas as pd, numpy as np, re, json
 import os
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 df = pd.read_parquet(f"{DATA_ROOT}/derived/rebench_actions.parquet")
 df = df[df.n_tool_calls > 0]
 REPRO = re.compile(r"(cat\s*>+\s*\S*(repro|reproduce|test_issue|debug|check_|verify)\S*|(create|write)[^\n]{0,80}(repro|reproduce|test_issue)|python3?\s+\S*(repro|reproduce|test_issue|debug)\S*\.py)", re.I)
@@ -35,4 +36,4 @@ O = pd.DataFrame(out).sort_values("resolve")
 pd.set_option("display.width", 250)
 cols = ["config","resolve"] + [c for b in ["repro_before_edit","ran_tests","many_calls","explore_frac"] for c in (b+"_prev", b, b+"_z")]
 print(O[cols].round(3).to_string(index=False))
-O.to_csv("/home/user/judgement/experiments/pilot/rebench_behaviors_by_model.csv", index=False)
+O.to_csv(os.path.join(HERE, "rebench_behaviors_by_model.csv"), index=False)

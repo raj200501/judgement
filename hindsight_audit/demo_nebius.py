@@ -19,7 +19,7 @@ from hindsight_audit import Step, Trajectory, find_twins, branch_nodes, node_eff
 
 def default_path():
     """$JUDGEMENT_DATA/derived/nebius_cmdseq.parquet, read when called; JUDGEMENT_DATA defaults to /home/user/data."""
-    return os.path.join(os.environ.get("JUDGEMENT_DATA", "/home/user/data"), "derived", "nebius_cmdseq.parquet")
+    return os.path.join(os.environ.get("JUDGEMENT_DATA") or "/home/user/data", "derived", "nebius_cmdseq.parquet")
 
 
 def aclass(cmd):

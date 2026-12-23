@@ -20,7 +20,7 @@ import sys, os, json, glob
 import numpy as np, pandas as pd
 from scipy import stats
 import statsmodels.formula.api as smf
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 D = f"{DATA_ROOT}/decisions"
 DERIVED = f"{DATA_ROOT}/derived"
 HERE = os.path.dirname(os.path.abspath(__file__)); RES = os.path.join(HERE, "results"); os.makedirs(RES, exist_ok=True)

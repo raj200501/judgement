@@ -1,4 +1,5 @@
 import json
+import os
 ideas = []
 
 ideas.append({
@@ -67,7 +68,7 @@ ideas.append({
 "self_scores": {"novelty": 7, "impact_for_judgment": 8, "feasibility_here": 7}
 })
 
-out = "/home/user/judgement/ideas/gen_temporal.json"
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "ideas", "gen_temporal.json")
 with open(out, "w") as f:
     json.dump(ideas, f, indent=1, ensure_ascii=False)
 print("wrote", out)

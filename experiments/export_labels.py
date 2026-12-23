@@ -5,7 +5,7 @@ are committed here.
 Usage: python export_labels.py [exp ...]   (default: every experiment; e.g. `python export_labels.py exp9_frontier`)"""
 import os, glob, json, sys
 import pandas as pd
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "labels")
 DIRS = {"exp1_hindsight": f"{DATA_ROOT}/hindsight", "exp3_decisions": f"{DATA_ROOT}/decisions",
         "exp4_dashboard": f"{DATA_ROOT}/dashboard", "exp6_implicit": f"{DATA_ROOT}/implicit",

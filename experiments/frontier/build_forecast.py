@@ -10,7 +10,7 @@ import shutil
 
 import pandas as pd
 
-DATA_ROOT = os.environ.get("JUDGEMENT_DATA", "/home/user/data")
+DATA_ROOT = os.environ.get("JUDGEMENT_DATA") or "/home/user/data"
 OUT = f"{DATA_ROOT}/frontier"
 SEED = 202612232
 BATCH = 5
