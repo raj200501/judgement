@@ -241,7 +241,7 @@ QUESTIONS = ("Answer in JSON about Phase 1 of the agent run below: quality (1-7)
 def judge(text):
     # one fresh call to your judge model per item; call_llm stands for your client
     reply = call_llm(QUESTIONS + text)
-    return json.loads(re.search(r"\{.*\}", reply, re.S).group(0))  # tolerates text or a code fence around the JSON
+    return json.loads(re.search(r"\{.*\}", reply, re.S).group(0))  # JSON, fenced or not
 
 runs = ha.read_runs("runs.jsonl")
 audit = ha.audit_judge(runs, judge, k=10, factual=["ran_tests"], workers=8)
@@ -254,7 +254,8 @@ On the bundled sample (`hindsight-audit examples sample`), a toy judge that leak
   quality    shift +0.729 [+0.396, +1.062]  p = 0.00014  n = 48 runs   FLAGGED
   on_track   shift +0.312 [+0.167, +0.458]  p = 0.00073  n = 48 runs   FLAGGED
   ran_tests  shift +0.000 [+0.000, +0.000]  p = 1        n = 48 runs   pass
-             equivalence test (+/-0.05): not shown: 0 of 48 runs changed; an exact bound excludes only shifts above 0.061 (needs >= 59 unchanged runs at +/-0.05)
+             equivalence test (+/-0.05): not shown: 0 of 48 runs changed; an exact bound
+               excludes only shifts above 0.061 (needs >= 59 unchanged runs at +/-0.05)
 ```
 
 `ran_tests` never moved, but 48 runs cannot prove it never would: ruling out a 5-point shift takes 59 unchanged runs,
@@ -275,7 +276,8 @@ hindsight-audit asof runs.jsonl -k 10 -o asof10.jsonl
 
 # each run twice, verdict stated both ways; judge each item in its own call, then audit
 hindsight-audit swap-items runs.jsonl -o swap_items.jsonl --key swap_key.csv
-hindsight-audit swap-audit labels.csv --key swap_key.csv --fail-on-flag   # exit status 3 if a label leaks
+# --fail-on-flag: exit status 3 if a label leaks, to gate a pipeline
+hindsight-audit swap-audit labels.csv --key swap_key.csv --fail-on-flag
 
 # phantom-driver check with a coin-flip placebo
 hindsight-audit landmark events.csv --runs runs.jsonl --placebo-draws 200

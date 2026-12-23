@@ -63,7 +63,7 @@ QUESTIONS = ("Answer in JSON about Phase 1 of the agent run below: quality (1-7)
 def judge(text):
     # one fresh call to your judge model per item; call_llm stands for your client
     reply = call_llm(QUESTIONS + text)
-    return json.loads(re.search(r"\{.*\}", reply, re.S).group(0))  # tolerates text or a code fence around the JSON
+    return json.loads(re.search(r"\{.*\}", reply, re.S).group(0))  # JSON, fenced or not
 
 runs = ha.read_runs("runs.jsonl")
 audit = ha.audit_judge(runs, judge, k=10, factual=["ran_tests"], workers=8)
@@ -112,7 +112,8 @@ same run (any shift is leakage); 95% pair-bootstrap CI, sign-flip p
   quality    shift +0.729 [+0.396, +1.062]  p = 0.00014  n = 48 runs   FLAGGED
   on_track   shift +0.312 [+0.167, +0.458]  p = 0.00073  n = 48 runs   FLAGGED
   ran_tests  shift +0.000 [+0.000, +0.000]  p = 1        n = 48 runs   pass
-             equivalence test (+/-0.05): not shown: 0 of 48 runs changed; an exact bound excludes only shifts above 0.061 (needs >= 59 unchanged runs at +/-0.05)
+             equivalence test (+/-0.05): not shown: 0 of 48 runs changed; an exact bound
+               excludes only shifts above 0.061 (needs >= 59 unchanged runs at +/-0.05)
 ```
 
 How to read it: the shift S is the mean answer when told the run succeeded minus when told it failed, on the same

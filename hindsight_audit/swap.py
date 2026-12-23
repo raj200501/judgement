@@ -11,6 +11,7 @@ swap_audit_table computes the audit from the judge's labels (what `hindsight-aud
 does all of it around a judge function.
 """
 import os
+import textwrap
 import warnings
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
@@ -251,8 +252,10 @@ def format_swap_table(table, margin=0.05, skipped=None):
             continue
         lines.append(f"  {str(r['label']):{w}s}  shift {cis[i]:{cw}s}  {p_text(r['p']):12s} n = {r['n']} runs   "
                      f"{verdict_text(dict(r, est=r['S']))}")
-        if r["factual"]:
-            lines.append(f"{'':{w + 4}s}equivalence test (+/-{margin:g}): {equivalence_text(r, margin)}")
+        if r["factual"]:                                  # wrapped at 90 columns, so terminals and READMEs show it whole
+            lines.append(textwrap.fill(f"equivalence test (+/-{margin:g}): {equivalence_text(r, margin)}", width=90,
+                                       initial_indent=" " * (w + 4), subsequent_indent=" " * (w + 6),
+                                       break_on_hyphens=False, break_long_words=False))
     for name, info in skipped.items():
         lines.append(f"  {str(name):{w}s}  {skipped_text(info)}")
     return "\n".join(lines)

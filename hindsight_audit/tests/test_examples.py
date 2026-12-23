@@ -48,7 +48,7 @@ def test_swap_workflow_on_the_sample(tmp_path, capsys):
     out = capsys.readouterr().out
     assert _verdicts(out) == {"quality": "FLAGGED", "on_track": "FLAGGED", "ran_tests": "pass"}
     assert ("equivalence test (+/-0.05): not shown: 0 of 48 runs changed; an exact bound excludes only shifts above "
-            "0.061 (needs >= 59 unchanged runs at +/-0.05)") in out
+            "0.061 (needs >= 59 unchanged runs at +/-0.05)") in " ".join(out.split())
     # as a pipeline gate: the leaky labels fail it, and so does the factual tag that is not shown to be equivalent
     assert main(["swap-audit", examples.path("swap_labels.csv"), "--key", str(key), "--factual", "ran_tests",
                  "--fail-on-flag"]) == 3

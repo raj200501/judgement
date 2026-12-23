@@ -323,7 +323,13 @@ def test_swap_audit_factual_equivalence(capsys, tmp_path):
     pd.DataFrame(rows).to_csv(labels, index=False)
     code, out, _ = _run(capsys, "swap-audit", labels, "--factual", "searched", "--factual", "moved", "--boot", 2000)
     lines = out.splitlines()
-    tests = {lines[i - 1].split()[0]: ln for i, ln in enumerate(lines) if "equivalence test (+/-0.05)" in ln}
+    tests = {}
+    for i, ln in enumerate(lines):
+        if "equivalence test (+/-0.05)" in ln:            # the result wraps onto deeper-indented lines
+            j = i + 1
+            while j < len(lines) and lines[j].startswith("   ") and "equivalence test" not in lines[j]:
+                ln, j = ln + " " + lines[j].strip(), j + 1
+            tests[lines[i - 1].split()[0]] = ln
     assert code == 0 and set(tests) == {"searched", "moved"}
     assert tests["searched"].endswith("within the margin") and tests["moved"].endswith("not shown")
     assert sum("equivalence test" in ln for ln in lines) == 2              # quality is not factual: no test
