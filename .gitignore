@@ -6,3 +6,7 @@ data/
 *.parquet
 .ipynb_checkpoints/
 .claude/
+build/
+*.egg-info/
+.pytest_cache/
+dist/
