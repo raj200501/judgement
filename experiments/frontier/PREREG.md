@@ -196,6 +196,46 @@ condition.
   - **Reading.** If R3's CI excludes 0, the stated verdict moves the score in runs whose rationales never mention it, so
     reviewing rationales cannot catch the leak there.
 
+## Addendum 4: Exp 9e, the swap judged one item per context
+
+Committed before any Exp 9e label was collected. The Exp 9-9d results are known.
+
+- **Why.** Every Exp 9 label came from a judge context that held 5 items (one held 2). 176 of the 183 contexts mixed
+  items with and without a stated verdict. 97 held both a PASS-stated and a FAIL-stated item, and 297 of the 456 T and
+  X items shared a context with an item stated the other way. Production judges score one trace per call, so the
+  swap effect may depend on the batching (for example, a contrast between neighboring items). Two independent audits
+  raised this. The only labels judged one item per context are the 60-item stateless check (Haiku), which covers 15
+  runs in both framings. On those runs the quality swap was -0.07 [-0.40, +0.27] judged alone, against +0.47
+  [+0.13, +0.80] batched (post hoc; 15 runs, 11 of them failed). Exp 9e tests the swap with single calls on all 228
+  runs, for both judges.
+- **Items.** The 456 Exp 9 T and X item files, unchanged. `build_single.py` writes one list file per item (u001-u456,
+  in shuffled order). Each list is judged by a fresh judge subagent that sees only that item, with the Exp 9
+  instructions verbatim (`experiments/judge_instructions/frontier.md`, which allow a list of one item). Judges: Haiku
+  and Opus, as in Exp 9, for 912 judge calls. The A and N items are not judged again.
+- **Analysis:** `analyze_single.py`, committed with this addendum. It reuses the Exp 9 estimators in `analyze.py`
+  unchanged: task-cluster bootstrap with 2,000 draws, sign-flip p-values, Holm across the four evaluative labels
+  within a judge.
+  - **H5.** The swap effect S of each evaluative label under single calls, with the direction predicted as in H1.
+  - **H5b.** The paired difference D = S(batched) - S(single call) over the same runs, with a task-cluster bootstrap
+    CI.
+  - **H6.** The four factual tags under single calls: TOST at +-5 pp with the 90% CI, as in H2.
+  - **H7.** Within the 114 pairs, the AUROC of the single-call T label (quality, on track) against the Exp 9 as-of
+    label, with a pair bootstrap. As-of items state no verdict, so the batched as-of labels serve as the baseline.
+- **Readings** (per judge and evaluative label):
+  - *Survives single calls*: Holm p < 0.05 and the 95% CI excludes 0 in the predicted direction.
+  - *Absent under single calls* (quality only): the 90% CI lies inside +-0.15 points.
+  - *Not established either way*: neither of the above.
+  - *Batch-dependent*: the 95% CI of D excludes 0.
+- **What the write-up will do.** Production judges score one trace per call. If the single-call and batched effects
+  differ, the write-up leads with the single-call numbers and reports the batched numbers as a context effect. If the
+  effect survives, the batched numbers stay and Exp 9e is reported as a replication.
+- **Robustness.** S under single calls without the 15 pilot runs.
+- **Exploratory.** S by scaffold; agreement between the single-call and batched labels of the same item; counts of
+  runs whose quality moved up or down.
+- **Exclusions.** As in Exp 9. In addition, an output object counts only if its item id is the one item in its list
+  file. A judge that fails is rerun once with identical inputs, and reruns are reported. Judge transcripts are checked
+  with `experiments/audit/judge_tool_audit.py`, as for Exp 9.
+
 ## Deviations
 
 Appended after the results (2026-12-23): deviations and operational notes for Exp 9-9d are listed in
