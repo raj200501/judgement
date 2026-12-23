@@ -199,8 +199,8 @@ and judge-free phantom drivers with provable-null controls.
 - **Scale.** 12,692 judged items from 2,422 judge sessions (Claude Haiku and Claude Opus, run as Claude Code
   subagents in December 2026) in eight judge experiments (Exp 1-4 and 6-9); 80,036 Llama SWE-agent runs and 67,074 Qwen3-Coder runs for
   the label-free studies. Public data only.
-- **Adversarially checked.** Separate AI agents ran four waves of claims audits: 1,840 claims checked against the
-  committed results, each flag re-checked by a second agent that tried to refute it, and 158 upheld corrections
+- **Adversarially checked.** Separate AI agents ran five waves of claims audits: 2,503 claims checked against the
+  committed results, each flag re-checked by a second agent that tried to refute it, and 188 upheld corrections
   applied. Red-team reviews of the methods and the interpretation were answered with re-analyses, and an audit of all
   2,422 judge transcripts found no judge that read an answer key or another judge's output
   ([audits](experiments/audit/), [corrections](experiments/CORRECTIONS.md)).

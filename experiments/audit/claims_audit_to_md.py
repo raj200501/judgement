@@ -2,6 +2,7 @@
 
     python claims_audit_to_md.py OUT.md "Title" WAVE1_OUTPUT.json ...            # waves 1-3 (issues schema)
     python claims_audit_to_md.py --wave4 OUT.md "Title" OUTPUT.json STATUS.json   # wave 4 (flags/verdicts schema)
+    python claims_audit_to_md.py --wave5 OUT.md "Title" OUTPUT.json STATUS.json   # wave 5 (verdicts inside each audit)
 
 STATUS.json maps section key -> flag id -> what was done, for flags not fixed with the verifier's text as given.
 """
@@ -46,10 +47,26 @@ SECTIONS4 = {
     "readme": "README.md",
 }
 
+SECTIONS5 = {
+    "readme-findings": "README.md from the top through 'What is new here', with the text drawn in the figures",
+    "readme-rest": "README.md from 'What to change' to the end; CITATION.cff; the research, ideas, raw-outputs and red-team READMEs",
+    "report-diffs": "Lines changed since wave 4 in REPORT.md, frontier RESULTS.md and the toolkit README; the red-team results; the social card",
+}
+
 def main4(out, title, path, status_path):
     obj = json.load(open(path))
     secs = obj["result"] if isinstance(obj, dict) else obj
-    status = json.load(open(status_path))
+    render4(out, title, secs, json.load(open(status_path)), SECTIONS4)
+
+def main5(out, title, path, status_path):
+    raw = open(path).read()
+    obj = json.loads(raw[raw.find('{'):])
+    res = obj.get("result", obj)
+    secs = [{"key": a["key"], "audit": {"claims_checked": a["claims_checked"], "flags": a["flags"]},
+             "verify": {"verdicts": a.get("verdicts") or []}} for a in res["audits"]]
+    render4(out, title, secs, json.load(open(status_path)), SECTIONS5)
+
+def render4(out, title, secs, status, SECTIONS4):
     order = [k for k in SECTIONS4 if any(s["key"] == k for s in secs)]
     secs = sorted(secs, key=lambda s: order.index(s["key"]))
     tot = [0, 0, 0]
@@ -96,5 +113,7 @@ def main4(out, title, path, status_path):
 if __name__ == '__main__':
     if sys.argv[1] == "--wave4":
         main4(*sys.argv[2:])
+    elif sys.argv[1] == "--wave5":
+        main5(*sys.argv[2:])
     else:
         main(*sys.argv[1:])

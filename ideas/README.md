@@ -1,6 +1,6 @@
 # How the experiments were chosen
 
-While the first judge experiments (Exp 1-3) were being planned, 18 generator agents, each with its own lens (causal
+Starting just before the first judge experiments (Exp 1-3) and overlapping them, 18 generator agents, each with its own lens (causal
 inference, statistics, safety, RL, economics, a founder's view and others), proposed research directions for the thesis,
 54 in all, several backed by pilot analyses on real data. A tournament then grouped them into 24 clusters and scored
 each on novelty, impact, feasibility, surprise and rigor, re-running pilots where it could. Its top two picks, immortal

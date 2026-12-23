@@ -8,7 +8,7 @@ before its classifier ran.*
 **Summary.** Agent analytics ask what makes runs fail, using labels and behaviors that are themselves shaped by how
 runs end. We measure three ways this invents causes, each with a control built from the logs themselves (as-of views,
 outcome swaps, landmarks and negative controls work on any log; twins, branch points and matched pairs need repeated
-runs of the same task; §7). (1) **LLM judges read the ending into labels about early steps.** On 114 matched pairs of
+runs of the same task; §7). (1) **Claude judges read the ending into labels about early steps.** On 114 matched pairs of
 frontier coding-agent runs (Claude Code, Codex, Cursor and a SWE-agent-style harness; each pair one passed and one
 failed run of the same task by the same agent), showing a run as PASS instead of FAIL raises the 1-7 quality score of
 its first 10 steps by +0.21 (Haiku) and +0.74 (Opus) when each item is judged in its own call, and by +0.32 and +0.86
@@ -23,13 +23,14 @@ out the verdict that moved them. On a Llama-3.1 SWE-agent, early steps with the 
 as byte-identical text, get different scores depending on how the run ended even when no outcome is stated (470 twin
 pairs: Haiku +0.19, Opus +0.26), and for Haiku neither removing the agent's narration nor telling the judge to ignore
 the outcome removes the leak. Only as-of rendering does, by construction. (2) Long runs give any label more chances to
-fire: a coin-flip label is a significant failure driver in 200 of 200 draws, even within task, and landmarking removes
-it. (3) Failing runs produce their own symptoms: success words in the final message, which cannot change the test
+fire: in 74,277 Llama-3.1-70B SWE-agent runs, a coin-flip label is a significant failure driver in 200 of 200 draws,
+even within task, and landmarking removes it. (3) Failing runs produce their own symptoms: success words in the final message, which cannot change the test
 result, top a Llama agent's driver list even within task; provable-null negative controls detect this. Branch points,
 where sibling runs share a history and then sample different actions, act as a label-free referee. For a Llama-3.1
 SWE-agent, their class-effect estimates are calibrated on held-out tasks (slope 0.85-0.96, against 0.04-0.14 for
 dashboard-style estimates; the held-out target is the branch-point estimand itself), and they show that writing a
-reproduction script instead of searching lowers its resolve rate by 4.4 pp where it chooses between the two. For a
+reproduction script instead of searching lowers its resolve rate by 4.4 pp where it chooses between the two
+(exploratory: first seen in an unregistered pilot on the same runs). For a
 stronger agent (Qwen3-Coder on OpenHands) branch effects are small and show no transferable signal (held-out slope
 0.07 ± 0.30). Every number below comes from a committed script; the audit trail is in
 [§9](#9-reproducibility-and-audit-trail).
@@ -729,7 +730,8 @@ in pp:
 
 ### 5.2 The reproduce-first reversal (Llama-3.1-70B SWE-agent)
 - **The natural experiment.** At nodes where siblings split between creating a reproduction script and searching the code,
-  creating the script lowers the resolve rate by **4.4 pp [2.8, 6.2]** (394 nodes).
+  creating the script lowers the resolve rate by **4.4 pp [2.8, 6.2]** (394 nodes). Exploratory: the reversal was first
+  seen in the pilot (experiments/pilot/PILOT_FINDINGS.md), which was not pre-registered, on the same runs.
   - At the first action alone (256 nodes, history = the prompt): −6.6 pp [−9.2, −4.2].
   - Joint node FE against search: −4.3 pp on 70B class-grouped nodes. Pooled over Llama 8B, 70B and 405B: −4.3 pp,
     z = −8.3 (experiments/redteam/joint_effects_vs_search.py).
@@ -955,9 +957,13 @@ estimator, and is not cross-fitted, so it is not comparable with §5.1's naive r
     - Wave 4, after Exp 9-9d (2026-12-23): the README; the title block, summary, TL;DR and sections 1, 7 and 8; §3.5;
       §9-11; the page header and figure labels; and experiments/frontier/RESULTS.md with the PREREG Deviations note:
       1,041 claims, 94 flagged, 80 upheld and fixed (experiments/audit/CLAIMS_AUDIT_wave4.md).
+    - Wave 5, before the public release (2026-12-23): all of README.md; CITATION.cff; the research, ideas, raw-outputs
+      and red-team READMEs; the lines of this report, experiments/frontier/RESULTS.md and hindsight_audit/README.md
+      changed after wave 4; the red-team results files; and the social card: 663 claims, 33 flagged, 30 upheld and fixed
+      (experiments/audit/CLAIMS_AUDIT_wave5.md).
     - Not audited by a wave: the prior-work paragraphs added to 3.3, 3.4 and 10 from the second novelty check, which
       quote that note; the release-audit corrections in §4.2 and §5.2; the task-difficulty paragraphs of §3.2; and the
-      Exp 9e text, written after wave 4 read the files.
+      Exp 9e text of §3.5, written after wave 4 read the files (wave 5 checked the README's account of Exp 9e).
 - **Release audit (v1.0.0):**
   - Every analysis script was rerun from the raw data and reproduced every committed table exactly; only runtime lines
     and gzip timestamps differ. Three scripts now reseed their bootstrap generator per model, so a run over several

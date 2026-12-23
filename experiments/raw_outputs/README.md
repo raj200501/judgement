@@ -49,8 +49,9 @@ that the build scripts wrote when the items were judged.
 
 The archives hold 2,349 files: 4.9 MB unpacked, 1.3 MB packed. They leave out the rendered items, batch lists and
 judge instructions, because no analysis reads them. The items are rebuilt by the `build_*.py` scripts, and the
-instructions are in `experiments/judge_instructions/`. No trajectory text is included; the item keys hold instance and
-run ids, run outcomes and short commands derived from the public datasets.
+instructions are in `experiments/judge_instructions/`. The trajectories themselves are not included, but the archives carry
+material derived from the public datasets: instance and run ids, run outcomes, exit statuses, tool-call counts and short
+quoted commands in the item keys, and judge labels and rationales about the rendered trajectories.
 
 ## Inputs to rebuild from the public data
 
