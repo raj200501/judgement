@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-PY=(/home/user/venv/bin/python -I -W ignore)
+PY=("${PYTHON:-python}" -I -W ignore)   # set PYTHON to the interpreter with the dependencies
 "${PY[@]}" extract_steps.py        # per-step flags -> /home/user/data/derived/immortal_steps.parquet (+ consistency check)
 "${PY[@]}" sim_check.py            # unit check on simulated runs with known truth (run before real data)
 "${PY[@]}" placebo_battery.py      # (a) noise and onset-permuted placebos

@@ -347,11 +347,14 @@ def _lookup(spans, key):
 
 
 def otel_to_runs(docs, outcome_key=None, task_key=None, group_keys=(), arg_keys=OTEL_ARG_KEYS,
-                 result_keys=OTEL_RESULT_KEYS):
+                 result_keys=OTEL_RESULT_KEYS, run_key=None):
     """Runs from OTLP/JSON trace exports that follow the OpenTelemetry GenAI semantic conventions.
 
     docs: one export object ({"resourceSpans": [...]}) or a list of them. Mapping (missing attributes are tolerated):
-    - run_id: the trace id. All spans of one trace form one run.
+    - run_id: the trace id; all spans of one trace form one run. With run_key (for example judgment.session_id, which
+      judgeval sets on every request of a session), the value of that attribute, looked up as for outcome_key: the
+      traces that share it form one run, their spans ordered by start time. A trace without the attribute stays a run
+      of its own.
     - steps: tool-execution spans, ordered by start time. A span is a tool span if gen_ai.operation.name is
       "execute_tool", judgment.span_kind is "tool", openinference.span.kind is "TOOL" or traceloop.span.kind is
       "tool"; without gen_ai.operation.name, also if the span name starts with "execute_tool".
@@ -371,7 +374,7 @@ def otel_to_runs(docs, outcome_key=None, task_key=None, group_keys=(), arg_keys=
     - outcome: the attribute named `outcome_key`, looked up on root spans, then other spans, then resource attributes;
       true/false, 1/0 and words such as "success"/"failure" are understood; missing -> NaN.
     - task_id: the attribute named `task_key`, looked up the same way; else a hash of the earliest inference span's
-      gen_ai.system_instructions and gen_ai.input.messages (runs started from the same prompt share it); else the trace
+      gen_ai.system_instructions and gen_ai.input.messages (runs started from the same prompt share it); else the run
       id (each run its own task, so no twins or branch points are possible).
     - group: task_id, joined with "|" to the values of the attributes named in `group_keys` (for example
       service.version; a missing value counts as ""), so that twins and branch points are only matched within one
@@ -388,8 +391,15 @@ def otel_to_runs(docs, outcome_key=None, task_key=None, group_keys=(), arg_keys=
             sp["order"] = order
             order += 1
             by_trace.setdefault(sp["trace"], []).append(sp)
+    if run_key:
+        by_run = OrderedDict()
+        for trace_id, spans in by_trace.items():
+            v = _lookup(spans, run_key)
+            by_run.setdefault(trace_id if v is None else str(v), []).extend(spans)
+    else:
+        by_run = by_trace
     runs = []
-    for trace_id, spans in by_trace.items():
+    for run_id, spans in by_run.items():
         spans.sort(key=lambda s: (s["start"] if s["start"] is not None else float("inf"), s["order"]))
         steps, pending = [], []
         prompt = None
@@ -411,9 +421,9 @@ def otel_to_runs(docs, outcome_key=None, task_key=None, group_keys=(), arg_keys=
         outcome = _lookup(spans, outcome_key) if outcome_key else None
         task = _lookup(spans, task_key) if task_key else None
         if task is None:
-            task = prompt_hash([{"role": "prompt", "content": prompt}]) if prompt else trace_id
+            task = prompt_hash([{"role": "prompt", "content": prompt}]) if prompt else run_id
         group = "|".join([str(task)] + [_str_or_empty(_lookup(spans, k)) for k in group_keys]) if group_keys else task
-        runs.append(_make_run(trace_id, task, steps, outcome, group, meta))
+        runs.append(_make_run(run_id, task, steps, outcome, group, meta))
     return runs
 
 

@@ -14,7 +14,7 @@ Core ideas
 - Provable-null negative controls: behaviors after the last potential write cannot change a test-based outcome, so
   the share of them an analysis flags is its false-positive rate.
 """
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 from .trajectory import Step, Trajectory
 from .twins import find_twins, branch_nodes, TwinPair, BranchNode, find_same_outcome_twins, SamePair, splice_text

@@ -778,14 +778,17 @@ in pp:
      could from the final patch (§3.5).
 
 ## 8. Toolkit
-`hindsight_audit/` (version 1.1.0) is a Python package with a command-line tool, `hindsight-audit`. It needs Python
+`hindsight_audit/` (version 1.2.0) is a Python package with a command-line tool, `hindsight-audit`. It needs Python
 3.10+, numpy and pandas (scikit-learn only for `phantom_auc`), and installs with
 `pip install "git+https://github.com/raj200501/judgement"`. Its README is `hindsight_audit/README.md`.
 - **Trace adapters** (`hindsight-audit convert`): OpenTelemetry GenAI spans, including judgeval's `judgment.*`
   attributes; ATIF trajectories; SWE-rebench runs; plain chat logs. They write one generic JSONL format, one run per
-  line. The OpenTelemetry, judgeval and ATIF mappings are tested on synthetic fixtures only, not on real exports.
+  line; `--run-key judgment.session_id` makes the requests of one judgeval session a single run. The OpenTelemetry,
+  judgeval and ATIF mappings are tested on synthetic fixtures only, not on real exports.
 - **Judge audits:** `find_twins` and the twin audit (`twins`, `twin-audit`), with a same-outcome A/A check; the
-  outcome-swap audit (`swap-audit`); `asof_view` and as-of rendering of any run at step k (`asof`).
+  outcome-swap audit (`swap-audit`); `asof_view` and as-of rendering of any run at step k (`asof`), which drops the
+  outcome and every field that can carry the ending, such as the agent's last message. Items written for labeling
+  carry no pair bookkeeping, since knowing which twin is `run_a` would reveal the outcome.
 - **Phantom-driver checks:** landmark contrasts against the naive ever-versus-never effect, with a coin-flip placebo
   that measures how often each analysis flags a label with no effect on the user's own runs (`landmark`); and
   `negative_control_scan` for provable-null controls such as actions after the last potential write.
@@ -798,13 +801,14 @@ in pp:
 
 Paired audits report a pair-bootstrap CI and an exact (or Monte Carlo) sign-flip p-value, as in the corrected analyses.
 On the study's own data the landmark and negative-control estimators reproduce the experiment scripts to floating-point
-precision. 38 tests run in CI on Python 3.10-3.13. They check, among other things, that the audits flag a leaky judge and
+precision. The suite has 43 tests; CI runs 42 of them on Python 3.10-3.14 and again on the built wheel installed in a
+clean environment (the 43rd needs local SWE-rebench files). They check, among other things, that the audits flag a leaky judge and
 pass an honest one, that node effects recover a planted −0.15 effect within ±0.04 when task difficulty varies, that
 class-grouped nodes recover a planted −0.10 effect and a planted null, and that the sign-flip p-value matches exact
 enumeration. With fewer than 30 tasks, clustered standard errors are unreliable, and the CLI says so.
 
 `hindsight_audit/demo_nebius.py` runs twin finding, branch-node effects and held-out calibration end to end on the
-public Nebius SWE-agent trajectories (80,036 runs); its output is in `hindsight_audit/DEMO_OUTPUT.txt`.
+public Nebius SWE-agent trajectories (80,036 runs); its output is in `hindsight_audit/DEMO_NEBIUS_OUTPUT.txt`.
 
 ## 9. Reproducibility and audit trail
 - **Pre-registrations**, committed before any labels: experiments/hindsight/PREREG.md (Exp 1-2),

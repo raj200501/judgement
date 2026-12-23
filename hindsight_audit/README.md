@@ -5,7 +5,7 @@ It audits LLM-judge labels of early steps with trajectory twins and outcome swap
 with landmarks, coin-flip placebos and provable-null negative controls. It also estimates the effects of agent actions
 from branch points in logs, where sibling runs share an identical history and then diverge.
 
-The methods and the evidence for them are in [REPORT.md](../REPORT.md). Section numbers below refer to it.
+The methods and the evidence for them are in [REPORT.md](https://github.com/raj200501/judgement/blob/main/REPORT.md). Section numbers below refer to it.
 
 ## Install
 
@@ -64,20 +64,25 @@ hindsight-audit twins runs.jsonl --csv pairs.csv --items to_label.jsonl
 ```
 
 `pairs.csv` has columns `pair_id, kind, group, run_a, run_b, outcome_a, outcome_b, k` (`kind` is `opposite` or
-`same`; in opposite pairs `run_a` succeeded). `to_label.jsonl` holds both full runs of every pair, with the narration
-of steps 1..k copied from one twin into both, so the two inputs are byte-identical up to step k.
+`same`; in opposite pairs `run_a` succeeded). `to_label.jsonl` holds both full runs of every pair in shuffled order,
+with the narration and timestamps of steps 1..k copied from one twin into both, so steps 1..k are byte-identical. It
+carries no pair bookkeeping, since knowing which run is `run_a` would tell the judge the outcome: join the labels to
+`pairs.csv` by `run_id`.
 
-**3. Make as-of views** (each run cut after step k, outcome removed). This is the fix: a label computed from an
-as-of view cannot depend on the ending.
+**3. Make as-of views** (each run cut after step k; the outcome and every meta key except `task_id` and `agent` are
+removed, because meta can carry the ending, such as the agent's last message in `meta.final_text`). This is the fix: a
+label computed from an as-of view cannot depend on the ending.
 
 ```
 hindsight-audit asof runs.jsonl --pairs pairs.csv -o asof_pairs.jsonl   # each pair member cut at its pair's k
-hindsight-audit asof runs.jsonl -k 5 -o asof5.jsonl                     # every run cut after step 5
+hindsight-audit asof runs.jsonl -k 5 -o asof5.jsonl                     # runs longer than 5 steps, cut after step 5
 ```
 
+`--all` also keeps runs with k or fewer steps; `--keep-meta KEY` keeps another meta key you know to be safe.
+
 **4. Label.** Run your judge on `to_label.jsonl` exactly as it runs in production (full runs, outcome visible if it
-usually is), asking about steps 1..k of each run (`meta.k` holds k). Save one row per run: `run_id` and one numeric
-column per question, for example `labels.csv` with columns `run_id, on_track, quality`.
+usually is), asking about steps 1..k of each run (k is in `pairs.csv`). Save one row per run: `run_id` and one column
+per question, with numbers or yes/no answers, for example `labels.csv` with columns `run_id, on_track, quality`.
 
 **5. Audit.**
 
@@ -87,8 +92,9 @@ hindsight-audit twin-audit labels.csv --pairs pairs.csv
 
 Both twins show the same steps 1..k, so a judge that only reads them gives both the same label. The audit reports,
 per label column, the mean success-minus-failure difference over opposite-outcome pairs with a 95% pair-bootstrap
-CI and a sign-flip p-value, and FLAGGED when the CI excludes 0. For labels with few values (yes/no) it also compares
-how often the twins' labels differ against same-outcome pairs (A/A check).
+CI and a sign-flip p-value, and FLAGGED when the CI excludes 0 (n/a when fewer than 3 pairs have both labels). For
+labels with few values (yes/no) it also compares how often the twins' labels differ against same-outcome pairs (A/A
+check).
 
 The outcome-swap audit needs no twins: label the same runs twice, once telling the judge the run succeeded and once
 that it failed, and save `run_id, stated, <labels>` (`stated` is 1/0 or success/failure):
@@ -156,7 +162,7 @@ by the collector's file exporter; a trace may be split across files.
 
 | Run field | Source |
 |---|---|
-| run | All spans with one `traceId`. |
+| run | All spans with one `traceId`. With `--run-key ATTR`, all traces that share the value of that attribute (looked up like the outcome), so that the requests of one session form one run; a trace without it stays a run of its own. |
 | steps | Tool spans, ordered by `startTimeUnixNano`. A span is a tool span if `gen_ai.operation.name` is `execute_tool`, `judgment.span_kind` is `tool`, `openinference.span.kind` is `TOOL` or `traceloop.span.kind` is `tool`; without `gen_ai.operation.name`, also if its name starts with `execute_tool`. |
 | action: tool name | `gen_ai.tool.name`, else `tool.name`, else `traceloop.entity.name`, else the span name without the `execute_tool ` prefix. |
 | action: arguments | The first present of `gen_ai.tool.call.arguments`, `judgment.input`, `input.value`, `traceloop.entity.input`, `tool_arguments`, `arguments`, `input`, each looked up on the span attributes and then on its events. So `gen_ai.tool.*` wins over judgeval's `judgment.*` when both are present. |
@@ -164,11 +170,16 @@ by the collector's file exporter; a trace may be split across files.
 | text | Assistant text parts of `gen_ai.output.messages` (or `gen_ai.completion.0.content`) of inference spans (`gen_ai.operation.name` `chat`, `text_completion` or `generate_content`) that start between the previous tool span and this one. |
 | t | Span start time in seconds. |
 | outcome | The attribute named by `--outcome-key`, looked up on root spans, then other spans, then resource attributes. Missing: null. |
-| task_id | The attribute named by `--task-key`, looked up the same way; else a hash of the first inference span's `gen_ai.system_instructions` and `gen_ai.input.messages`; else the trace id (then every run is its own task and no twins can be found). |
+| task_id | The attribute named by `--task-key`, looked up the same way; else a hash of the first inference span's `gen_ai.system_instructions` and `gen_ai.input.messages`; else the run id (then every run is its own task and no twins can be found). |
 | group | `task_id`, joined with `\|` to the values of the `--group-key` attributes. |
 
 judgeval spans: `judgment.span_kind` = `tool` marks a step (`llm`, `span` and `agent` spans are not steps),
-`judgment.input` holds the tool arguments and `judgment.output` its result, both as JSON strings.
+`judgment.input` holds the tool arguments and `judgment.output` its result, both as JSON strings. judgeval records
+each request of a session as its own trace and puts `judgment.session_id` on its spans (`Tracer.set_session_id`), so
+use `--run-key judgment.session_id` to make each session one run. To get an OTLP/JSON file from an app traced with
+judgeval, register an extra span processor that exports to a file (`JudgmentTracerProvider.add_span_processor`) or
+route spans through an OpenTelemetry collector with its file exporter. These names were checked against judgeval
+1.24.0; the mapping is tested on synthetic fixtures, not on real judgeval exports.
 
 ### SWE-rebench leaderboard (`--from rebench`, `read_rebench`, `rebench_to_run`)
 
@@ -217,12 +228,12 @@ has `source`, `message` and optionally `reasoning_content`, `tool_calls`, `obser
 | `read_otel`, `otel_to_runs`, `read_rebench`, `rebench_to_run`, `read_chat`, `chat_to_run`, `read_atif`, `atif_to_run`, `format_call` | Adapters. | |
 | `find_twins` | Opposite-outcome twin pairs (identical first k steps, k >= `min_shared`, then divergence). | §2, §3.1 |
 | `find_same_outcome_twins` | Same-outcome twin pairs (A/A placebo). | §3.3 |
-| `splice_text` | Give two twins the same narration in steps 1..k. | §2 |
+| `splice_text` | Give two twins the same narration and timestamps in steps 1..k. | §2 |
 | `twin_gap` | Mean label difference, success twin minus failure twin: pair-bootstrap CI and sign-flip p. | §3.1 |
 | `twin_aa_check` | Label disagreement rate, opposite- vs same-outcome twins. | §3.3 |
 | `outcome_swap_effect` | Mean label shift when the stated outcome is swapped on the same run. | §3.1, §3.4 |
 | `phantom_auc` | AUROC of labels for the actual outcome (needs scikit-learn). | §3.1, §3.2 |
-| `asof_view`, `asof_views` | Runs cut after step k, outcome removed. | §3.2, §7 |
+| `asof_view`, `asof_views` | Runs cut after step k, outcome removed, meta reduced to `keep_meta` (default `task_id`, `agent`). | §3.2, §7 |
 | `branch_nodes`, `node_effects`, `joint_effects` | Branch nodes and effects of action classes with node fixed effects. | §2, §5 |
 | `heldout_calibration` | Held-out calibration slope of the joint class effects. | §5.1 |
 | `class_branch_nodes`, `contrast_effect` | Decision nodes keyed by context, and the effect of choosing class A instead of B there. | §5.2, §5.3 |
@@ -256,15 +267,16 @@ Estimands, in brief (the docstrings give the details):
 | Command | Reads | Writes / prints |
 |---|---|---|
 | `demo [--seed --tasks --draws]` | nothing | All audits on synthetic runs with planted effects. |
-| `convert --from {otel,rebench,chat,atif} INPUT... -o OUT [--outcome-key K] [--task-key K] [--group-key K]... [--run-info CSV] [--limit N]` | trace files | Generic JSONL (`-o -` for stdout) and a summary. |
-| `twins RUNS [--min-shared 3] [--csv PAIRS] [--items JSONL] [--no-same] [--no-splice]` | runs JSONL | Pair counts by k; pairs CSV; both runs of each pair for labeling. |
-| `asof RUNS (-k K [--all] \| --pairs PAIRS [--no-splice]) -o OUT` | runs JSONL | As-of views (runs with more than k steps unless `--all`). |
+| `convert --from {otel,rebench,chat,atif} INPUT... -o OUT [--outcome-key K] [--task-key K] [--group-key K]... [--run-key K] [--run-info CSV] [--limit N]` | trace files | Generic JSONL (`-o -` for stdout) and a summary. |
+| `twins RUNS [--min-shared 3] [--csv PAIRS] [--items JSONL] [--no-same] [--no-splice] [--seed]` | runs JSONL | Pair counts by k; pairs CSV; both runs of each pair for labeling, shuffled, without pair bookkeeping. |
+| `asof RUNS (-k K [--all] \| --pairs PAIRS [--no-splice]) [--keep-meta KEY]... [--seed] -o OUT` | runs JSONL | As-of views: steps 1..k, no outcome, meta reduced to `task_id`, `agent` and `asof_k` (runs with more than k steps unless `--all`). |
 | `branches RUNS [--rules CSV] [--max-depth 12] [--min-rows 20] [--contrast A B] [--min-runs 3] [--csv OUT]` | runs JSONL; rules CSV `pattern,class` | Branch nodes by depth, effect per action class, held-out calibration slope, optional A-vs-B contrast. |
-| `swap-audit LABELS [--label COL]... [--boot] [--seed]` | CSV `run_id, stated, <labels>` | Swap shift per label with CI, p and verdict. |
-| `twin-audit LABELS --pairs PAIRS [--label COL]... [--boot] [--seed]` | CSV `run_id, <labels>`; pairs CSV | S - F gap per label with CI, p and verdict; A/A check for discrete labels. |
+| `swap-audit LABELS [--label COL]... [--boot] [--seed]` | CSV `run_id, stated, <labels>` (numbers or yes/no) | Swap shift per label with CI, p and verdict (FLAGGED, pass, or n/a with fewer than 3 runs). |
+| `twin-audit LABELS --pairs PAIRS [--label COL]... [--boot] [--seed]` | CSV `run_id, <labels>` (numbers or yes/no); pairs CSV | S - F gap per label with CI, p and verdict; A/A check for discrete labels. |
 | `landmark EVENTS --runs RUNS [--landmarks L...] [--behavior B]... [--min-count n] [--no-within-task] [--boot] [--placebo-draws N] [--placebo-p p]` | CSV `run_id, step[, behavior]`; runs JSONL or CSV `run_id, task_id, outcome, n_steps` | Naive, within-task and landmark effects per behavior; optional coin-flip placebo. |
 
-Exit status: 0 on success, 1 when no command is given, 2 on a usage or input error (message on stderr).
+Exit status: 0 on success, 1 when no command is given, 2 on a usage or input error (message on stderr), including an
+audit in which no label had enough data for an estimate.
 
 ## Assumptions and limits
 

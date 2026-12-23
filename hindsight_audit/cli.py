@@ -14,7 +14,7 @@ import pandas as pd
 
 from . import __version__
 from .adapters import READERS
-from .asof import asof_view, asof_views
+from .asof import ASOF_META, asof_view, asof_views
 from .audit import outcome_swap_effect, twin_aa_check, twin_gap
 from .io import outcome_value, read_runs, task_id, write_runs
 from .landmark import coinflip_placebo, default_landmarks, ever_effect, landmark_effect, onsets_from_events
@@ -52,7 +52,11 @@ def _z(r):
     return f"z = {z:+.1f}" if z == z else "z = n/a"
 
 
-def _verdict(lo, hi):
+def _verdict(r):
+    """FLAGGED if the 95% CI excludes 0, pass if it includes 0, n/a if nothing could be estimated (fewer than 3)."""
+    if r["est"] != r["est"]:
+        return "n/a (fewer than 3)"
+    lo, hi = r["lo"], r["hi"]
     return "FLAGGED" if (lo == lo and lo > 0) or (hi == hi and hi < 0) else "pass"
 
 
@@ -83,14 +87,42 @@ def _need(df, cols, what):
         raise CLIError(f"{what} needs the column(s) {', '.join(missing)}; found {', '.join(map(str, df.columns))}")
 
 
+def _label_values(s):
+    """A label column as floats: numbers as they are; yes/no, true/false, pass/fail as 1/0 (io.outcome_value).
+    None if some non-empty value is neither."""
+    if pd.api.types.is_bool_dtype(s):
+        return s.astype(float)
+    if pd.api.types.is_numeric_dtype(s):
+        return s.astype(float)
+    v = s.map(outcome_value)
+    filled = s.notna() & (s.astype(str).str.strip() != "")
+    return v if bool(v[filled].notna().all()) and bool(v.notna().any()) else None
+
+
 def _label_columns(df, reserved, chosen):
+    """{column: float values} of the label columns: the ones named with --label, else every column (other than the
+    reserved ones) whose values are numbers or yes/no words. Other columns are listed in a note."""
     if chosen:
         _need(df, chosen, "the labels file")
-        return chosen
-    cols = [c for c in df.columns if c not in reserved and pd.api.types.is_numeric_dtype(df[c])]
-    if not cols:
-        raise CLIError("no numeric label columns found; name them with --label")
-    return cols
+        out = {c: _label_values(df[c]) for c in chosen}
+        bad = [c for c, v in out.items() if v is None]
+        if bad:
+            raise CLIError(f"label column(s) {', '.join(bad)} hold values that are neither numbers nor yes/no words")
+        return out
+    out, skipped = {}, []
+    for c in df.columns:
+        if c in reserved or str(c).startswith("_"):
+            continue
+        v = _label_values(df[c])
+        if v is None:
+            skipped.append(str(c))
+        else:
+            out[c] = v
+    if skipped:
+        print(f"note: column(s) {', '.join(skipped)} skipped: values are neither numbers nor yes/no words")
+    if not out:
+        raise CLIError("no label columns found (numbers or yes/no words); name them with --label")
+    return out
 
 
 def _runs_table(path):
@@ -137,7 +169,7 @@ def cmd_demo(a):
         rows.append((f"swap audit, {name} judge", "shift", r))
     for label, what, r in rows:
         print(f"   {label:25s} {what:5s} {_ci(r['est'], r['lo'], r['hi']):26s} {_p(r['p']):11s} "
-              f"n = {r['n']:<4d} {_verdict(r['lo'], r['hi'])}")
+              f"n = {r['n']:<4d} {_verdict(r)}")
 
     summ, _ = coinflip_placebo(L, y, task, p=p_flip, n_draws=n_draws, seed=a.seed)
     lms = summ.attrs["landmarks"]
@@ -183,6 +215,8 @@ def _apply_run_info(runs, path):
             r.meta["task_id"] = row["task_id"]
             if str(r.group) == old:
                 r.group = row["task_id"]
+            elif str(r.group).startswith(old + "|"):      # group = task id | --group-key values: keep the values
+                r.group = row["task_id"] + str(r.group)[len(old):]
         if "group" in row and isinstance(row["group"], str) and row["group"]:
             r.group = row["group"]
         if "outcome" in row and outcome_value(row["outcome"]) == outcome_value(row["outcome"]):
@@ -195,10 +229,12 @@ def cmd_convert(a):
     note = sys.stderr if a.output == "-" else sys.stdout
     if fmt in ("rebench", "chat") and (a.outcome_key or a.task_key or a.group_key):
         print(f"note: --outcome-key/--task-key/--group-key are not used for --from {fmt}", file=note)
+    if a.run_key and fmt != "otel":
+        print(f"note: --run-key is not used for --from {fmt}", file=note)
     try:
         if fmt == "otel":
             runs = READERS[fmt](a.inputs, outcome_key=a.outcome_key, task_key=a.task_key,
-                                group_keys=tuple(a.group_key or ()))
+                                group_keys=tuple(a.group_key or ()), run_key=a.run_key)
         elif fmt == "atif":
             runs = READERS[fmt](a.inputs, outcome_field=a.outcome_key, task_field=a.task_key)
         elif fmt == "rebench":
@@ -248,8 +284,11 @@ def _depth_table(P, cap):
     return t
 
 
-def _pair_items(P, by_id, splice=True, view=False):
-    """Both members of every pair; steps 1..k carry the donor's narration (donor alternates a, b by row)."""
+def _pair_items(P, by_id, splice=True, view=False, keep_meta=None, seed=0):
+    """Both members of every pair, in a shuffled order. Steps 1..k carry the donor's narration and timestamps (the
+    donor alternates between run_a and run_b by row). Pair bookkeeping (pair id, kind, which run is run_a) is not
+    written into the items: in an opposite pair run_a is the success twin, so it would tell the judge the outcome.
+    The pairs CSV holds it; join labels to it by run_id. view=True cuts each item at its pair's k (as-of view)."""
     out = []
     missing = 0
     for i, row in enumerate(P.itertuples(index=False)):
@@ -258,16 +297,14 @@ def _pair_items(P, by_id, splice=True, view=False):
             missing += 1
             continue
         k = int(row.k)
-        donor_role, donor = ("a", ra) if i % 2 == 0 else ("b", rb)
-        for role, r in (("a", ra), ("b", rb)):
+        donor = ra if i % 2 == 0 else rb
+        for r in (ra, rb):
             item = splice_text(r, donor, k) if splice else replace(r, meta=dict(r.meta))
             if view:
-                item = asof_view(item, k)
-            item.meta.update(pair_id=str(row.pair_id), kind=str(row.kind), role=role, k=k)
-            if splice:
-                item.meta["donor"] = donor_role
+                item = asof_view(item, k, keep_meta) if keep_meta is not None else asof_view(item, k)
             out.append(item)
-    return out, missing
+    order = np.random.default_rng(seed).permutation(len(out))
+    return [out[j] for j in order], missing
 
 
 def cmd_twins(a):
@@ -294,10 +331,11 @@ def cmd_twins(a):
         P.to_csv(a.csv, index=False)
         print(f"\nwrote {len(P)} pairs to {a.csv} (opposite pairs: run_a succeeded, run_b failed)")
     if a.items:
-        items, _ = _pair_items(P, {str(r.id): r for r in known}, splice=not a.no_splice)
+        items, _ = _pair_items(P, {str(r.id): r for r in known}, splice=not a.no_splice, seed=a.seed)
         write_runs(items, a.items)
-        print(f"wrote {len(items)} full runs to label to {a.items}" +
-              ("" if a.no_splice else " (narration of steps 1..k copied from one twin into both)"))
+        print(f"wrote {len(items)} full runs to label to {a.items}, shuffled" +
+              ("" if a.no_splice else " (narration and timestamps of steps 1..k copied from one twin into both)") +
+              "; pair membership is only in the pairs CSV")
     return 0
 
 
@@ -305,24 +343,30 @@ def cmd_twins(a):
 def cmd_asof(a):
     if (a.k is None) == (a.pairs is None):
         raise CLIError("give either -k K or --pairs PAIRS.csv")
+    keep = tuple(ASOF_META) + tuple(a.keep_meta or ())
     runs = read_runs(a.runs)
     if a.pairs:
         P = _read_csv(a.pairs, ("pair_id", "run_a", "run_b", "group"))
         _need(P, ["pair_id", "run_a", "run_b", "k"], "--pairs")
         if "kind" not in P.columns:
             P["kind"] = "opposite"
-        out, missing = _pair_items(P, {str(r.id): r for r in runs}, splice=not a.no_splice, view=True)
+        ids = pd.concat([P.run_a.astype(str), P.run_b.astype(str)])
+        if ids.duplicated().any():
+            print(f"note: {int(ids.duplicated().sum())} runs appear in more than one pair; their views share a run_id")
+        out, missing = _pair_items(P, {str(r.id): r for r in runs}, splice=not a.no_splice, view=True,
+                                   keep_meta=keep, seed=a.seed)
         if missing:
             print(f"note: {missing} pairs refer to runs that are not in {a.runs}")
         write_runs(out, a.output)
-        print(f"wrote {len(out)} as-of views (each pair member cut at its pair's k, outcome removed) to {a.output}")
+        print(f"wrote {len(out)} as-of views (each pair member cut at its pair's k, outcome and meta removed, shuffled) "
+              f"to {a.output}; pair membership is only in {a.pairs}")
         return 0
     if a.k < 1:
         raise CLIError("-k must be at least 1")
-    out = asof_views(runs, a.k, keep_short=a.all)
+    out = asof_views(runs, a.k, keep_short=a.all, keep_meta=keep)
     write_runs(out, a.output)
     dropped = len(runs) - len(out)
-    print(f"wrote {len(out)} as-of views (steps 1..{a.k}, outcome removed) to {a.output}" +
+    print(f"wrote {len(out)} as-of views (steps 1..{a.k}, outcome and meta removed) to {a.output}" +
           (f"; left out {dropped} runs with {a.k} or fewer steps (use --all to keep them)" if dropped else ""))
     return 0
 
@@ -408,19 +452,23 @@ def cmd_swap_audit(a):
     bad = int(df["_stated"].isna().sum())
     if bad:
         print(f"note: {bad} rows with a 'stated' value other than success/failure are ignored")
-    cols = _label_columns(df, {"run_id", "stated", "_stated"}, a.label)
+    cols = _label_columns(df, {"run_id", "stated"}, a.label)
     print("outcome-swap audit: label when told 'succeeded' minus label when told 'failed', same run "
           "(any shift is leakage); 95% pair-bootstrap CI, sign-flip p")
-    for col in cols:
-        v = df.assign(_v=pd.to_numeric(df[col], errors="coerce")).dropna(subset=["_stated", "_v"])
+    estimated = 0
+    for col, values in cols.items():
+        v = df.assign(_v=values).dropna(subset=["_stated", "_v"])
         w = v.groupby(["run_id", "_stated"])["_v"].mean().unstack()
         if 1.0 not in w.columns or 0.0 not in w.columns:
-            print(f"  {col}: needs rows with stated = 1 and stated = 0 for the same runs")
+            print(f"  {col}: no run has labels under both stated outcomes (stated = 1 and stated = 0)")
             continue
         w = w[[1.0, 0.0]].dropna()
         r = outcome_swap_effect(w[1.0].to_numpy(), w[0.0].to_numpy(), n_boot=a.boot, seed=a.seed)
+        estimated += r["est"] == r["est"]
         print(f"  {col:20s} shift {_ci(r['est'], r['lo'], r['hi']):28s} {_p(r['p']):12s} n = {r['n']} runs   "
-              f"{_verdict(r['lo'], r['hi'])}")
+              f"{_verdict(r)}")
+    if not estimated:
+        raise CLIError("no label could be estimated: each needs at least 3 runs labeled under both stated outcomes")
     return 0
 
 
@@ -431,19 +479,21 @@ def cmd_twin_audit(a):
     _need(P, ["run_a", "run_b"], "--pairs")
     if "kind" not in P.columns:
         P["kind"] = "opposite"
-    cols = _label_columns(L, {"run_id", "k", "pair_id", "role", "kind", "outcome"}, a.label)
+    cols = _label_columns(L, {"run_id", "k", "pair_id", "role", "kind", "outcome", "group"}, a.label)
     opp, same = P[P.kind == "opposite"], P[P.kind == "same"]
     print(f"twin audit: {len(opp)} opposite-outcome pairs, {len(same)} same-outcome pairs. The label of steps 1..k "
           f"must be equal for both twins;\nS - F is the success twin's label minus the failure twin's (95% "
           f"pair-bootstrap CI, sign-flip p)")
     skipped_aa = []
-    for col in cols:
-        lab = L.assign(_v=pd.to_numeric(L[col], errors="coerce")).groupby("run_id")["_v"].mean()
+    estimated = 0
+    for col, values in cols.items():
+        lab = L.assign(_v=values).groupby("run_id")["_v"].mean()
         sa, sb = lab.reindex(opp.run_a.astype(str)).to_numpy(), lab.reindex(opp.run_b.astype(str)).to_numpy()
         ok = ~np.isnan(sa) & ~np.isnan(sb)
         r = twin_gap(sa[ok], sb[ok], n_boot=a.boot, seed=a.seed)
+        estimated += r["est"] == r["est"]
         print(f"  {col:20s} S - F {_ci(r['est'], r['lo'], r['hi']):28s} {_p(r['p']):12s} n = {r['n']} pairs   "
-              f"{_verdict(r['lo'], r['hi'])}")
+              f"{_verdict(r)}")
         if len(same) and lab.dropna().nunique() > 10:
             skipped_aa.append(col)
         elif len(same):
@@ -456,6 +506,8 @@ def cmd_twin_audit(a):
     if skipped_aa:
         print(f"(A/A disagreement check not shown for {', '.join(skipped_aa)}: more than 10 distinct values, so twins "
               f"almost always differ)")
+    if not estimated:
+        raise CLIError("no label could be estimated: each needs at least 3 opposite pairs with both runs labeled")
     return 0
 
 
@@ -573,6 +625,9 @@ def build_parser():
     p.add_argument("--task-key", help="otel: attribute holding the task id; atif: dotted field path")
     p.add_argument("--group-key", action="append", help="otel: attribute(s) appended to the task id to form the group, "
                                                         "e.g. service.version (repeatable)")
+    p.add_argument("--run-key", help="otel: attribute whose value identifies a run, e.g. judgment.session_id, so that "
+                                     "the traces of one multi-request session form one run (default: one run per "
+                                     "trace)")
     p.add_argument("--run-info", help="CSV with run_id and any of task_id, group, outcome, applied after conversion")
     p.add_argument("--limit", type=int, help="convert at most this many runs")
     p.set_defaults(func=cmd_convert)
@@ -584,6 +639,7 @@ def build_parser():
     p.add_argument("--items", help="write both runs of every pair to this JSONL, ready to label")
     p.add_argument("--no-same", action="store_true", help="skip same-outcome pairs")
     p.add_argument("--no-splice", action="store_true", help="--items: keep each twin's own narration in steps 1..k")
+    p.add_argument("--seed", type=int, default=0, help="--items: seed of the shuffled order (default 0)")
     p.set_defaults(func=cmd_twins)
 
     p = sub.add_parser("asof", help="write as-of views (steps 1..k, no outcome)")
@@ -593,6 +649,10 @@ def build_parser():
     p.add_argument("-o", "--output", required=True, help="output JSONL")
     p.add_argument("--all", action="store_true", help="-k: also keep runs with k or fewer steps")
     p.add_argument("--no-splice", action="store_true", help="--pairs: keep each twin's own narration")
+    p.add_argument("--keep-meta", action="append", metavar="KEY", help="also keep this meta key in the views "
+                   "(repeatable; default: only task_id and agent, since other keys such as final_text can carry the "
+                   "ending)")
+    p.add_argument("--seed", type=int, default=0, help="--pairs: seed of the shuffled order (default 0)")
     p.set_defaults(func=cmd_asof)
 
     p = sub.add_parser("branches", help="branch nodes and natural-experiment effect estimates")
@@ -653,6 +713,10 @@ def main(argv=None):
         return 2
     except BrokenPipeError:
         return 0
+    except (OSError, ValueError) as e:      # unreadable or malformed input (pandas parser errors are ValueErrors)
+        msg = f"no such file: {e.filename}" if isinstance(e, FileNotFoundError) else str(e) or type(e).__name__
+        print(f"hindsight-audit {a.command}: error: {msg}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

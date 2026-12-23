@@ -86,11 +86,13 @@ def test_twins_and_asof(capsys, tmp_path):
     assert list(P.columns) == PAIR_COLUMNS and P.kind.tolist() == ["opposite", "same"]
     assert P.k.tolist() == [3, 3] and P.run_b[0] == "r2" and P.outcome_a[0] == 1 and P.outcome_b[0] == 0
     assert P.outcome_a[1] == P.outcome_b[1] == 1 and set(P.run_a[1:]) | set(P.run_b[1:]) <= {"r1", "r3", "r4"}
-    it = read_runs(items)
-    assert len(it) == 4 and all(len(r.steps) == 4 for r in it)
-    for a, b in (it[0:2], it[2:4]):                         # steps 1..k byte-identical, then each run's own
-        assert [s.thought for s in a.steps[:3]] == [s.thought for s in b.steps[:3]]
-        assert a.steps[3].thought != b.steps[3].thought and a.meta["pair_id"] == b.meta["pair_id"]
+    it = {r.id: r for r in read_runs(items)}
+    assert len(it) == 4 and all(len(r.steps) == 4 for r in it.values())
+    for row in P.itertuples():                              # steps 1..k byte-identical, then each run's own
+        a, b = it[row.run_a], it[row.run_b]
+        assert a.steps[:3] == b.steps[:3] and a.steps[3] != b.steps[3]
+    # the items carry no pair bookkeeping: in an opposite pair, run_a is the success twin
+    assert not any({"pair_id", "kind", "role", "donor"} & set(r.meta) for r in it.values())
 
     out_k = tmp_path / "asof3.jsonl"
     code, text, _ = _run(capsys, "asof", runs_path, "-k", 3, "-o", out_k)
@@ -99,12 +101,39 @@ def test_twins_and_asof(capsys, tmp_path):
     assert "left out 1 runs" in text
     out_p = tmp_path / "asof_pairs.jsonl"
     code, _, _ = _run(capsys, "asof", runs_path, "--pairs", pairs, "-o", out_p)
-    v = read_runs(out_p)
-    assert code == 0 and len(v) == 4 and all(len(r.steps) == 3 and math.isnan(r.outcome) for r in v)
-    assert v[0].meta["role"] == "a" and v[0].meta["pair_id"] == "opp-1"
-    assert [s.thought for s in v[0].steps] == [s.thought for s in v[1].steps]
+    v = {r.id: r for r in read_runs(out_p)}
+    assert code == 0 and len(v) == 4 and all(len(r.steps) == 3 and math.isnan(r.outcome) for r in v.values())
+    assert all(set(r.meta) <= {"task_id", "agent", "asof_k"} for r in v.values())
+    a, b = v[P.run_a[0]], v[P.run_b[0]]                     # opposite twins: identical views except the run id
+    assert (a.group, a.steps, a.meta) == (b.group, b.steps, b.meta)
     code, _, err = _run(capsys, "asof", runs_path, "-o", out_p)
     assert code == 2 and "give either" in err
+
+
+def test_asof_views_drop_the_ending(capsys, tmp_path):
+    """meta.final_text (the agent's last message) and unknown record keys are not copied into as-of views."""
+    runs_path, out = tmp_path / "runs.jsonl", tmp_path / "asof.jsonl"
+    rec = dict(run_id="r1", task_id="t1", outcome=1, score=0.9, meta={"final_text": "All tests pass.", "agent": "x"},
+               steps=[dict(action=f"step {i}", observation="ok", t=float(i)) for i in range(4)])
+    runs_path.write_text(json.dumps(rec) + "\n")
+    code, _, _ = _run(capsys, "asof", runs_path, "-k", 2, "-o", out)
+    d = json.loads(out.read_text())
+    assert code == 0 and d["outcome"] is None and d["meta"] == {"agent": "x", "asof_k": 2} and len(d["steps"]) == 2
+    code, _, _ = _run(capsys, "asof", runs_path, "-k", 2, "-o", out, "--keep-meta", "score")
+    assert code == 0 and json.loads(out.read_text())["meta"] == {"agent": "x", "score": 0.9, "asof_k": 2}
+
+
+def test_twin_items_copy_timestamps(capsys, tmp_path):
+    """Twins started at different times: after splicing, steps 1..k match in their timestamps too."""
+    def run(rid, start, last, y):
+        steps = [Step("open a.py", "x = 1", f"{rid} opens", t=start + 1), Step("run_tests", "1 failed", "", t=start + 2),
+                 Step("edit a.py", "ok", "", t=start + 3), Step(last, "done", "", t=start + 4)]
+        return Trajectory(rid, "t1", steps, y, meta={"task_id": "t1"})
+    runs_path, pairs, items = tmp_path / "runs.jsonl", tmp_path / "pairs.csv", tmp_path / "items.jsonl"
+    write_runs([run("r1", 1000.0, "submit", 1.0), run("r2", 5000.0, "give_up", 0.0)], runs_path)
+    code, _, _ = _run(capsys, "twins", runs_path, "--csv", pairs, "--items", items, "--no-same")
+    it = {r.id: r for r in read_runs(items)}
+    assert code == 0 and it["r1"].steps[:3] == it["r2"].steps[:3] and it["r1"].steps[3].t != it["r2"].steps[3].t
 
 
 def test_branches(capsys, tmp_path):
@@ -136,6 +165,23 @@ def test_swap_audit(capsys, tmp_path):
     pd.DataFrame(rows).drop(columns="stated").to_csv(labels, index=False)
     code, _, err = _run(capsys, "swap-audit", labels)
     assert code == 2 and "stated" in err
+
+
+def test_audits_read_yes_no_labels_and_never_pass_without_data(capsys, tmp_path):
+    runs = simulate_runs(n_tasks=150, seed=3)[::4]
+    rows = []
+    for stated, seed in ((1, 1), (0, 2)):
+        leaky = judge_labels(runs, 5, 0.6, seed=seed + 100, stated=stated)
+        rows += [dict(run_id=r.id, stated=stated, on_track="yes" if lk > 4.5 else "no", note="free text")
+                 for r, lk in zip(runs, leaky)]
+    labels = tmp_path / "labels.csv"
+    pd.DataFrame(rows).to_csv(labels, index=False)
+    code, out, _ = _run(capsys, "swap-audit", labels, "--boot", 1000)
+    line = [ln for ln in out.splitlines() if ln.strip().startswith("on_track")][0]
+    assert code == 0 and line.endswith("FLAGGED") and "note: column(s) note skipped" in out
+    pd.DataFrame(rows[:1] + rows[len(runs):len(runs) + 1]).to_csv(labels, index=False)   # one run, both framings
+    code, out, err = _run(capsys, "swap-audit", labels, "--label", "on_track")
+    assert code == 2 and "n/a (fewer than 3)" in out and "pass" not in out and "could be estimated" in err
 
 
 def test_twin_audit(capsys, tmp_path):
@@ -178,6 +224,39 @@ def test_landmark_command(capsys, tmp_path):
     assert code == 0 and "steps 3, 6" in out2 and "coin:" not in out2
     code, _, err = _run(capsys, "landmark", events, "--runs", runs_csv, "--behavior", "nope")
     assert code == 2 and "nope" in err
+
+
+def test_input_errors_exit_2(capsys, tmp_path):
+    bad = tmp_path / "bad.jsonl"
+    bad.write_text('{"run_id": "r1", "steps": [3]}\n')
+    empty = tmp_path / "empty.csv"
+    empty.write_text("")
+    for argv in (["twins", tmp_path / "missing.jsonl"], ["asof", tmp_path / "missing.jsonl", "-k", 2, "-o", "x"],
+                 ["branches", tmp_path / "missing.jsonl"], ["twins", bad], ["swap-audit", empty]):
+        code, _, err = _run(capsys, *argv)
+        assert code == 2 and "error:" in err and "Traceback" not in err
+
+
+def test_convert_run_key_and_group_key_with_run_info(capsys, tmp_path):
+    from hindsight_audit.tests.test_adapters import _span
+    def trace(tid, sid, start, cmd, session):
+        return {"resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "demo-agent"}}]},
+                "scopeSpans": [{"spans": [
+                    _span(tid, sid + "0", "request", start, {"judgment.session_id": session}),
+                    _span(tid, sid + "1", "bash", start + 10, {"judgment.span_kind": "tool", "judgment.input": cmd,
+                                                               "judgment.output": "ok"}, parent=sid + "0")]}]}
+    doc = {"resourceSpans": [trace("aa" * 16, "a", 1000, "ls", "s1"), trace("bb" * 16, "b", 2000, "pytest", "s1"),
+                             trace("cc" * 16, "c", 3000, "ls", "s2")]}
+    src, out = tmp_path / "otel.json", tmp_path / "runs.jsonl"
+    src.write_text(json.dumps(doc))
+    code, text, _ = _run(capsys, "convert", "--from", "otel", src, "-o", out, "--run-key", "judgment.session_id")
+    runs = {r.id: r for r in read_runs(out)}
+    assert code == 0 and set(runs) == {"s1", "s2"} and [s.action for s in runs["s1"].steps] == ["bash ls", "bash pytest"]
+    info = tmp_path / "info.csv"
+    pd.DataFrame(dict(run_id=["s1", "s2"], task_id=["bug-1", "bug-1"])).to_csv(info, index=False)
+    code, _, _ = _run(capsys, "convert", "--from", "otel", src, "-o", out, "--run-key", "judgment.session_id",
+                      "--group-key", "service.name", "--run-info", info)
+    assert code == 0 and {r.group for r in read_runs(out)} == {"bug-1|demo-agent"}
 
 
 def test_help_version_and_module_entry(capsys):

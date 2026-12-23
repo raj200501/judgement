@@ -114,11 +114,12 @@ def find_same_outcome_twins(trajs, min_shared=3, disjoint=True, exclude=()):
     return out
 
 def splice_text(target, donor, k):
-    """Copy of `target` whose first k steps carry the donor's narration (Step.thought). Twins share actions and
-    observations in steps 1..k but not their sampled narration; giving both the same donor text makes the displayed
-    prefix byte-identical, so any label difference about steps 1..k comes from the rest of the run (REPORT section 2)."""
+    """Copy of `target` whose first k steps carry the donor's narration (Step.thought) and timestamps (Step.t). Twins
+    share actions and observations in steps 1..k but not their sampled narration or their clock times; giving both the
+    donor's makes steps 1..k byte-identical, so any label difference about steps 1..k comes from the rest of the run
+    (REPORT section 2)."""
     from dataclasses import replace
     from .trajectory import Trajectory
-    steps = [replace(s, thought=donor.steps[i].thought) if i < k and i < len(donor.steps) else s
+    steps = [replace(s, thought=donor.steps[i].thought, t=donor.steps[i].t) if i < k and i < len(donor.steps) else s
              for i, s in enumerate(target.steps)]
     return Trajectory(id=target.id, group=target.group, steps=steps, outcome=target.outcome, meta=dict(target.meta))

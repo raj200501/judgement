@@ -4,10 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hindsight-audit"
-version = "1.1.0"
+version = "1.2.0"
 description = "Audit agent-trace judges for outcome leakage, check behavior analytics for phantom drivers, and estimate behavior effects from natural experiments in agent logs"
 readme = "hindsight_audit/README.md"
 requires-python = ">=3.10"
+authors = [{ name = "Raj Kashikar" }]
 dependencies = ["numpy>=1.22", "pandas>=1.5"]
 keywords = ["agents", "llm-as-a-judge", "evaluation", "observability", "causal inference"]
 classifiers = [
@@ -16,6 +17,7 @@ classifiers = [
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering",
 ]
 

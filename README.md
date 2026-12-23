@@ -118,19 +118,23 @@ format.
 | `experiments/judge_instructions/` | The judge instructions, verbatim |
 | `experiments/audit/`, `experiments/CORRECTIONS.md` | Claims audits, the judge-integrity audit, and statistical corrections from the red team |
 | `figures/` | The figures above and the script that draws them from committed results |
-| `research/`, `ideas/` | Process record: literature notes, novelty checks, red-team reviews, and how the experiments were chosen |
+| `research/`, `ideas/` | Process record: literature notes, novelty checks, red-team reviews, and how the experiments were chosen. Paths under `/tmp/claude-0/...` in these notes point to the original session's scratch space and were not preserved; every number in the report is recomputed by committed code |
 
 ## Reproducing
 
-- **Data:** the public Hugging Face datasets nebius/SWE-agent-trajectories, nebius/SWE-rebench-openhands-trajectories
-  and nebius/SWE-rebench-leaderboard-trajectories, all CC-BY-4.0, downloaded to `/home/user/data`.
+- **Data:** the public Hugging Face datasets below, all CC-BY-4.0, downloaded to `/home/user/data`:
+  nebius/SWE-agent-trajectories to `nebius_swe_agent/` (the 12 train parquet shards),
+  nebius/SWE-rebench-openhands-trajectories to `openhands/` and nebius/SWE-rebench-leaderboard-trajectories to
+  `swe_rebench_lb/python_spring2026/` (the Python spring-2026 shards). Extraction scripts write to `derived/`, and
+  each judge experiment keeps its items and raw judge outputs under `/home/user/data/<experiment>/`.
 - **Python:** 3.11+ with numpy, pandas, pyarrow, scipy and scikit-learn (matplotlib for `figures/`).
 - **Judge experiments:** each `build_*.py` renders judge items deterministically from the data (seeds are in the
   scripts). Judges ran as Claude subagents that read item files and wrote JSON; their instructions are in
   `experiments/judge_instructions/`. Each `analyze*.py` reproduces its tables from the raw outputs under
-  `/home/user/data/<exp>/`; the same labels, joined to their keys, are committed in `experiments/labels/`.
+  `/home/user/data/<exp>/`, not from the committed exports: `experiments/labels/` holds the same labels joined to
+  their item keys, for reuse without the data.
 - **No-LLM pipelines:** `experiments/immortal/run_all.sh` and `experiments/provable_nulls/run_all.sh` rerun end to end
-  on CPU, as does `experiments/frontier/difficulty_shortcut.py`.
+  on CPU (set `PYTHON` to an interpreter with the dependencies), as does `experiments/frontier/difficulty_shortcut.py`.
 - **Pre-registration:** each judge experiment's `PREREG.md` was committed before its labels were collected (the git
   history shows the order). Deviations are appended to each plan or listed in the folder's `RESULTS.md`. The
   immortal-steps and provable-nulls plans list pilot associations that were already known; the pilot folders
