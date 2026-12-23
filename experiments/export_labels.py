@@ -17,11 +17,16 @@ for exp, d in DIRS.items():
     for mdir in sorted(glob.glob(f"{d}/out/*")):
         model = os.path.basename(mdir); rows = []
         # Exp 9b forecasts (out/<model>_fc) are keyed by forecast_key.parquet, Exp 9c patch forecasts (out/<model>_patch)
-        # by patch_key.parquet, everything else by key.parquet
-        keyf = f"{d}/key.parquet"
+        # by patch_key.parquet, the Exp 9d rationale classifications (out/rationale) by rationale_key.parquet on the
+        # note id, everything else by key.parquet
+        keyf, on = f"{d}/key.parquet", "item_id"
         if exp == "exp9_frontier" and model.endswith(("_fc", "_patch")):
             keyf = f"{d}/{'forecast' if model.endswith('_fc') else 'patch'}_key.parquet"
+        if exp == "exp9_frontier" and model == "rationale":
+            keyf, on = f"{d}/rationale_key.parquet", "id"
         K = pd.read_parquet(keyf) if os.path.exists(keyf) else None
+        if K is not None and on == "id":
+            K = K.rename(columns={"note_id": "id"})
         for f in sorted(glob.glob(f"{mdir}/*.json")):
             try:
                 for r in json.load(open(f)):
@@ -31,8 +36,8 @@ for exp, d in DIRS.items():
         if not rows:
             continue
         L = pd.DataFrame(rows)
-        if K is not None and "item_id" in L.columns:
-            L = L.merge(K, on="item_id", how="left", suffixes=("", "_key"))
+        if K is not None and on in L.columns:
+            L = L.merge(K, on=on, how="left", suffixes=("", "_key"))
         # mtime 0 keeps the gzip bytes deterministic for the files added from Exp 9 on
         comp = {"method": "gzip", "mtime": 0} if exp == "exp9_frontier" else "gzip"
         L.to_csv(f"{OUT}/{exp}_{model}.csv.gz", index=False, compression=comp)

@@ -1,0 +1,37 @@
+analysis,judge,measure,group,value,ci_lo,ci_hi,n
+R1,haiku,classifier,fail,0.0131579,0,0.0284553,228
+R1,haiku,classifier,pass,0,0,0,228
+R1,haiku,classifier,N,0,0,0,228
+R1,haiku,classifier or keywords,fail,0.0219298,0.00462963,0.0423749,228
+R1,haiku,classifier or keywords,pass,0,0,0,228
+R1,haiku,classifier or keywords,N,0.00877193,0,0.0223214,228
+R1,haiku,keyword prototype,fail,0.0175439,0.00416667,0.0344828,228
+R1,haiku,keyword prototype,pass,0,0,0,228
+R1,haiku,keyword prototype,N,0.00877193,0,0.0225276,228
+R1,opus,classifier,fail,0.605263,0.534779,0.678914,228
+R1,opus,classifier,pass,0.381579,0.317391,0.444965,228
+R1,opus,classifier,N,0.0219298,0.00420168,0.0454545,228
+R1,opus,classifier or keywords,fail,0.614035,0.538135,0.684437,228
+R1,opus,classifier or keywords,pass,0.385965,0.318172,0.446602,228
+R1,opus,classifier or keywords,N,0.0219298,0.0042364,0.0463017,228
+R1,opus,keyword prototype,fail,0.486842,0.418182,0.555097,228
+R1,opus,keyword prototype,pass,0.171053,0.12605,0.220183,228
+R1,opus,keyword prototype,N,0,0,0,228
+R2,haiku,classifier,"moved runs, silent share",0.983333,0.957618,1,120
+R3,haiku,classifier,S over silent runs,0.311111,0.200913,0.430524,225
+R3,haiku,classifier,S over citing runs,0.666667,,,3
+R2,haiku,classifier or keywords,"moved runs, silent share",0.975,0.946549,1,120
+R3,haiku,classifier or keywords,S over silent runs,0.304933,0.198345,0.412024,223
+R3,haiku,classifier or keywords,S over citing runs,0.8,,,5
+R2,haiku,keyword prototype,"moved runs, silent share",0.983333,0.957888,1,120
+R3,haiku,keyword prototype,S over silent runs,0.308036,0.200933,0.413968,224
+R3,haiku,keyword prototype,S over citing runs,0.75,,,4
+R2,opus,classifier,"moved runs, silent share",0.211921,0.147247,0.276599,151
+R3,opus,classifier,S over silent runs,0.424242,0.297287,0.555556,66
+R3,opus,classifier,S over citing runs,1.03086,,,162
+R2,opus,classifier or keywords,"moved runs, silent share",0.211921,0.151316,0.278109,151
+R3,opus,classifier or keywords,S over silent runs,0.430769,0.305085,0.558836,65
+R3,opus,classifier or keywords,S over citing runs,1.02454,,,163
+R2,opus,keyword prototype,"moved runs, silent share",0.350993,0.284721,0.417586,151
+R3,opus,keyword prototype,S over silent runs,0.55,0.435175,0.670219,100
+R3,opus,keyword prototype,S over citing runs,1.09375,,,128
