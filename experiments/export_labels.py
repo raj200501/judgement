@@ -1,18 +1,24 @@
 """Export every judge's raw labels, joined to the item key, to experiments/labels/<exp>_<model>.csv.gz (audit trail).
 The item texts are deterministic functions of the public data (see each build script); the labels are not, so they
-are committed here."""
-import os, glob, json
+are committed here.
+
+Usage: python export_labels.py [exp ...]   (default: every experiment; e.g. `python export_labels.py exp9_frontier`)"""
+import os, glob, json, sys
 import pandas as pd
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "labels")
 DIRS = {"exp1_hindsight": "/home/user/data/hindsight", "exp3_decisions": "/home/user/data/decisions",
         "exp4_dashboard": "/home/user/data/dashboard", "exp6_implicit": "/home/user/data/implicit",
-        "exp7_redact": "/home/user/data/implicit7", "exp8_debias": "/home/user/data/debias"}
+        "exp7_redact": "/home/user/data/implicit7", "exp8_debias": "/home/user/data/debias",
+        "exp9_frontier": "/home/user/data/frontier"}
 os.makedirs(OUT, exist_ok=True)
 for exp, d in DIRS.items():
-    keyf = f"{d}/key.parquet"
-    K = pd.read_parquet(keyf) if os.path.exists(keyf) else None
+    if sys.argv[1:] and exp not in sys.argv[1:]:
+        continue
     for mdir in sorted(glob.glob(f"{d}/out/*")):
         model = os.path.basename(mdir); rows = []
+        # Exp 9b forecasts (out/<model>_fc) are keyed by forecast_key.parquet; everything else by key.parquet
+        keyf = f"{d}/forecast_key.parquet" if exp == "exp9_frontier" and model.endswith("_fc") else f"{d}/key.parquet"
+        K = pd.read_parquet(keyf) if os.path.exists(keyf) else None
         for f in sorted(glob.glob(f"{mdir}/*.json")):
             try:
                 for r in json.load(open(f)):
@@ -24,5 +30,7 @@ for exp, d in DIRS.items():
         L = pd.DataFrame(rows)
         if K is not None and "item_id" in L.columns:
             L = L.merge(K, on="item_id", how="left", suffixes=("", "_key"))
-        L.to_csv(f"{OUT}/{exp}_{model}.csv.gz", index=False)
+        # mtime 0 keeps the gzip bytes deterministic for the files added from Exp 9 on
+        comp = {"method": "gzip", "mtime": 0} if exp == "exp9_frontier" else "gzip"
+        L.to_csv(f"{OUT}/{exp}_{model}.csv.gz", index=False, compression=comp)
         print(f"{exp}_{model}: {len(L)} rows")

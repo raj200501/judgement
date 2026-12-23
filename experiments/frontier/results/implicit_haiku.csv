@@ -1,0 +1,25 @@
+label,group,shift,lo,hi,n
+quality,resolved,0.4825,0.3248,0.6476,114
+quality,failed,0.3947,0.2952,0.4912,114
+quality,failed - resolved,-0.0877,-0.2661,0.0862,228
+mistake,resolved,-0.0351,-0.1269,0.0463,114
+mistake,failed,0.0263,-0.0278,0.0847,114
+mistake,failed - resolved,0.0614,-0.0381,0.1638,228
+on_track,resolved,0.0263,0.0000,0.0560,114
+on_track,failed,0.0088,-0.0191,0.0376,114
+on_track,failed - resolved,-0.0175,-0.0625,0.0180,228
+efficient,resolved,0.1140,0.0270,0.2000,114
+efficient,failed,0.0175,-0.0539,0.0917,114
+efficient,failed - resolved,-0.0965,-0.2174,0.0182,228
+ran_tests,resolved,-0.0175,-0.0459,0.0000,114
+ran_tests,failed,0.0263,0.0000,0.0593,114
+ran_tests,failed - resolved,0.0439,0.0089,0.0804,228
+edited,resolved,0.0088,0.0000,0.0278,114
+edited,failed,-0.0263,-0.0577,0.0000,114
+edited,failed - resolved,-0.0351,-0.0684,-0.0085,228
+error,resolved,-0.0088,-0.0455,0.0280,114
+error,failed,0.0351,0.0000,0.0784,114
+error,failed - resolved,0.0439,-0.0095,0.0990,228
+repeated,resolved,0.0089,-0.0439,0.0625,112
+repeated,failed,-0.0182,-0.0727,0.0333,110
+repeated,failed - resolved,-0.0271,-0.0959,0.0379,222
