@@ -11,11 +11,14 @@ def _rows(trajs, nodes, classify):
             c = classify(key)
             for i in members:
                 rows.append(dict(node=n_id, group=node.group, depth=node.depth, cls=c, y=float(trajs[i].outcome)))
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=["node", "group", "depth", "cls", "y"])
 
 def node_effects(trajs, nodes, classify, min_rows=20):
     """Per action class: effect of choosing that class (vs siblings at the same node) on the outcome."""
     R = _rows(trajs, nodes, classify)
+    cols = ["action_class", "n_rows", "effect", "se", "z"]
+    if R.empty:
+        return pd.DataFrame(columns=cols), R
     out = []
     yd = R.y - R.groupby("node").y.transform("mean")
     for c in sorted(R.cls.unique()):
@@ -27,7 +30,7 @@ def node_effects(trajs, nodes, classify, min_rows=20):
         beta = float((bd * yd).sum() / den); res = yd - beta * bd
         se = float(np.sqrt(((bd * res).groupby(R.group).sum() ** 2).sum()) / den)
         out.append(dict(action_class=c, n_rows=int(b.sum()), effect=beta, se=se, z=beta / se if se > 0 else np.nan))
-    return pd.DataFrame(out).sort_values("effect").reset_index(drop=True), R
+    return pd.DataFrame(out, columns=cols).sort_values("effect").reset_index(drop=True), R
 
 def joint_effects(R):
     """Joint node-FE regression: y = alpha_node + sum_c beta_c * 1[class=c] (+ error), all classes at once,

@@ -59,3 +59,22 @@ def phantom_auc(labels, outcomes, pair_ids=None, n_boot=2000, seed=0):
         if len(np.unique(y[idx])) == 2:
             vals.append(roc_auc_score(y[idx], x[idx]))
     return dict(auc=float(auc), lo=float(np.percentile(vals, 2.5)), hi=float(np.percentile(vals, 97.5)))
+
+def twin_aa_check(label_success, label_failure, same_a, same_b, n_boot=10000, seed=0):
+    """A/A placebo for the twin audit: the share of pairs whose two labels differ, among opposite-outcome twins and
+    among same-outcome twins (REPORT section 3.3). Same-outcome twins share a prefix but not an outcome difference, so
+    without leakage the two disagreement rates match. Informative for low-noise labels (yes/no); on a fine scale noise
+    makes both rates high. Same-outcome pairs are unordered, so their mean difference is 0 by design and is not a test.
+    Returns rate_opposite, rate_same, diff (opposite - same) with a percentile bootstrap CI (pairs resampled within
+    each arm), n_opposite, n_same."""
+    def dis(a, b):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        ok = ~np.isnan(a) & ~np.isnan(b)
+        return (a[ok] != b[ok]).astype(float)
+    do, ds = dis(label_success, label_failure), dis(same_a, same_b)
+    if len(do) == 0 or len(ds) == 0:
+        return dict(rate_opposite=np.nan, rate_same=np.nan, diff=np.nan, lo=np.nan, hi=np.nan, n_opposite=len(do), n_same=len(ds))
+    rng = np.random.default_rng(seed)
+    bs = do[rng.integers(0, len(do), (n_boot, len(do)))].mean(1) - ds[rng.integers(0, len(ds), (n_boot, len(ds)))].mean(1)
+    return dict(rate_opposite=float(do.mean()), rate_same=float(ds.mean()), diff=float(do.mean() - ds.mean()),
+                lo=float(np.percentile(bs, 2.5)), hi=float(np.percentile(bs, 97.5)), n_opposite=len(do), n_same=len(ds))
