@@ -30,6 +30,8 @@ body_md = SRC[SRC.index("## TL;DR"):]
 md = MarkdownIt("commonmark", {"html": False, "typographer": False}).enable("table")
 anchors_plugin(md, min_level=2, max_level=3, slug_func=gh_slug, permalink=False)
 body = md.render(body_md)
+# REPORT.md links files relative to the repository root, but the page is served from page/: point them at GitHub
+body = re.sub(r'href="(?!https?:|#|mailto:)([^"]+)"', r'href="https://github.com/raj200501/judgement/blob/main/\1"', body)
 
 def table(m):
     t = m.group(0)
