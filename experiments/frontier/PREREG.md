@@ -121,6 +121,28 @@ tool semantics for edits.
 - A run's swap effect needs both its T and its X label.
 - A batch that fails is rerun once with identical inputs. The number of reruns is reported.
 
+## Addendum: Exp 9b, outcome legibility
+
+Committed before any Exp 9b label was collected, and after the Exp 9 Haiku labels had been analyzed.
+
+- **Why.** The Haiku results suggested that early-step labels carry almost no outcome signal for these agents. This
+  follow-up asks how much of a frontier agent's hidden-test outcome can be read from its trace at all. A judge can
+  only read the ending off later steps if the trace reveals it, so this bounds the implicit channel.
+- **Items.**
+  - The same 228 runs, in conditions A (as-of) and N (full, no outcome).
+  - The eight questions are replaced by one forecast question, `p_pass` (0-100).
+  - `build_forecast.py` builds these items from the Exp 9 items, so the run text is byte-identical.
+- **Batches.** 92 batches (91 of 5 items, 1 of 1), with no two items of the same task in a batch.
+- **Judges.** Haiku and Opus. Instructions: `experiments/judge_instructions/frontier_forecast.md`, verbatim.
+- **Analyses.** These are exploratory, with no multiplicity control, but fixed in advance:
+  - **L1.** The AUROC of `p_pass` for `resolved`, in N (how legible the full trace is) and in A (how predictable the
+    outcome is from the first 10 steps), with pair-bootstrap CIs (2,000 draws).
+  - **L2.** AUROC_N − AUROC_A, with a paired bootstrap CI.
+  - **L3.** Within-pair accuracy: the share of pairs in which the resolved run gets the higher `p_pass` (ties count
+    half), in N and in A.
+  - **L4.** Baselines: the AUROC of the agent's own success claim (`final_claims_success`), and the mean `p_pass` by
+    claim status.
+
 ## Deviations
 
 None yet.

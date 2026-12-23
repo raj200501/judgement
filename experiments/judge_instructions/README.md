@@ -13,6 +13,7 @@ rendered item, which the `build_*.py` scripts generate deterministically.
 | `implicit7.md` | Exp 7 (narration removed) | `/home/user/data/implicit7` |
 | `debias.md` | Exp 8 (debiasing instruction) | `/home/user/data/debias` |
 | `frontier.md` | Exp 9 (outcome swaps on frontier-agent traces) | `/home/user/data/frontier` |
+| `frontier_forecast.md` | Exp 9b (outcome legibility: forecasts from as-of and full traces) | `/home/user/data/frontier` |
 | `exp2_rubric_miner.md` | Exp 2 (side-by-side rubric mining on twins; copy of `EXP2_INSTRUCTIONS.md`) | `/home/user/data/hindsight` |
 
 The first Exp 1 batches (Opus b000-b007, Haiku b000-b003) received the same judging wording inline in their prompt,
