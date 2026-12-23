@@ -821,7 +821,8 @@ in pp:
   line; `--run-key judgment.session_id` makes the requests of one judgeval session a single run. The OpenTelemetry,
   judgeval and ATIF mappings are tested on synthetic fixtures only, not on real exports.
 - **Judge audits:** `find_twins` and the twin audit (`twins`, `twin-audit`), with a same-outcome A/A check; the
-  outcome-swap audit (`swap-audit`); `asof_view` and as-of rendering of any run at step k (`asof`), which drops the
+  outcome-swap audit, from item generation (`swap-items`: each run twice with the verdict stated both ways, opaque ids,
+  and a key) to the analysis (`swap-audit`); `asof_view` and as-of rendering of any run at step k (`asof`), which drops the
   outcome and every field that can carry the ending, such as the agent's last message. Items written for labeling
   carry no pair bookkeeping, since knowing which twin is `run_a` would reveal the outcome.
 - **Phantom-driver checks:** landmark contrasts against the naive ever-versus-never effect, with a coin-flip placebo
@@ -836,8 +837,8 @@ in pp:
 
 Paired audits report a pair-bootstrap CI and an exact (or Monte Carlo) sign-flip p-value, as in the corrected analyses.
 On the study's own data the landmark and negative-control estimators reproduce the experiment scripts to floating-point
-precision. The suite has 43 tests; CI runs 42 of them on Python 3.10-3.14 and again on the built wheel installed in a
-clean environment (the 43rd needs local SWE-rebench files). They check, among other things, that the audits flag a leaky judge and
+precision. The suite has 44 tests; CI runs 43 of them on Python 3.10-3.14 and again on the built wheel installed in a
+clean environment (the 44th needs local SWE-rebench files). They check, among other things, that the audits flag a leaky judge and
 pass an honest one, that node effects recover a planted −0.15 effect within ±0.04 when task difficulty varies, that
 class-grouped nodes recover a planted −0.10 effect and a planted null, and that the sign-flip p-value matches exact
 enumeration. With fewer than 30 tasks, clustered standard errors are unreliable, and the CLI says so.

@@ -167,6 +167,45 @@ def test_swap_audit(capsys, tmp_path):
     assert code == 2 and "stated" in err
 
 
+def test_swap_items_round_trip(capsys, tmp_path):
+    """swap-items writes each run twice (stated success, stated failure) with opaque ids and no true outcome; labels
+    joined back through the key let swap-audit pass an honest judge and flag a leaky one."""
+    runs = simulate_runs(n_tasks=150, seed=3)[::4]
+    for r in runs:
+        r.meta.update(final_text="Done, all tests pass.", score=r.outcome)
+    runs_path, items_path, key_path = tmp_path / "runs.jsonl", tmp_path / "items.jsonl", tmp_path / "key.csv"
+    write_runs(runs, runs_path)
+    code, out, _ = _run(capsys, "swap-items", runs_path, "-o", items_path, "--key", key_path,
+                        "--text-dir", tmp_path / "text")
+    assert code == 0 and "judge each item in its own call" in out
+    items, key = read_runs(items_path), pd.read_csv(key_path, dtype={"item_id": str, "run_id": str})
+    by_run = {str(r.id): r for r in runs}
+    assert len(items) == 2 * len(runs) == len(key) and key.item_id.is_unique
+    assert set(key.groupby("run_id").stated.apply(frozenset)) == {frozenset({0, 1})}
+    k = key.set_index("item_id")
+    for it in items:
+        src = by_run[k.loc[it.id, "run_id"]]
+        assert math.isnan(it.outcome) and it.steps == src.steps and str(it.id) not in by_run
+        assert set(it.meta) <= {"task_id", "agent", "final_text", "stated_outcome"}
+        assert it.meta["stated_outcome"] == ("success" if k.loc[it.id, "stated"] == 1 else "failure")
+    first = items[0]
+    text = (tmp_path / "text" / f"{first.id}.txt").read_text()
+    word = "SUCCEEDED" if k.loc[first.id, "stated"] == 1 else "FAILED"
+    assert text.rstrip().endswith("completed.") and word in text and "Done, all tests pass." in text
+    labels = {}
+    for stated, seed in ((1, 1), (0, 2)):
+        honest = judge_labels(runs, 5, 0.0, seed=seed, stated=stated)
+        leaky = judge_labels(runs, 5, 0.6, seed=seed + 100, stated=stated)
+        labels.update({(str(r.id), stated): (h, lk) for r, h, lk in zip(runs, honest, leaky)})
+    rows = [dict(item_id=i, honest=labels[(rid, st)][0], leaky=labels[(rid, st)][1])
+            for i, rid, st in key[["item_id", "run_id", "stated"]].itertuples(index=False)]
+    labels_path = tmp_path / "labels.csv"
+    pd.DataFrame(rows).to_csv(labels_path, index=False)
+    code, out, _ = _run(capsys, "swap-audit", labels_path, "--key", key_path, "--boot", 2000)
+    lines = {ln.split()[0]: ln for ln in out.splitlines() if ln.startswith("  ")}
+    assert code == 0 and lines["honest"].endswith("pass") and lines["leaky"].endswith("FLAGGED")
+
+
 def test_audits_read_yes_no_labels_and_never_pass_without_data(capsys, tmp_path):
     runs = simulate_runs(n_tasks=150, seed=3)[::4]
     rows = []

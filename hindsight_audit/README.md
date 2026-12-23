@@ -96,12 +96,22 @@ CI and a sign-flip p-value, and FLAGGED when the CI excludes 0 (n/a when fewer t
 labels with few values (yes/no) it also compares how often the twins' labels differ against same-outcome pairs (A/A
 check).
 
-The outcome-swap audit needs no twins: label the same runs twice, once telling the judge the run succeeded and once
-that it failed, and save `run_id, stated, <labels>` (`stated` is 1/0 or success/failure):
+The outcome-swap audit needs no twins and works on any set of finished runs. `swap-items` writes each run twice,
+unchanged, once stated as a success and once as a failure (`meta.stated_outcome`), in a shuffled order with opaque
+item ids and the true outcome removed; the key maps items back to runs:
 
 ```
-hindsight-audit swap-audit swap_labels.csv
+hindsight-audit swap-items runs.jsonl -o swap_items.jsonl --key swap_key.csv --text-dir swap_text
+# judge each item in its own call; save item_id plus your labels as labels.csv
+hindsight-audit swap-audit labels.csv --key swap_key.csv
 ```
+
+Render each item the way your judge normally sees a finished run, with the stated outcome where the real one would
+appear, or use the plain renderings from `--text-dir`, which end with an "Evaluation result" block like the Exp 9 items
+(`--success-text` and `--failure-text` replace it). Judge each item in a fresh context: in Exp 9 a batch of five items
+could hold both framings of other runs, and the single-call rerun (Exp 9e) is reported in REPORT.md §3.5. With 228
+runs the audit's 95% CIs were about ±0.11 on a 1-7 score and ±7 pp on a yes/no label; with 100 runs expect about ±0.16
+and ±10 pp. Without `--key`, `swap-audit` reads `run_id, stated, <labels>` (`stated` is 1/0 or success/failure).
 
 Behavior analytics, from step-level events (`run_id, step, behavior`; steps count from 1):
 
@@ -231,6 +241,7 @@ has `source`, `message` and optionally `reasoning_content`, `tool_calls`, `obser
 | `splice_text` | Give two twins the same narration and timestamps in steps 1..k. | §2 |
 | `twin_gap` | Mean label difference, success twin minus failure twin: pair-bootstrap CI and sign-flip p. | §3.1 |
 | `twin_aa_check` | Label disagreement rate, opposite- vs same-outcome twins. | §3.3 |
+| `swap_items`, `render_text` | Each run twice with the stated outcome swapped (opaque ids, true outcome removed) and a key; a plain-text rendering of a run with a statement appended. | §3.5 |
 | `outcome_swap_effect` | Mean label shift when the stated outcome is swapped on the same run. | §3.1, §3.4 |
 | `phantom_auc` | AUROC of labels for the actual outcome (needs scikit-learn). | §3.1, §3.2 |
 | `asof_view`, `asof_views` | Runs cut after step k, outcome removed, meta reduced to `keep_meta` (default `task_id`, `agent`). | §3.2, §7 |
@@ -270,8 +281,9 @@ Estimands, in brief (the docstrings give the details):
 | `convert --from {otel,rebench,chat,atif} INPUT... -o OUT [--outcome-key K] [--task-key K] [--group-key K]... [--run-key K] [--run-info CSV] [--limit N]` | trace files | Generic JSONL (`-o -` for stdout) and a summary. |
 | `twins RUNS [--min-shared 3] [--csv PAIRS] [--items JSONL] [--no-same] [--no-splice] [--seed]` | runs JSONL | Pair counts by k; pairs CSV; both runs of each pair for labeling, shuffled, without pair bookkeeping. |
 | `asof RUNS (-k K [--all] \| --pairs PAIRS [--no-splice]) [--keep-meta KEY]... [--seed] -o OUT` | runs JSONL | As-of views: steps 1..k, no outcome, meta reduced to `task_id`, `agent` and `asof_k` (runs with more than k steps unless `--all`). |
+| `swap-items RUNS -o OUT --key KEY [--text-dir DIR] [--success-text T] [--failure-text T] [--max-field N] [--keep-meta KEY]... [--seed]` | runs JSONL | Each run twice, stated success and stated failure, shuffled, opaque ids, meta reduced to `task_id`, `agent`, `final_text` and `stated_outcome`; key CSV `item_id, run_id, stated`; optional plain-text renderings. |
 | `branches RUNS [--rules CSV] [--max-depth 12] [--min-rows 20] [--contrast A B] [--min-runs 3] [--csv OUT]` | runs JSONL; rules CSV `pattern,class` | Branch nodes by depth, effect per action class, held-out calibration slope, optional A-vs-B contrast. |
-| `swap-audit LABELS [--label COL]... [--boot] [--seed]` | CSV `run_id, stated, <labels>` (numbers or yes/no) | Swap shift per label with CI, p and verdict (FLAGGED, pass, or n/a with fewer than 3 runs). |
+| `swap-audit LABELS [--key KEY] [--label COL]... [--boot] [--seed]` | CSV `run_id, stated, <labels>`, or `item_id, <labels>` with `--key` (numbers or yes/no) | Swap shift per label with CI, p and verdict (FLAGGED, pass, or n/a with fewer than 3 runs). |
 | `twin-audit LABELS --pairs PAIRS [--label COL]... [--boot] [--seed]` | CSV `run_id, <labels>` (numbers or yes/no); pairs CSV | S - F gap per label with CI, p and verdict; A/A check for discrete labels. |
 | `landmark EVENTS --runs RUNS [--landmarks L...] [--behavior B]... [--min-count n] [--no-within-task] [--boot] [--placebo-draws N] [--placebo-p p]` | CSV `run_id, step[, behavior]`; runs JSONL or CSV `run_id, task_id, outcome, n_steps` | Naive, within-task and landmark effects per behavior; optional coin-flip placebo. |
 

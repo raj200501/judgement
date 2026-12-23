@@ -90,7 +90,8 @@ On your own traces:
 ```bash
 hindsight-audit convert --from otel traces.json -o runs.jsonl --outcome-key app.success --task-key app.task_id
 hindsight-audit asof runs.jsonl -k 10 -o asof10.jsonl   # what a live monitor sees: steps 1-10, no outcome
-hindsight-audit swap-audit swap_labels.csv               # your judge's labels with the outcome stated both ways
+hindsight-audit swap-items runs.jsonl -o swap_items.jsonl --key swap_key.csv   # each run twice, verdict stated both ways
+hindsight-audit swap-audit labels.csv --key swap_key.csv  # after your judge labels each item in its own call
 hindsight-audit landmark events.csv --runs runs.jsonl --placebo-draws 200   # phantom-driver check
 ```
 
@@ -99,7 +100,7 @@ What each check needs:
 | Check | Needs | Command |
 |---|---|---|
 | As-of views of any run | Any logs | `asof` |
-| Outcome-swap audit of a judge | Any logs; your judge runs twice per item | `swap-audit` |
+| Outcome-swap audit of a judge | Any logs; your judge runs twice per run | `swap-items`, `swap-audit` |
 | Landmark contrasts with a coin-flip placebo | Any logs with step order | `landmark` |
 | Provable-null negative controls | Logs whose tools can be classed as read or write | `negative_control_scan` (Python API) |
 | Twin invariance audit | Repeated runs of the same task | `twins`, `twin-audit` |

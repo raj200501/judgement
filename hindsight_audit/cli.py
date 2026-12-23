@@ -1,9 +1,11 @@
 """Command-line interface: `hindsight-audit <command> ...` or `python -m hindsight_audit <command> ...`.
 
-Commands: demo, convert, twins, asof, branches, swap-audit, twin-audit, landmark. `<command> -h` explains each.
+Commands: demo, convert, twins, asof, swap-items, branches, swap-audit, twin-audit, landmark. `<command> -h` explains
+each.
 Steps are numbered from 1 everywhere; run ids are read as strings.
 """
 import argparse
+import os
 import re
 import sys
 import time
@@ -19,6 +21,7 @@ from .audit import outcome_swap_effect, twin_aa_check, twin_gap
 from .io import outcome_value, read_runs, task_id, write_runs
 from .landmark import coinflip_placebo, default_landmarks, ever_effect, landmark_effect, onsets_from_events
 from .natural_experiments import class_branch_nodes, contrast_effect, heldout_calibration, node_effects
+from .swap import STATEMENTS, SWAP_META, render_text, swap_items
 from .twins import branch_nodes, find_same_outcome_twins, find_twins, splice_text
 
 PAIR_COLUMNS = ["pair_id", "kind", "group", "run_a", "run_b", "outcome_a", "outcome_b", "k"]
@@ -371,6 +374,34 @@ def cmd_asof(a):
     return 0
 
 
+# ------------------------------------------------------------------------------------------------------- swap-items
+def cmd_swap_items(a):
+    runs = read_runs(a.runs)
+    if not runs:
+        raise CLIError(f"no runs in {a.runs}")
+    ids = pd.Series([str(r.id) for r in runs])
+    if ids.duplicated().any():
+        raise CLIError(f"{int(ids.duplicated().sum())} run ids appear more than once in {a.runs}; the key joins by run_id")
+    keep = tuple(SWAP_META) + tuple(a.keep_meta or ())
+    items, key = swap_items(runs, keep_meta=keep, seed=a.seed)
+    write_runs(items, a.output)
+    pd.DataFrame(key, columns=["item_id", "run_id", "stated"]).to_csv(a.key, index=False)
+    print(f"wrote {len(items)} items to {a.output}: each of {len(runs)} runs twice, unchanged, with "
+          f"meta.stated_outcome = success in one and failure in the other; shuffled, opaque item ids, true outcome "
+          f"removed")
+    print(f"wrote the key (item_id, run_id, stated) to {a.key}")
+    if a.text_dir:
+        os.makedirs(a.text_dir, exist_ok=True)
+        said = {1: a.success_text or STATEMENTS[1], 0: a.failure_text or STATEMENTS[0]}
+        for it, k in zip(items, key):
+            with open(os.path.join(a.text_dir, f"{it.id}.txt"), "w", encoding="utf-8") as fh:
+                fh.write(render_text(it, said[k["stated"]], a.max_field))
+        print(f"wrote {len(items)} text renderings, the statement at the end, to {a.text_dir}/")
+    print("next: judge each item in its own call (items that share a context see each other's verdicts), save "
+          f"item_id plus your labels as a CSV, then run: hindsight-audit swap-audit LABELS.csv --key {a.key}")
+    return 0
+
+
 # --------------------------------------------------------------------------------------------------------- branches
 def _classifier(rules_path):
     if not rules_path:
@@ -446,13 +477,24 @@ def cmd_branches(a):
 
 # ----------------------------------------------------------------------------------------------------------- audits
 def cmd_swap_audit(a):
-    df = _read_csv(a.labels, ("run_id",))
+    df = _read_csv(a.labels, ("run_id", "item_id"))
+    if a.key:
+        _need(df, ["item_id"], "swap-audit --key")
+        K = _read_csv(a.key, ("item_id", "run_id"))
+        _need(K, ["item_id", "run_id", "stated"], "--key")
+        clash = [c for c in ("run_id", "stated") if c in df.columns]
+        if clash:
+            print(f"note: column(s) {', '.join(clash)} of {a.labels} replaced by the key's")
+        n = len(df)
+        df = df.drop(columns=clash).merge(K[["item_id", "run_id", "stated"]], on="item_id", how="inner")
+        if len(df) < n:
+            print(f"note: {n - len(df)} label rows have an item_id that is not in {a.key}; ignored")
     _need(df, ["run_id", "stated"], "swap-audit")
     df["_stated"] = df["stated"].map(outcome_value)
     bad = int(df["_stated"].isna().sum())
     if bad:
         print(f"note: {bad} rows with a 'stated' value other than success/failure are ignored")
-    cols = _label_columns(df, {"run_id", "stated"}, a.label)
+    cols = _label_columns(df, {"run_id", "stated", "item_id"}, a.label)
     print("outcome-swap audit: label when told 'succeeded' minus label when told 'failed', same run "
           "(any shift is leakage); 95% pair-bootstrap CI, sign-flip p")
     estimated = 0
@@ -574,8 +616,17 @@ the same, so any shift in a label about the process is outcome leakage.
 Columns of LABELS (one row per judge call):
   run_id    the run that was judged
   stated    the outcome the judge was told: 1/0, true/false or success/failure
-  <label>   one or more numeric label columns, e.g. quality, on_track (default: every other numeric column)
+  <label>   one or more label columns, numbers or yes/no, e.g. quality, on_track (default: every other such column)
+With --key KEY.csv (written by `swap-items`), LABELS needs item_id instead of run_id and stated.
 Rows with the same run_id and stated value are averaged."""
+
+SWAP_ITEMS_HELP = """Write outcome-swap items: every run twice, its trajectory unchanged, once stated as a success and once
+as a failure (meta.stated_outcome), in a shuffled order with opaque item ids and the true outcome removed.
+
+Render each item as your judge normally sees a finished run, with the stated outcome where the real one would appear
+(or use --text-dir for a plain rendering that ends with an Exp 9 style "Evaluation result" block). Judge each item in
+its own call: items that share a context see each other's verdicts. Save item_id and your labels as a CSV and run
+`hindsight-audit swap-audit LABELS.csv --key KEY.csv`."""
 
 TWIN_HELP = """Twin audit from a labels CSV and the pairs CSV written by `twins --csv`.
 
@@ -655,6 +706,21 @@ def build_parser():
     p.add_argument("--seed", type=int, default=0, help="--pairs: seed of the shuffled order (default 0)")
     p.set_defaults(func=cmd_asof)
 
+    p = sub.add_parser("swap-items", help="write outcome-swap items (each run twice, stated success and failure)",
+                       description=SWAP_ITEMS_HELP, formatter_class=fmt)
+    p.add_argument("runs", metavar="RUNS.jsonl", help="runs in the generic JSONL format")
+    p.add_argument("-o", "--output", required=True, help="output JSONL of items")
+    p.add_argument("--key", required=True, help="output CSV: item_id, run_id, stated")
+    p.add_argument("--text-dir", help="also write one plain-text rendering per item, ending with the statement")
+    p.add_argument("--success-text", help="--text-dir: the statement for stated success (default: an Exp 9 style "
+                                          "'Evaluation result' block)")
+    p.add_argument("--failure-text", help="--text-dir: the statement for stated failure")
+    p.add_argument("--max-field", type=int, help="--text-dir: cut each step field to this many characters")
+    p.add_argument("--keep-meta", action="append", metavar="KEY", help="also keep this meta key in the items "
+                   "(repeatable; default: task_id, agent and final_text)")
+    p.add_argument("--seed", type=int, default=0, help="seed of the shuffled order (default 0)")
+    p.set_defaults(func=cmd_swap_items)
+
     p = sub.add_parser("branches", help="branch nodes and natural-experiment effect estimates")
     p.add_argument("runs", metavar="RUNS.jsonl", help="runs in the generic JSONL format")
     p.add_argument("--rules", help="CSV with columns pattern,class: regex rules mapping an action to a class (first "
@@ -670,6 +736,7 @@ def build_parser():
     p = sub.add_parser("swap-audit", help="outcome-swap audit from a labels CSV", description=SWAP_HELP,
                        formatter_class=fmt)
     p.add_argument("labels", metavar="LABELS.csv", help="judge labels, columns as above")
+    p.add_argument("--key", help="key CSV from `swap-items`: LABELS then needs item_id instead of run_id and stated")
     p.add_argument("--label", action="append", help="label column(s) to audit (default: all numeric)")
     p.add_argument("--boot", type=int, default=10000, help="bootstrap draws (default 10000)")
     p.add_argument("--seed", type=int, default=0, help="random seed (default 0)")
