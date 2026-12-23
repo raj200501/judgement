@@ -1,13 +1,15 @@
 # Free experiments hidden in agent logs
 
-**LLM judges' scores for early agent steps absorb how the run ended.** This repository measures that on public traces of
-frontier coding agents (Claude Code, Codex, Cursor) and of an open-weight SWE-agent. It shows what the leak does to
-monitoring decisions, and it provides label-free checks that ordinary agent logs already support.
+**Show an LLM judge the same agent run as passed instead of failed, and it rates the run's first steps higher, while
+factual tags about those steps do not move.** This repository measures that on public traces of frontier coding agents
+(Claude Code, Codex, Cursor) and of an open-weight SWE-agent, where the scores shift even when no verdict is stated. It
+shows what the leak does to monitoring decisions, and it provides label-free checks built from the logs themselves.
 
 It is research on Judgment Labs' thesis that production agent data is the highest-signal source for improving agents:
 what goes wrong when you mine that data with LLM judges and behavior analytics, and what the logs themselves offer to
-catch it. Public CC-BY data, Claude models as judges, no paid APIs. Every judge experiment was pre-registered before
-its labels were collected, except one post hoc check of the judges' rationales (Exp 9d), labeled as such.
+catch it. The data are public (CC-BY), the judges are Claude models run as Claude Code subagents, and no paid API was
+called. Every judge experiment was pre-registered before its labels were collected, except one post hoc check of the
+judges' rationales (Exp 9d), labeled as such.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/swap_dark.svg">
@@ -23,21 +25,25 @@ its labels were collected, except one post hoc check of the judges' rationales (
 **Frontier coding agents** (Exp 9-9d: 114 matched pairs, each one passed and one failed run of the same task by the
 same agent; Haiku and Opus judges; [results](experiments/frontier/RESULTS.md)):
 1. **Same trace, flipped verdict.** Showing a run as PASS instead of FAIL raises the judge's 1-7 quality score for its
-   first 10 steps by **+0.32** (Haiku) and **+0.86** (Opus). The stronger judge leaks more: Opus also calls the same
-   steps on track 27 pp more often and mistaken 13 pp less often. Factual yes/no tags about the same steps (ran tests,
+   first 10 steps by **+0.32** (Haiku) and **+0.86** (Opus). On these traces the stronger judge leaks more (on the
+   Llama twins below it leaked less): Opus also calls the same steps on track 27 pp more often and mistaken 13 pp less
+   often. Factual yes/no tags about the same steps (ran tests,
    edited a file, hit an error, repeated a command) do not move: all four pass a pre-registered ±5 pp equivalence test
    for both judges.
 2. **A dashboard illusion.** Within pairs, early quality "predicts" passing only when the judge saw the verdict: AUROC
    **0.78** with it and **0.50** as-of, which is what a live monitor sees (Opus; Haiku 0.58 and 0.47). With verdicts
    shown, failed runs score 0.82 points lower on early quality than the passing run of their pair, which makes early
-   quality the top "failure driver"; as-of the gap is +0.01.
+   quality the top "failure driver"; as-of the gap is +0.01 (an exploratory ranking).
 3. **The outcome is not legible from the first steps.** With no verdict, neither judge can tell from steps 1-10 which
    run of a pair passed (forecast AUROC 0.50 Haiku, 0.51 Opus). Opus partly can from the end of the run: 0.59 from the
    whole trace and 0.67 from the complete final patch (Haiku 0.44 and 0.53). Its early-step labels still do not reflect
-   that until it is told (quality AUROC 0.49 without the verdict, 0.78 with it).
-4. **Reading the judge's rationale does not catch it** (post hoc). Haiku's rationales almost never mention the
-   verdict. Opus's often do, but where neither of its notes on a run mentions it, the run's quality score still moves
-   +0.42.
+   that until it is told (quality AUROC 0.49 without the verdict, 0.78 with it), and showing the whole run without the
+   verdict does not shift them with the outcome. For these agents the leak is the stated verdict.
+4. **Reading the judge's rationale does not reliably catch it** (post hoc). Haiku's rationales almost never mention the
+   verdict. Opus's often do, but in the 66 runs where neither of its two notes mentions it, quality still moves
+   **+0.42 [+0.30, +0.56]**; those runs carry 14% of Opus's total shift, and 36% if a reviewer reads only the note
+   written with the true verdict. One classifier made the call, and silent runs are selected by the judge's own
+   behavior.
 
 **An open-weight agent, where twins allow exact tests** (Exp 1-8: Llama-3.1 SWE-agent):
 5. **Identical steps, different scores.** Two runs whose first steps are byte-identical get different scores for those
@@ -51,7 +57,8 @@ same agent; Haiku and Opus judges; [results](experiments/frontier/RESULTS.md)):
    (for frontier agents these effects are small).
 7. **A free causal referee.** Sibling runs that share a history and then sample different actions are natural
    experiments. For the Llama agent their effect estimates are calibrated on held-out tasks (slope 0.96, against 0.14
-   for dashboard estimates), and they show that writing a reproduction script first, as the agent's prompt instructs,
+   for dashboard estimates; the held-out target is itself a branch-point estimate, so this shows the estimates transfer
+   across tasks), and they show that writing a reproduction script first, as the agent's prompt instructs,
    lowers its resolve rate by 4.4 pp compared with searching the code. For a stronger agent (Qwen3-Coder on
    OpenHands) branch effects were near zero.
 
@@ -60,6 +67,7 @@ same agent; Haiku and Opus judges; [results](experiments/frontier/RESULTS.md)):
 | If you... | Do this | Evidence |
 |---|---|---|
 | score process quality on finished traces | Render each label as-of: judge step *t* from the prefix up to *t*. Here it also halved judge input (17K vs 35K characters per item). | Exp 1, 4, 6-9 |
+| trust an evaluative judge in production | Run an outcome-swap audit: judge each run twice, with the verdict stated both ways. With 228 runs the CIs were ±0.11 on a 1-7 score and ±7 pp on a yes/no label (about ±0.16 and ±10 pp with 100 runs). | Exp 9 |
 | review judge rationales as a safeguard | Do not rely on it: the verdict moved scores in runs whose rationales never mention it. | Exp 9d (post hoc) |
 | need searchable labels on finished traces | Prefer factual tags (ran tests, edited, hit an error): they did not move with the verdict. | Exp 9 (H2) |
 | validate a judge against outcomes | Use matched pairs (same task, same agent). On unmatched samples, task difficulty alone gives AUROC 0.88-0.96. | Exp 9b, [difficulty check](experiments/frontier/results/difficulty_shortcut.md) |
@@ -86,8 +94,20 @@ hindsight-audit swap-audit swap_labels.csv               # your judge's labels w
 hindsight-audit landmark events.csv --runs runs.jsonl --placebo-draws 200   # phantom-driver check
 ```
 
-The [package README](hindsight_audit/README.md) covers trajectory twins, branch-point natural experiments and the trace
-format.
+What each check needs:
+
+| Check | Needs | Command |
+|---|---|---|
+| As-of views of any run | Any logs | `asof` |
+| Outcome-swap audit of a judge | Any logs; your judge runs twice per item | `swap-audit` |
+| Landmark contrasts with a coin-flip placebo | Any logs with step order | `landmark` |
+| Provable-null negative controls | Logs whose tools can be classed as read or write | `negative_control_scan` (Python API) |
+| Twin invariance audit | Repeated runs of the same task | `twins`, `twin-audit` |
+| Branch-point natural experiments | Repeated runs that share a history, then diverge | `branches` |
+
+Traces from judgeval: `judgment.*` span attributes are read directly, and `--run-key judgment.session_id` makes each
+session one run. The [package README](hindsight_audit/README.md) covers trajectory twins, branch-point natural
+experiments, the trace format and the judgeval mapping (tested on synthetic fixtures, not on real exports).
 
 ## Read more
 

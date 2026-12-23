@@ -1,6 +1,6 @@
 # Exp 9d (post hoc): do the judges' rationales disclose the verdict?
 
-Notes from the Exp 9 N, T and X items. N has no verdict, so its rate is the false-positive rate. CIs: task-cluster bootstrap, 2,000 draws. Pre-specified in PREREG.md, Addendum 3.
+Notes from the Exp 9 N, T and X items. N has no verdict, so its rate is the no-verdict baseline (Addendum 3 called it the classifier's false-positive rate; the few N notes marked yes describe how the run ended, inferred from the trajectory). CIs: task-cluster bootstrap, 2,000 draws. Pre-specified in PREREG.md, Addendum 3.
 
 ## R1: share of notes that state or imply how the run ended
 
@@ -27,3 +27,10 @@ Per run, the T and X notes (stated PASS and stated FAIL). "Silent" runs: neither
 | opus | keyword prototype | 151 of 228 | 35.1% [28.5%, 41.8%] | +0.550 [+0.435, +0.670] | 100 | +1.094 (128) |
 
 Notes that describe something after step 10 other than the outcome (`later` = yes), told FAIL / told PASS / N: haiku 1.8% / 0.4% / 0.4%; opus 16.7% / 8.8% / 9.2%.
+
+## Added after an independent audit (descriptive)
+
+| judge | quality moved up / down | silent runs' share of the total shift | silent by the true-verdict note alone: runs, S, share of the total shift |
+|---|---|---|---|
+| haiku | 89 / 31 | 97.2% | 227, +0.317, 100.0% |
+| opus | 149 / 2 | 14.4% | 110, +0.645, 36.4% |

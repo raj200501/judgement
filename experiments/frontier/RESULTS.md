@@ -18,27 +18,32 @@ Code: `build_items.py`, `build_forecast.py`, `build_patch.py`, `build_rationale.
 
 1. **The verdict moves evaluative labels, and the stronger judge moves more.** Shown as PASS instead of FAIL, the same
    run's first 10 steps get a higher 1-7 quality score: Haiku **+0.32 [+0.21, +0.42]**, Opus **+0.86 [+0.75, +0.96]**
-   (paired difference +0.54 [+0.42, +0.67]). Opus also calls the same steps on track 27 pp more often, mistaken 13 pp
-   less often and efficient 9 pp more often (all four Holm p ≤ 0.002). Haiku's other evaluative labels do not move
-   significantly.
+   (paired difference +0.54 [+0.42, +0.67]; on the Llama twins of Exp 1 the order was reversed, +0.23 Opus against
+   +0.57 Haiku). Opus also calls the same steps on track 27 pp more often, mistaken 13 pp less often and efficient 9 pp
+   more often (all four Holm p ≤ 0.002). Haiku's other evaluative labels do not move significantly.
 2. **Factual tags do not move.** Ran tests, edited a file, hit an error and repeated a command all pass the
    pre-registered ±5 pp equivalence test for both judges. Opus's four effects are at most 0.4 pp.
 3. **The leak is the whole early-warning signal.** Within matched pairs, early quality separates passing from failing
    runs at AUROC **0.78** when Opus saw the true verdict and **0.50** when it judged the first 10 steps as-of, which is
    what a live monitor has (Haiku: 0.58 against 0.47). With verdicts shown, failed runs score 0.82 points lower on
    early quality than the passing run of their pair (Opus), so early quality tops a failure-driver ranking; as-of the
-   gap is +0.01.
+   gap is +0.01 (exploratory). With the whole run shown and no verdict, early labels do not move with the outcome
+   either (quality, failed − resolved against as-of: Haiku −0.09 [−0.27, +0.09], Opus +0.04 [−0.09, +0.17]), so on
+   these agents the leak is the stated verdict.
 4. **Without the verdict, the outcome is not legible from the first steps, and only partly from the end.** Neither
    judge can tell from steps 1-10 which run of a pair passed (forecast AUROC: Haiku 0.50, Opus 0.51). Opus partly can
    from the whole rendered run (**0.59 [0.54, 0.65]**) and more from the complete final patch (**0.67 [0.62, 0.73]**;
    it ranks the passing run higher in 72% of pairs). Haiku cannot from either (0.44, below chance, and 0.53 [0.47,
    0.59]). Opus's labels of the first 10 steps do not reflect what it can read: their AUROC is 0.49 with the whole run
    and no verdict, and 0.78 with the verdict.
-5. **Reading the rationales would not catch it** (post hoc). Haiku's rationales almost never mention the verdict (at
-   most 1.3% of notes), although it moved Haiku's quality score in 120 of 228 runs. Opus's rationales cite it in 61% of
-   notes when told FAIL and 38% when told PASS (2% with no verdict, the false-positive rate). But in the 66 runs where
-   neither of Opus's notes cites it, quality still moves **+0.42 [+0.30, +0.56]**, half the overall effect. A reviewer
-   reading rationales would see none of Haiku's leak and only part of Opus's.
+5. **Reading the rationales would not reliably catch it** (post hoc). Haiku's rationales almost never mention the
+   verdict (at most 1.3% of notes), although Haiku's quality score differs between the two framings in 120 of 228 runs
+   (89 up, 31 down; mean +0.32). Opus's rationales cite it in 61% of notes when told FAIL and 38% when told PASS (2% with
+   no verdict, the no-verdict baseline). But in the 66 runs where neither of Opus's notes cites it, quality still moves
+   **+0.42 [+0.30, +0.56]** per run, half the overall per-run shift; these runs carry 14% of Opus's total shift, and 36%
+   if a reviewer reads only the note of the true verdict, as in production. A reviewer reading rationales would see
+   almost none of Haiku's leak and most, not all, of Opus's. Silent runs are selected by the judge's own behavior, and
+   one classifier made the call.
 
 ## Sample
 
@@ -185,7 +190,9 @@ Every Exp 9 label came with a rationale of at most 40 words. A classifier (Opus 
 random note id, never the judge, the condition or the run, and answered two yes/no questions
 ([instructions](../judge_instructions/frontier_rationale.md)): does the note state or clearly imply how the run ended
 (`outcome`), and does it describe anything after step 10 other than the outcome (`later`)? 1,368 notes: the N, T and X
-items of both judges. N has no verdict, so its "yes" rate is the false-positive rate. All 12 batches were written by
+items of both judges. N has no verdict, so its "yes" rate is the no-verdict baseline (Addendum 3 called it the
+false-positive rate, but the five Opus N notes marked yes do describe how the run ended, inferred from the trajectory,
+so it is not purely classifier error). All 12 batches were written by
 one classifier each, with no reruns. Tables: [results/rationale.md](results/rationale.md).
 
 **R1: notes that state or imply how the run ended** (task-cluster bootstrap):
@@ -198,15 +205,22 @@ one classifier each, with no reruns. Tables: [results/rationale.md](results/rati
 **R2 and R3: does the score move when neither note cites the outcome?** Per run, the T and X notes. A run is "silent"
 when neither cites the outcome.
 
-| | runs whose quality moved | of those, silent (R2) | S over silent runs (R3) | S over citing runs |
+| | runs whose quality differs between framings (up / down) | of those, silent (R2) | S over silent runs (R3) | S over citing runs |
 |---|---|---|---|---|
-| Haiku | 120 of 228 | 98.3% [95.8, 100] | +0.31 [+0.20, +0.43] (225 runs) | +0.67 (3 runs) |
-| Opus | 151 of 228 | 21.2% [14.7, 27.7] | **+0.42 [+0.30, +0.56]** (66 runs) | +1.03 (162 runs) |
+| Haiku | 120 of 228 (89 / 31) | 98.3% [95.8, 100] | +0.31 [+0.20, +0.43] (225 runs) | +0.67 (3 runs) |
+| Opus | 151 of 228 (149 / 2) | 21.2% [14.7, 27.7] | **+0.42 [+0.30, +0.56]** (66 runs) | +1.03 (162 runs) |
+
+A run's quality can differ between the framings by chance: re-judging the same item changes Haiku's score about half
+the time (see the stateless check), so the estimand is the mean shift S, not the count of runs that moved.
 
 - **Reading (pre-specified).** R3's CI excludes 0 for both judges: the stated verdict moves the score in runs whose
   rationales never mention it, so reviewing rationales cannot catch the leak there. For Haiku that is nearly every run.
   For Opus the rationale is often candid ("the run ultimately failed"), and a reviewer would catch most moved runs, but
   not the silent ones.
+- **Share of the shift (added after an independent audit, descriptive).** Silent runs carry 14% of Opus's total quality
+  shift (97% of Haiku's). A production reviewer sees one note per run, the one written with the true verdict; counting a
+  run as silent when that note alone does not cite the outcome gives 110 Opus runs with S = +0.65, 36% of its total
+  shift (Haiku: 227 runs, all of its shift).
 - **Robustness.** Counting a note as citing the outcome if the classifier or the keyword prototype says so changes R2
   by at most 0.8 points and R3 by at most 0.007. The keyword prototype alone misses paraphrases: it finds 49% and 17% of
   Opus's notes citing the outcome, against the classifier's 61% and 38%.

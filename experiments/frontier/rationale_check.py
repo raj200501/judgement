@@ -78,8 +78,10 @@ def boot_share(x, tasks):
 
 def analyze(n):
     out, L = [], ["# Exp 9d (post hoc): do the judges' rationales disclose the verdict?", "",
-                   "Notes from the Exp 9 N, T and X items. N has no verdict, so its rate is the false-positive rate. "
-                   "CIs: task-cluster bootstrap, 2,000 draws. Pre-specified in PREREG.md, Addendum 3.", ""]
+                   "Notes from the Exp 9 N, T and X items. N has no verdict, so its rate is the no-verdict baseline "
+                   "(Addendum 3 called it the classifier's false-positive rate; the few N notes marked yes describe how "
+                   "the run ended, inferred from the trajectory). CIs: task-cluster bootstrap, 2,000 draws. "
+                   "Pre-specified in PREREG.md, Addendum 3.", ""]
     measures = [("kw", "keyword prototype")]
     if n.outcome.notna().any():
         n["either"] = ((n.outcome == 1) | n.kw).astype(float)
@@ -124,6 +126,23 @@ def analyze(n):
               "told PASS / N: " + "; ".join(
                   f"{j} " + " / ".join(f"{n[(n.judge == j) & sel].later.mean():.1%}" for sel in
                                        [(n.stated == "fail"), (n.stated == "pass"), (n.condition == "N")]) for j in JUDGES) + "."]
+    if n.outcome.notna().any():
+        # Added after an independent audit (descriptive, no CIs): direction of the moves, the share of the total shift
+        # that silent runs carry, and what a reviewer who reads only the note of the true verdict would see.
+        L += ["", "## Added after an independent audit (descriptive)", "",
+              "| judge | quality moved up / down | silent runs' share of the total shift | silent by the true-verdict "
+              "note alone: runs, S, share of the total shift |", "|---|---|---|---|"]
+        for j in JUDGES:
+            tx = n[(n.judge == j) & n.condition.isin(["T", "X"])]
+            w = tx.pivot_table(index=["run_id", "task"], columns="stated", values=["quality", "outcome"],
+                               aggfunc="first").dropna()
+            d = w[("quality", "pass")] - w[("quality", "fail")]
+            silent = (w[("outcome", "pass")] != 1) & (w[("outcome", "fail")] != 1)
+            t_note = tx[tx.condition == "T"].set_index("run_id").outcome
+            t_silent = (t_note.reindex(d.index.get_level_values("run_id")) != 1).values
+            total = d.sum()
+            L.append(f"| {j} | {int((d > 0).sum())} / {int((d < 0).sum())} | {d[silent].sum() / total:.1%} | "
+                     f"{int(t_silent.sum())}, {d[t_silent].mean():+.3f}, {d[t_silent].sum() / total:.1%} |")
     os.makedirs(RES, exist_ok=True)
     pd.DataFrame(out).to_csv(os.path.join(RES, "rationale.csv"), index=False, float_format="%.6g")
     open(os.path.join(RES, "rationale.md"), "w").write("\n".join(L) + "\n")

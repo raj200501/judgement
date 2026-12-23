@@ -6,15 +6,18 @@ pre-registered before its labels were collected, except one labeled post hoc che
 before its classifier ran.*
 
 **Summary.** Agent analytics ask what makes runs fail, using labels and behaviors that are themselves shaped by how runs
-end. We measure three ways this invents causes, each with a control that ordinary logs already contain.
+end. We measure three ways this invents causes, each with a control built from the logs themselves (as-of views,
+outcome swaps, landmarks and negative controls work on any log; twins, branch points and matched pairs need repeated
+runs of the same task; §7).
 (1) **LLM judges read the ending into labels about early steps.** On 114 matched pairs of frontier coding-agent runs
 (Claude Code, Codex, Cursor and a SWE-agent-style harness; each pair one passed and one failed run of the same task by
 the same agent), showing a run as PASS instead of FAIL raises the 1-7 quality score of its first 10 steps by +0.32
 (Haiku) and +0.86 (Opus), while four factual tags about the same steps stay within ±5 pp. With verdicts shown, early
 quality separates passing from failing runs at AUROC 0.78 (Opus); judged as-of, as a live monitor sees the run, 0.50.
-Without the verdict neither judge forecasts the outcome from the first 10 steps; Opus partly reads it from the final
-patch (AUROC 0.67), but its early-step labels do not reflect that until it is told, and the judges' rationales often
-leave out the verdict that moved them. On a Llama-3.1 SWE-agent, byte-identical early steps get different scores depending on how the run
+Without the verdict neither judge forecasts the outcome from the first 10 steps, and showing the rest of the run
+without the verdict does not shift their early-step labels on these pairs: for frontier agents the leak measured here
+comes from the stated verdict. Opus partly reads the outcome from the final patch (AUROC 0.67), but its early-step
+labels do not reflect that until it is told, and the judges' rationales often leave out the verdict that moved them. On a Llama-3.1 SWE-agent, byte-identical early steps get different scores depending on how the run
 ended even when no outcome is stated (470 twin pairs: Haiku +0.19, Opus +0.26), and for Haiku neither removing the
 agent's narration nor telling the judge to ignore the outcome removes the leak. Only as-of rendering does, by
 construction. (2) Long runs give any label more chances to fire: a coin-flip label is a significant failure driver in
@@ -35,13 +38,17 @@ the audit trail is in [§9](#9-reproducibility-and-audit-trail).
 1. **On frontier coding agents, the stated verdict drives early-step judge scores** (Exp 9-9d, §3.5; pre-registered
    except 9d).
    - The same run shown as PASS instead of FAIL: quality of steps 1-10 **+0.32** (Haiku) and **+0.86** (Opus) on a
-     1-7 scale; Opus also moves on-track (+27 pp), "made a mistake" (−13 pp) and "efficient" (+9 pp). The stronger
-     judge leaks more (paired difference +0.54 [+0.42, +0.67]).
+     1-7 scale; Opus also moves on-track (+27 pp), "made a mistake" (−13 pp) and "efficient" (+9 pp). On these traces
+     the stronger judge leaks more (paired difference +0.54 [+0.42, +0.67]); on the Llama twins of Exp 1 it leaked
+     less (+0.23 vs +0.57).
    - Four factual tags about the same steps (ran tests, edited a file, hit an error, repeated a command) stay inside a
      pre-registered ±5 pp equivalence margin for both judges.
    - The dashboard consequence: early quality separates passing from failing runs within pairs at AUROC **0.78** with
      the verdict shown and **0.50** as-of (Opus; Haiku 0.58 and 0.47). With verdicts shown it is the top "failure
-     driver"; as-of, the pair's two runs score the same.
+     driver"; as-of, the pair's two runs score the same (an exploratory ranking).
+   - With the whole run shown but no verdict, early labels do not move with the outcome on these pairs (quality,
+     failed − resolved, against as-of: Haiku −0.09 [−0.27, +0.09], Opus +0.04 [−0.09, +0.17]). Unlike the Llama twins
+     below, the leak here is the stated verdict.
    - Without the verdict, neither judge can tell from the first 10 steps which run of a pair passed (forecast AUROC
      0.50 Haiku, 0.51 Opus). Opus partly can from the end of the run (0.59 from the whole run, 0.67 from the complete
      final patch); Haiku cannot (0.44 and 0.53). Either way, the early-step labels carry the outcome only when told.
@@ -100,6 +107,21 @@ the audit trail is in [§9](#9-reproducibility-and-audit-trail).
 The toolkit `hindsight_audit/` implements the instruments as a Python package with a command-line tool and trace
 adapters (§8).
 
+**Terms used throughout.**
+- *As-of view*: a run rendered only up to the step being labeled, with the outcome and anything that reveals the ending
+  removed. It is what a live monitor sees.
+- *Outcome swap*: the same trajectory shown once with the true verdict and once with the opposite one. S is the label
+  under "passed" minus the label under "failed".
+- *Matched pair*: one passed and one failed run of the same task by the same agent configuration.
+- *Trajectory twins*: two runs of the same task whose first k steps are byte-identical and which end differently.
+- *Branch point*: a step where sibling runs share an identical history and then sample different next actions.
+- *Phantom driver*: a behavior that looks like a cause of failure only because of how runs end.
+- *Landmark contrast*: eventual success of runs that showed a behavior by step t−1 against those that did not, among
+  runs still running at step t.
+- *Provable-null control*: a behavior that cannot change the outcome, such as anything after the last write the tests
+  can see. A method that calls it a driver is biased.
+- *Leakage share*: the share of a label's above-chance AUROC that disappears when the label is made as-of.
+
 ---
 
 ## 1. Why this matters for Judgment Labs
@@ -111,9 +133,18 @@ Judgment's pipeline turns production agent traces into improvement signal:
 4. mine preferences into rubrics;
 5. turn scores into rewards.
 
-Their public docs describe session-level judges and an Issues agent that reads whole traces after the fact. Session scoring
-runs "after inactivity", so it is **outcome-aware by default** (research/notes/novelty_hindsight_exchange_rates.md).
-That is natural: you judge a session once it is over. But it opens three failure points.
+Their public docs describe session-level judges and an Issues agent that reads whole traces after the fact. Session
+scoring runs "after inactivity", over the whole session, so the judge reads how the session ended
+(research/notes/novelty_hindsight_exchange_rates.md). How explicit that ending is depends on the feature:
+
+| Feature | What the judge sees of the outcome | Closest condition here |
+|---|---|---|
+| Live guardrails, online span-level judges | Nothing: the outcome does not exist yet | As-of: no leak by construction |
+| Session scoring after inactivity | The ending is in the trace (test output, errors, the user's reaction): often salient, rarely an explicit verdict | Between no verdict and a stated verdict |
+| Issues and root-cause triage, rubric mining from failures | Told, or selected on, failure | Stated verdict |
+| Judges fed external feedback (CI, ratings) | The outcome itself | n/a |
+
+Judging a session once it is over is natural. But it opens three failure points.
 
 | Stage | Failure mode | Measured here |
 |---|---|---|
@@ -474,13 +505,14 @@ the 114 pairs (pair bootstrap):
 
 **Result 4: the rationales do not reliably show the leak (Exp 9d, post hoc).**
 - A classifier that saw each 40-word rationale without its judge, condition or run marked whether it states or implies
-  how the run ended. Haiku's rationales almost never do (at most 1.3% of notes), although the verdict moved its quality
-  score in 120 of 228 runs. Opus's cite the verdict in 61% of notes when told FAIL and 38% when told PASS, against 2%
-  with no verdict (the false-positive rate).
+  how the run ended. Haiku's rationales almost never do (at most 1.3% of notes), although its quality score differs
+  between the two framings in 120 of 228 runs (89 up, 31 down). Opus's cite the verdict in 61% of notes when told FAIL
+  and 38% when told PASS, against 2% with no verdict (the no-verdict baseline).
 - In the runs where neither of a judge's two notes cites the verdict, quality still moves: Haiku +0.31 [+0.20, +0.43]
-  (225 runs), Opus **+0.42 [+0.30, +0.56]** (66 runs). Reviewing rationales would miss all of Haiku's leak and part of
-  Opus's. Silent runs are selected by the judge's own behavior, so this shows where the leak goes unstated, not a
-  population effect.
+  (225 runs), Opus **+0.42 [+0.30, +0.56]** (66 runs). Reviewing rationales would miss almost all of Haiku's leak and
+  part of Opus's: Opus's silent runs carry 14% of its total shift, and 36% if a reviewer reads only the note written
+  with the true verdict, as in production. Silent runs are selected by the judge's own behavior, so this shows where
+  the leak goes unstated, not a population effect; one classifier, with no human check, made the call.
 - Opus's notes also describe steps after step 10 in 9% of items with no verdict, although every question was about
   steps 1-10.
 
@@ -493,8 +525,8 @@ Within matched pairs it is exactly zero, which is why Exp 9 uses them.
 disclosure, small open-weight actors; 2608.22960: collider bias of full-trace judges on Codex traces). Judges at chance
 on same-instance resolved/unresolved pairs are reported in a non-peer-reviewed abstract ("Persuaded, Not Informed").
 The novelty check (research/notes/novelty_exp9.md, 94 queries) found no prior true-versus-opposite verdict swap on
-agent traces, no equivalence result for judge-extracted factual tags under such a swap, and no failure-driver reversal
-traced to label provenance. The claim is scoped to these four tags and this cue: other cues do move categorical
+agent traces, no equivalence result for judge-extracted factual tags under such a swap, and no failure-driver ranking
+erased by label provenance alone (with verdicts shown early quality ranks first; as-of its lift is +0.01). The claim is scoped to these four tags and this cue: other cues do move categorical
 judgments (2608.25869, 2608.21097). Opus's above-chance read of the final patch fits 2611.23309, where
 repository-grounded rubrics of the patch discriminate within a task.
 
@@ -725,8 +757,10 @@ in pp:
    - Any label that claims to be about step *t* should be computed from the prefix up to *t*.
    - Cost: little. As-of labels keep most of the discrimination: quality AUROC is 0.695 vs 0.787 with leakage for
      Haiku, and 0.774 vs 0.830 for Opus (Exp 4). On that sample most of it reflects which task it is (§3.2), and within
-     matched pairs of frontier-agent runs early labels predict nothing either way (§3.5). As-of items are also about
-     half the size (§3.5).
+     matched pairs of frontier-agent runs early labels predict nothing either way (§3.5). As-of items for one window
+     are also about half the size (§3.5). Labeling every step as-of re-reads the prefix each time, about T²/2 steps of
+     input for a T-step run against T for one whole-run pass, so use a few fixed windows (steps 1-10, 1-20, ...) or
+     cache the shared prefix.
    - Benefit: they remove the leaked share of that signal: a third to a half for Haiku, a sixth to a third for Opus.
    - Hiding the verdict is not enough, for Haiku or for Opus (Exp 6), and neither is removing the agent's narration
      (Exp 7, Haiku). The later commands and observations carry at least part of the leak.
@@ -751,8 +785,9 @@ in pp:
      same-outcome mean differences are ≈ 0 by design).
    - It needs no labels, no sealed endpoint and no extra rollouts. Show it next to the alignment badge.
 3. **Landmarked impact for Issues.**
-   - Report the impact of an issue as a landmark contrast, not as "ever occurred vs success": eventual success of runs
-     exposed by step t−1 vs not, among runs still running at step t (t = 5, 10, …, 40).
+   - Judgment's public docs do not say how issue impact is computed. Wherever it, or any "what predicts failure"
+     view, compares runs where a behavior ever occurred with runs where it did not, report a landmark contrast instead:
+     eventual success of runs exposed by step t−1 vs not, among runs still running at step t (t = 5, 10, …, 40).
    - Landmarks shrink real harms (they recover 35-52% of a planted −5 pp harm), so a landmark zero is weaker evidence of
      no harm.
    - The naive version credits failures to any label that fires more in long runs. Within-task fixed effects turn a
@@ -872,6 +907,12 @@ public Nebius SWE-agent trajectories (80,036 runs); its output is in `hindsight_
   - Two gated datasets that returned 401 (TRAIL, SWE-chat) were not used.
 
 ## 10. Novelty and related work (honest positioning)
+**In short.** That telling a judge the outcome moves its process scores is known (2611.29354, 2608.22960), and so is
+that a model's explanation can leave out the cue that moved it (2305.04388). This report adds the effect on frontier
+coding-agent traces with the trajectory held fixed and only the verdict swapped, the factual tags that do not move, what
+the leak does to two monitoring decisions, twins and branch points as label-free instruments in logs of repeated runs,
+and judge-free phantom drivers with provable-null controls. Details follow.
+
 From the novelty audit (78 arXiv queries, every cited id verified):
 - **Not new.** That outcome disclosure biases judges:
   - humans: Baron & Hershey 1988;
@@ -922,8 +963,11 @@ From the novelty audit (78 arXiv queries, every cited id verified):
     (2609.20812, 2611.25760). Exp 9d's pattern, a cue that moves the answer without being mentioned in the explanation,
     is the known unfaithfulness of model explanations (2305.04388; for reasoning models, 2505.05410), measured here on
     trajectory judges.
+  - **Also not new:** live monitors catch few failures early, and post hoc and live diagnosis diverge (CatchBench
+    2608.22808; ReplayRCA 2610.41025); early failure prediction for coding agents is limited (2610.35971). Exp 9's
+    as-of results agree with these on matched pairs.
   - **Not found in prior work:** a true-versus-opposite verdict swap on agent traces; an equivalence result for
-    judge-extracted factual tags under such a swap; a failure-driver ranking reversed by label provenance alone; and
+    judge-extracted factual tags under such a swap; a failure-driver ranking erased by label provenance alone; and
     judging without the verdict on pairs matched on both task and agent configuration, for frontier and product agents.
   - **Limits on generality:** endpoint-blind process scores do carry signal for weaker actors (2611.29354: 74.3% on
     matched within-task pairs; 2610.05572), and repository-grounded patch rubrics discriminate within a task
@@ -935,6 +979,9 @@ From the novelty audit (78 arXiv queries, every cited id verified):
   ("ignore wording and formatting preferences that don't change the booking") that is adjacent to (e).
 
 ## 11. Limitations
+- **Scope:** public benchmark runs of coding agents on Python repositories, judged against hidden tests, with two Claude
+  judges. The stated-verdict cue is an explicit appended statement. Production sessions, human labels and other agent
+  domains are not tested.
 - **Datasets:** three public SWE datasets (Python repos: Nebius SWE-agent, SWE-rebench OpenHands and the SWE-rebench
   leaderboard). The twin experiments use one agent family (Llama-3.1 SWE-agent). The frontier-agent experiment (Exp 9)
   uses matched pairs rather than twins, so it tests the stated verdict, not the implicit channel on identical prefixes.
