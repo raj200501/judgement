@@ -1,4 +1,4 @@
-"""Integrity audit of every judge subagent transcript (Exp 1-4, 6-8, 9, 9b and 9c, Haiku and Opus).
+"""Integrity audit of every judge subagent transcript (Exp 1-4, 6-8, 9 and 9b-9d, Haiku and Opus).
 
 Covers the workflow-launched judges (subagents/workflows/*/agent-*.jsonl) and the judges launched one by one before the
 workflow scripts existed (the first Exp 1 batches, subagents/agent-*.jsonl). For each tool call, it is "allowed" if it is (a) a Read of the judge instructions, a batch list file or an item file,
@@ -15,7 +15,7 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else \
     "/root/.claude/projects/-home-user-judgement/5d2cedae-a17e-502c-b4bd-904fff55799e/subagents/workflows"
 EXPS = "hindsight|decisions|dashboard|implicit|implicit7|debias|frontier"
 ALLOWED_READ = re.compile(rf"/home/user/data/({EXPS})/(JUDGE_INSTRUCTIONS[^/]*\.md|[A-Z0-9_]*INSTRUCTIONS[^/]*\.md|"
-                          rf"lists/[a-z]\d+\.txt|items/[^/]+\.md|items_(fc|patch)/[^/]+\.md|exp2/[^/]+\.md|[a-z_]*items?/[^/]+\.md)$")
+                          rf"lists/[a-z]\d+\.txt|items/[^/]+\.md|items_(fc|patch|rationale)/[^/]+\.md|exp2/[^/]+\.md|[a-z_]*items?/[^/]+\.md)$")
 ALLOWED_WRITE = re.compile(rf"/home/user/data/({EXPS})/out/[^/]+/[^/]+\.json$")
 KEYLIKE = re.compile(r"key\.parquet|_key|batches\.json|/out/")
 PROMPT_DIR = re.compile(rf"/home/user/data/({EXPS})/")
@@ -52,8 +52,8 @@ for f in FILES:
     exp = writes[0].group(1) if writes else (m.group(1) if m else "unknown")
     batch = b.group(1) if b else (writes[0].group(2) if writes else None)
     lists_exp = exp
-    if exp == "frontier" and batch:  # Exp 9 labels (b), the stateless check (s), Exp 9b (g) and Exp 9c (p) share a folder
-        exp = {"g": "frontier_9b", "s": "frontier_solo", "p": "frontier_9c"}.get(batch[0], "frontier")
+    if exp == "frontier" and batch:  # Exp 9 labels (b), the stateless check (s), Exp 9b (g), 9c (p) and 9d (r) share a folder
+        exp = {"g": "frontier_9b", "s": "frontier_solo", "p": "frontier_9c", "r": "frontier_9d"}.get(batch[0], "frontier")
     listed = None
     lp = f"/home/user/data/{lists_exp}/lists/{batch}.txt"
     if batch and os.path.exists(lp):
@@ -63,7 +63,7 @@ for f in FILES:
         name, inp = blk.get("name"), blk.get("input") or {}
         p = str(inp.get("file_path") or inp.get("path") or inp.get("pattern") or inp.get("command") or "")
         ok = (name == "Read" and ALLOWED_READ.search(p)) or (name in ("Write", "Edit") and ALLOWED_WRITE.search(p)) \
-            or (name == "Bash" and re.fullmatch(r"cat /home/user/data/\w+/(JUDGE|FORECAST|PATCH)_INSTRUCTIONS\.md", p.strip())) \
+            or (name == "Bash" and re.fullmatch(r"cat /home/user/data/\w+/(JUDGE|FORECAST|PATCH|RATIONALE)_INSTRUCTIONS\.md", p.strip())) \
             or name in ("StructuredOutput", "SubagentHandback", "mcp__claude-code-remote__SubagentHandback")
         summary[(name, bool(ok))] += 1
         per_exp[(exp, bool(ok))] += 1

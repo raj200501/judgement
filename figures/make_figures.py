@@ -160,7 +160,7 @@ def auroc_figure(theme, label_auc, fc, shortcut):
     # (b) forecasts and baselines
     style(a2, t, "AUROC for passing (0.5 = chance)")
     rows = [("A", "judge forecast,\nsteps 1-10"), ("N", "judge forecast,\nwhole run"),
-            ("P", "judge forecast,\nfinal patch"), ("claim", "agent's own\nsuccess claim"),
+            ("P", "judge forecast,\nfinal patch"), ("claim", "success words in\nagent's last message"),
             ("task_m", "task difficulty,\nmatched pairs"), ("task_u", "task difficulty,\nunmatched runs")]
     ys = np.arange(len(rows))[::-1].astype(float)
     for (key, _), y in zip(rows, ys):

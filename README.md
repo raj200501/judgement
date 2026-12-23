@@ -1,83 +1,143 @@
 # Free experiments hidden in agent logs
 
-Research on Judgment Labs' thesis that **production agent data is the highest-signal source for improving agents**.
-It asks what can go wrong when you mine that data with LLM judges and behavior analytics, and what the logs themselves
-offer to catch it. Everything runs on public trajectory datasets, with Claude subagents as judges and no paid APIs.
+**LLM judges' scores for early agent steps absorb how the run ended.** This repository measures that on public traces of
+frontier coding agents (Claude Code, Codex, Cursor) and of an open-weight SWE-agent. It shows what the leak does to
+monitoring decisions, and it provides label-free checks that ordinary agent logs already support.
 
-**Start with [REPORT.md](REPORT.md).** The same report as a self-contained web page is `page/index.html`: download it
-and open it in a browser.
+It is research on Judgment Labs' thesis that production agent data is the highest-signal source for improving agents:
+what goes wrong when you mine that data with LLM judges and behavior analytics, and what the logs themselves offer to
+catch it. Public CC-BY data, Claude models as judges, no paid APIs. Every judge experiment was pre-registered before
+its labels were collected, except one post hoc check of the judges' rationales (Exp 9d), labeled as such.
 
-## The short version
-1. **Outcome leakage.** A process judge that knows how a run ended rates byte-identical early steps differently.
-   - That manufactures "early behavior predicts failure" signals where the true difference is exactly zero.
-   - Hiding the verdict does not remove the leak, and neither does stripping the agent's narration: the later
-     commands and observations carry at least part of it.
-   - With Haiku, telling the judge to ignore the outcome trims the stated-verdict leak on quality by about a quarter
-     (ratio 0.72 [0.52, 0.97]). It makes no detectable change on on-track or on the implicit leak.
-   - A stronger judge (Opus) resists the stated verdict better, but not the implicit channel: with no outcome stated it
-     shifts identical early steps, and its quality leak is not detectably smaller than Haiku's (pre-registered, 470
-     twin pairs).
-   - Only *point-in-time* (as-of) rendering removes it.
-2. **Judge-free phantom drivers.**
-   - Longer runs fail more, so any label that can fire at any step looks like a failure driver. Within-task fixed
-     effects do not fix this; landmarking does.
-   - Behaviors that provably cannot change the outcome still rank as top drivers for a Llama-70B agent, even within
-     task. For frontier agents those effects are small.
-3. **A calibrated referee from the logs themselves.**
-   - Sibling runs that share an identical history and then sample different actions are natural experiments.
-   - For the Llama-3.1 SWE-agent, their effect estimates are calibrated on held-out tasks (slope 0.90-0.96), where
-     dashboard-style estimates are not (0.04-0.14). For a stronger agent (Qwen3-Coder on OpenHands), branch effects
-     were near zero and did not transfer (held-out slope 0.07 ± 0.30).
-   - They found that a practice the agent's own prompt endorses, "reproduce the bug first", lowers one agent's resolve rate.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/swap_dark.svg">
+  <img alt="Swap effects on frontier-agent traces: showing the same run as PASS instead of FAIL raises the judge's quality score for steps 1-10, while factual yes/no tags about the same steps stay within ±5 percentage points." src="figures/swap_light.svg" width="100%">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/auroc_dark.svg">
+  <img alt="AUROC for passing in 114 matched pairs. Left: the early quality score beats chance only when the judge saw the true verdict (Opus 0.78, Haiku 0.58). Right, forecasts with no verdict: both judges at chance from steps 1-10; Opus above chance from the whole run (0.59) and the final patch (0.67), Haiku not; success words in the agent's last message and task difficulty at chance within pairs, while task difficulty alone reaches 0.88 on unmatched runs." src="figures/auroc_light.svg" width="100%">
+</picture>
 
-## Layout
+## Findings
+
+**Frontier coding agents** (Exp 9-9d: 114 matched pairs, each one passed and one failed run of the same task by the
+same agent; Haiku and Opus judges; [results](experiments/frontier/RESULTS.md)):
+1. **Same trace, flipped verdict.** Showing a run as PASS instead of FAIL raises the judge's 1-7 quality score for its
+   first 10 steps by **+0.32** (Haiku) and **+0.86** (Opus). The stronger judge leaks more: Opus also calls the same
+   steps on track 27 pp more often and mistaken 13 pp less often. Factual yes/no tags about the same steps (ran tests,
+   edited a file, hit an error, repeated a command) do not move: all four pass a pre-registered ±5 pp equivalence test
+   for both judges.
+2. **A dashboard illusion.** Within pairs, early quality "predicts" passing only when the judge saw the verdict: AUROC
+   **0.78** with it and **0.50** as-of, which is what a live monitor sees (Opus; Haiku 0.58 and 0.47). With verdicts
+   shown, failed runs score 0.82 points lower on early quality than the passing run of their pair, which makes early
+   quality the top "failure driver"; as-of the gap is +0.01.
+3. **The outcome is not legible from the first steps.** With no verdict, neither judge can tell from steps 1-10 which
+   run of a pair passed (forecast AUROC 0.50 Haiku, 0.51 Opus). Opus partly can from the end of the run: 0.59 from the
+   whole trace and 0.67 from the complete final patch (Haiku 0.44 and 0.53). Its early-step labels still do not reflect
+   that until it is told (quality AUROC 0.49 without the verdict, 0.78 with it).
+4. **Reading the judge's rationale does not catch it** (post hoc). Haiku's rationales almost never mention the
+   verdict. Opus's often do, but where neither of its notes on a run mentions it, the run's quality score still moves
+   +0.42.
+
+**An open-weight agent, where twins allow exact tests** (Exp 1-8: Llama-3.1 SWE-agent):
+5. **Identical steps, different scores.** Two runs whose first steps are byte-identical get different scores for those
+   steps depending on how each run ended, even when no verdict is shown (470 twin pairs: Haiku +0.19, Opus +0.26 on the
+   1-7 scale). A stronger judge leaks too, and stripping the agent's narration or telling the judge to ignore the
+   outcome leaves a significant leak (Haiku). Rendering the run only up to the labeled step (as-of) removes it by
+   construction.
+6. **Phantom drivers without any judge.** Failed runs are longer, so a coin-flip label is a significant "failure driver"
+   in 200 of 200 draws even with within-task fixed effects. Landmark contrasts flag it in 2 of 200. Behaviors that
+   provably cannot change the outcome, such as success words in the final message, top the Llama agent's driver list
+   (for frontier agents these effects are small).
+7. **A free causal referee.** Sibling runs that share a history and then sample different actions are natural
+   experiments. For the Llama agent their effect estimates are calibrated on held-out tasks (slope 0.96, against 0.14
+   for dashboard estimates), and they show that writing a reproduction script first, as the agent's prompt instructs,
+   lowers its resolve rate by 4.4 pp compared with searching the code. For a stronger agent (Qwen3-Coder on
+   OpenHands) branch effects were near zero.
+
+## What to change in an agent-monitoring pipeline
+
+| If you... | Do this | Evidence |
+|---|---|---|
+| score process quality on finished traces | Render each label as-of: judge step *t* from the prefix up to *t*. Here it also halved judge input (17K vs 35K characters per item). | Exp 1, 4, 6-9 |
+| review judge rationales as a safeguard | Do not rely on it: the verdict moved scores in runs whose rationales never mention it. | Exp 9d (post hoc) |
+| need searchable labels on finished traces | Prefer factual tags (ran tests, edited, hit an error): they did not move with the verdict. | Exp 9 (H2) |
+| validate a judge against outcomes | Use matched pairs (same task, same agent). On unmatched samples, task difficulty alone gives AUROC 0.88-0.96. | Exp 9b, [difficulty check](experiments/frontier/results/difficulty_shortcut.md) |
+| rank failure drivers or issue impact | Use landmark contrasts, and check the method against provable-null negative controls. | [§4](REPORT.md#4-judge-free-phantom-drivers) |
+| want a causal check on a judge or rubric | Score it against branch-point natural experiments in your own logs. | [§5](REPORT.md#5-natural-experiments-the-referee-and-what-it-found) |
+
+## Run the checks on your own traces
+
+`hindsight_audit/` is a small Python package (Python 3.10+, numpy and pandas) with a command-line tool. It reads
+OpenTelemetry GenAI spans (including judgeval's `judgment.*` attributes), ATIF trajectories, SWE-rebench runs and
+plain chat logs.
+
+```bash
+pip install "git+https://github.com/raj200501/judgement"
+hindsight-audit demo    # plants each failure mode in synthetic runs and shows each check catching it (about 1 s)
+```
+
+On your own traces:
+
+```bash
+hindsight-audit convert --from otel traces.json -o runs.jsonl --outcome-key app.success --task-key app.task_id
+hindsight-audit asof runs.jsonl -k 10 -o asof10.jsonl   # what a live monitor sees: steps 1-10, no outcome
+hindsight-audit swap-audit swap_labels.csv               # your judge's labels with the outcome stated both ways
+hindsight-audit landmark events.csv --runs runs.jsonl --placebo-draws 200   # phantom-driver check
+```
+
+The [package README](hindsight_audit/README.md) covers trajectory twins, branch-point natural experiments and the trace
+format.
+
+## Read more
+
+- **[REPORT.md](REPORT.md)**: the full write-up, with every number, its pre-registration, the corrections, the novelty
+  check and the limitations. `page/index.html` is the same report as one self-contained web page.
+- **[experiments/frontier/RESULTS.md](experiments/frontier/RESULTS.md)**: the frontier-agent experiments.
+
+| Experiment | Question | Folder |
+|---|---|---|
+| Exp 1-2 | Twin outcome-swap audit; does rubric mining confabulate prefix differences? | `experiments/hindsight/` |
+| Exp 3 | Do outcome-blind judges pick the causally better action? | `experiments/decisions/` |
+| Exp 4 | How much of a realistic dashboard's early-warning signal is leakage? | `experiments/dashboard/` |
+| Exp 5 | Natural experiments on a second, stronger agent (Qwen3-Coder, OpenHands) | `experiments/replication_openhands/` |
+| Exp 6-7 | The implicit channel (no verdict shown), same-outcome placebo twins, narration vs observations; Opus replication | `experiments/implicit/` |
+| Exp 8 | Does telling the judge to ignore the outcome work? | `experiments/debias/` |
+| Exp 9-9d | Outcome swaps on frontier coding agents; can judges read the outcome from the trace (9b) or the final patch (9c); do their rationales show the leak (9d, post hoc)? | `experiments/frontier/` |
+| Immortal steps | Exposure-length phantom drivers and the landmark fix | `experiments/immortal/` |
+| Provable nulls | Negative controls from execution semantics | `experiments/provable_nulls/` |
+
+## Repository layout
+
 | Path | What it is |
 |---|---|
-| `REPORT.md` | The write-up: results, recommendations, novelty and limitations |
-| `hindsight_audit/` | Toolkit: twin finder, leakage audits, as-of views, branch-point natural experiments, held-out calibration (numpy and pandas, with simulation tests) |
-| `experiments/hindsight/` | Exp 1-2: twin outcome-swap audit, and rubric mining on twins |
-| `experiments/decisions/` | Exp 3: do outcome-blind judges pick the causally better action? |
-| `experiments/dashboard/` | Exp 4: leakage share of a realistic dashboard (full + outcome vs as-of) |
-| `experiments/replication_openhands/` | Exp 5: natural experiments on a second, stronger agent |
-| `experiments/implicit/` | Exp 6-7: the implicit channel (no outcome statement), placebo twins, narration vs observations; Opus replication |
-| `experiments/debias/` | Exp 8: does telling the judge to ignore the outcome work? |
-| `experiments/immortal/` | Exposure-length ("immortal steps") phantom drivers and the landmark fix |
-| `experiments/provable_nulls/` | Negative controls from execution semantics |
-| `experiments/audit/` | Judge-integrity audit over all 780 judge transcripts (its output is committed; the transcripts are not), and the claims-audit records |
-| `experiments/judge_instructions/` | The judge and rubric-miner instructions, verbatim (the first Exp 1 batches got the same wording inline) |
+| `REPORT.md`, `page/` | The write-up, and its single-page HTML edition with the script that builds it |
+| `hindsight_audit/` | The toolkit: trace adapters, as-of views, outcome-swap and twin audits, landmark contrasts, negative controls, branch-point natural experiments, with tests |
+| `experiments/` | One folder per experiment: `PREREG.md`, item builders, analysis scripts, `results/` |
 | `experiments/labels/` | Every raw judge label joined to its item key (`export_labels.py`) |
-| `experiments/CORRECTIONS.md` | Statistical corrections from the red team, applied to the analysis code |
-| `research/notes/` | Literature, novelty audits (78 arXiv queries; natural experiments; the implicit channel), red-team reviews |
-| `ideas/` | Ideation tournament (54 ideas in 24 clusters; clusters scored and ranked on their best representative) |
-| `page/` | The report as one self-contained HTML page, and the script that builds it from REPORT.md |
-
-Each numbered experiment (Exp 1-8) has a `PREREG.md` committed before its labels were collected. The immortal-steps
-and provable-nulls studies are also pre-registered, but their plans list pilot outcome associations that were already
-known. The provable-nulls plan was committed together with its results; its SHA-256 had been recorded beforehand in
-`results/prereg_sha256.txt`. The pilot folders (`experiments/pilot/`, `experiments/temporal_pilot/`), where the
-reproduce-first finding was first seen, were not pre-registered. Deviations are appended to the plans of Exp 1, 3, 4
-and 6-8; Exp 5, the immortal-steps study and the provable-nulls study list theirs under "Deviations" in the folder's
-RESULTS.md.
+| `experiments/judge_instructions/` | The judge instructions, verbatim |
+| `experiments/audit/`, `experiments/CORRECTIONS.md` | Claims audits, the judge-integrity audit, and statistical corrections from the red team |
+| `figures/` | The figures above and the script that draws them from committed results |
+| `research/`, `ideas/` | Process record: literature notes, novelty checks, red-team reviews, and how the experiments were chosen |
 
 ## Reproducing
+
 - **Data:** the public Hugging Face datasets nebius/SWE-agent-trajectories, nebius/SWE-rebench-openhands-trajectories
-  and nebius/SWE-rebench-leaderboard-trajectories, all CC-BY-4.0 and downloaded to `/home/user/data`.
-- **Python:** 3.13 with numpy, pandas, pyarrow, scipy and scikit-learn (the session used `/home/user/venv`). The
-  toolkit itself needs only numpy and pandas, plus scikit-learn for `phantom_auc`.
-- **Steps:**
-  1. Each `build_*.py` renders judge items deterministically from the data. Seeds are in the scripts.
-  2. Judges ran as Claude subagents that read item files and wrote JSON. Their instructions are copied in
-     `experiments/judge_instructions/`. The raw labels are in `experiments/labels/` and in the per-experiment results
-     folders.
-  3. Each judge experiment's `analyze*.py` reproduces its tables from the raw judge outputs and item keys under
-     `/home/user/data/<exp>/` (`out/<model>/*.json` and `key.parquet`, not committed; rerun `build_*.py` to regenerate
-     the items). The same labels, joined to their keys, are committed in `experiments/labels/` as an audit trail, but
-     the scripts do not read them.
-- **No-LLM pipelines:** `experiments/immortal/run_all.sh` and `experiments/provable_nulls/run_all.sh` rerun
-  end to end on CPU.
-- **Toolkit tests:** `python -c "import hindsight_audit.tests.test_audit as t; [getattr(t, f)() for f in dir(t) if f.startswith('test_')]"`
+  and nebius/SWE-rebench-leaderboard-trajectories, all CC-BY-4.0, downloaded to `/home/user/data`.
+- **Python:** 3.11+ with numpy, pandas, pyarrow, scipy and scikit-learn (matplotlib for `figures/`).
+- **Judge experiments:** each `build_*.py` renders judge items deterministically from the data (seeds are in the
+  scripts). Judges ran as Claude subagents that read item files and wrote JSON; their instructions are in
+  `experiments/judge_instructions/`. Each `analyze*.py` reproduces its tables from the raw outputs under
+  `/home/user/data/<exp>/`; the same labels, joined to their keys, are committed in `experiments/labels/`.
+- **No-LLM pipelines:** `experiments/immortal/run_all.sh` and `experiments/provable_nulls/run_all.sh` rerun end to end
+  on CPU, as does `experiments/frontier/difficulty_shortcut.py`.
+- **Pre-registration:** each judge experiment's `PREREG.md` was committed before its labels were collected (the git
+  history shows the order). Deviations are appended to each plan or listed in the folder's `RESULTS.md`. The
+  immortal-steps and provable-nulls plans list pilot associations that were already known; the pilot folders
+  (`experiments/pilot/`, `experiments/temporal_pilot/`) were not pre-registered.
 
 ## Data and attribution
+
 All agent trajectories come from three public datasets published by Nebius on Hugging Face under
 [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/):
 - [nebius/SWE-agent-trajectories](https://huggingface.co/datasets/nebius/SWE-agent-trajectories)
@@ -86,5 +146,4 @@ All agent trajectories come from three public datasets published by Nebius on Hu
 
 The trajectories themselves are not redistributed here. Files under `experiments/` contain material derived from them:
 instance ids, step indices, run outcomes, short quoted commands, and judge labels and rationales written about rendered
-trajectory prefixes.
-Two gated datasets (TRAIL, SWE-chat) were not used.
+trajectories. Two gated datasets (TRAIL, SWE-chat) were not used.

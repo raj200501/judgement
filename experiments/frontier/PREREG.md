@@ -198,4 +198,6 @@ condition.
 
 ## Deviations
 
-None yet.
+Appended after the results (2026-12-23): deviations and operational notes for Exp 9-9d are listed in
+[RESULTS.md](RESULTS.md), "Deviations and operational notes", and the post-results changes to the analysis code under
+"Changes to the analysis code". The plan above is unchanged.

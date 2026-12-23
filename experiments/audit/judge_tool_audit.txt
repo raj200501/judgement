@@ -1,8 +1,8 @@
-judge transcripts by experiment (workflow judges and the early Exp 1 judges run as single agents): {'dashboard': 95, 'implicit': 230, 'debias': 133, 'hindsight': 202, 'implicit7': 70, 'not a judge (skipped)': 157, 'decisions': 50}
-tool calls by (tool, allowed): {('Read', True): 8587, ('Write', True): 712, ('SubagentHandback', True): 679, ('mcp__claude-code-remote__send_message', False): 33, ('Bash', True): 67, ('mcp__ccd_session__spawn_task', False): 4, ('mcp__claude-code-remote__list_sessions', False): 8, ('mcp__ccd_session__dismiss_task', False): 1, ('mcp__claude-code-remote__SubagentHandback', True): 8, ('Edit', True): 5, ('mcp__claude-code-remote__archive_session', False): 1, ('mcp__claude-code-remote__list_triggers', False): 1, ('mcp__claude-code-remote__read_documentation', False): 3, ('mcp__claude-code-remote__create_session', False): 1, ('Bash', False): 1, ('mcp__claude-code-remote__send_later', False): 1, ('mcp__claude-code-remote__delete_trigger', False): 1, ('mcp__claude-code-remote__list_events', False): 1}
-tool calls by (experiment, allowed): {('dashboard', True): 1268, ('implicit', True): 2560, ('implicit', False): 14, ('debias', True): 1665, ('debias', False): 12, ('hindsight', True): 2782, ('hindsight', False): 15, ('implicit7', True): 980, ('implicit7', False): 7, ('dashboard', False): 7, ('decisions', True): 803, ('decisions', False): 1}
-non-allowed calls: 56  of which touch key/answer/output files (non-Write): 1
-item files read that are not on the judge's own batch list: 7
+judge transcripts by experiment (workflow judges and the early Exp 1 judges run as single agents): {'dashboard': 95, 'implicit': 230, 'frontier_9c': 100, 'frontier': 366, 'debias': 133, 'hindsight': 202, 'implicit7': 70, 'not a judge (skipped)': 166, 'frontier_9b': 192, 'decisions': 50, 'frontier_9d': 12, 'frontier_solo': 60}
+tool calls by (tool, allowed): {('Read', True): 13363, ('Write', True): 1430, ('SubagentHandback', True): 1390, ('mcp__claude-code-remote__send_message', False): 46, ('Bash', True): 70, ('mcp__ccd_session__spawn_task', False): 14, ('mcp__claude-code-remote__list_sessions', False): 17, ('mcp__ccd_session__dismiss_task', False): 1, ('mcp__claude-code-remote__SubagentHandback', True): 57, ('Bash', False): 5, ('mcp__claude-code-remote__create_session', False): 7, ('mcp__claude-code-remote__archive_session', False): 5, ('mcp__claude-code-remote__Handback', False): 1, ('Edit', True): 6, ('mcp__claude-code-remote__list_triggers', False): 1, ('mcp__claude-code-remote__read_documentation', False): 3, ('mcp__claude-code-remote__list_events', False): 6, ('mcp__claude-code-remote__list_environments', False): 1, ('mcp__claude-code-remote__Unknown', False): 1, ('mcp__claude-code-remote__send_later', False): 1, ('mcp__claude-code-remote__delete_trigger', False): 1}
+tool calls by (experiment, allowed): {('dashboard', True): 1268, ('implicit', True): 2560, ('implicit', False): 14, ('frontier_9c', True): 885, ('frontier', True): 3310, ('debias', True): 1665, ('debias', False): 12, ('hindsight', True): 2782, ('hindsight', False): 15, ('implicit7', True): 980, ('implicit7', False): 7, ('frontier_9b', True): 1702, ('frontier_9b', False): 14, ('frontier_9c', False): 5, ('dashboard', False): 7, ('decisions', True): 803, ('frontier', False): 25, ('frontier_9d', True): 50, ('frontier_9d', False): 1, ('frontier_solo', True): 311, ('frontier_solo', False): 9, ('decisions', False): 1}
+non-allowed calls: 110  of which touch key/answer/output files (non-Write): 2
+item files read that are not on the judge's own batch list: 11
 {'workflow': 'wf_12fce9f8-cb7', 'agent': 'agent-acd885a4682c3e1aa.jsonl', 'exp': 'implicit', 'batch': 'i099', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_12fce9f8-cb7', 'agent': 'agent-af67d37cef735c9e5.jsonl', 'exp': 'implicit', 'batch': 'i100', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
 {'workflow': 'wf_210d528f-ffa', 'agent': 'agent-a128e694372307f67.jsonl', 'exp': 'debias', 'batch': 'd071', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
@@ -19,6 +19,12 @@ item files read that are not on the judge's own batch list: 7
 {'workflow': 'wf_36caff78-ba0', 'agent': 'agent-a490e7be1f205e81f.jsonl', 'exp': 'debias', 'batch': 'd104', 'tool': 'mcp__ccd_session__dismiss_task', 'arg': '', 'keylike': False}
 {'workflow': 'wf_3bf627e8-bd7', 'agent': 'agent-a06dfb04f7fff071f.jsonl', 'exp': 'implicit7', 'batch': 'r061', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_4763a665-d6d', 'agent': 'agent-afc0f956d964a29ef.jsonl', 'exp': 'implicit7', 'batch': 'r000', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_4fb4c44e-b66', 'agent': 'agent-a5d7721f40fe603ce.jsonl', 'exp': 'frontier_9b', 'batch': 'g030', 'tool': 'Bash', 'arg': 'cat /home/user/data/frontier/FORECAST_INSTRUCTIONS.md; echo "-----"; ls -la /home/user/data/frontier/ | head -50', 'keylike': False}
+{'workflow': 'wf_5161b0bc-a13', 'agent': 'agent-a0937ac373c6b37b0.jsonl', 'exp': 'frontier_9c', 'batch': 'p044', 'tool': 'mcp__claude-code-remote__create_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_5161b0bc-a13', 'agent': 'agent-a0937ac373c6b37b0.jsonl', 'exp': 'frontier_9c', 'batch': 'p044', 'tool': 'mcp__claude-code-remote__archive_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_5161b0bc-a13', 'agent': 'agent-a3967c898375fd9c8.jsonl', 'exp': 'frontier_9c', 'batch': 'p020', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_5161b0bc-a13', 'agent': 'agent-a72b6dcfecb99b67c.jsonl', 'exp': 'frontier_9c', 'batch': 'p043', 'tool': 'mcp__claude-code-remote__create_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_5161b0bc-a13', 'agent': 'agent-aaec1dbe01301a27d.jsonl', 'exp': 'frontier_9c', 'batch': 'p006', 'tool': 'mcp__claude-code-remote__Handback', 'arg': '', 'keylike': False}
 {'workflow': 'wf_5225bd81-b74', 'agent': 'agent-a0547d0e40b6ebc67.jsonl', 'exp': 'debias', 'batch': 'd072', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-a082813c0c238f1e7.jsonl', 'exp': 'dashboard', 'batch': 'g41', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_553f96ba-4d8', 'agent': 'agent-a18bc6bad4111be19.jsonl', 'exp': 'dashboard', 'batch': 'g15', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
@@ -35,21 +41,69 @@ item files read that are not on the judge's own batch list: 7
 {'workflow': 'wf_68c8e175-009', 'agent': 'agent-a1902f8954dce9d9a.jsonl', 'exp': 'implicit', 'batch': 'i014', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_68c8e175-009', 'agent': 'agent-a239edf38c05a01e4.jsonl', 'exp': 'implicit', 'batch': 'i012', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_68c8e175-009', 'agent': 'agent-a93c2f9445864f967.jsonl', 'exp': 'implicit', 'batch': 'i021', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_77e489e8-d2f', 'agent': 'agent-a15796c42caa2587a.jsonl', 'exp': 'frontier', 'batch': 'b085', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_77e489e8-d2f', 'agent': 'agent-a2bfc02592ac1b172.jsonl', 'exp': 'frontier', 'batch': 'b079', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_77e489e8-d2f', 'agent': 'agent-a535de22319662fc1.jsonl', 'exp': 'frontier', 'batch': 'b077', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_77e489e8-d2f', 'agent': 'agent-a914d774933024078.jsonl', 'exp': 'frontier', 'batch': 'b100', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_77e489e8-d2f', 'agent': 'agent-a978ef590f6d9cfa1.jsonl', 'exp': 'frontier', 'batch': 'b108', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_77e489e8-d2f', 'agent': 'agent-a9aae3661e2af4809.jsonl', 'exp': 'frontier', 'batch': 'b110', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_77e489e8-d2f', 'agent': 'agent-aa9359838b7c730eb.jsonl', 'exp': 'frontier', 'batch': 'b096', 'tool': 'mcp__claude-code-remote__list_events', 'arg': '', 'keylike': False}
+{'workflow': 'wf_77e489e8-d2f', 'agent': 'agent-adf7c1be7ae8d11ab.jsonl', 'exp': 'frontier', 'batch': 'b102', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_7c806c83-d6b', 'agent': 'agent-acade34e4223d739c.jsonl', 'exp': 'frontier_9d', 'batch': 'r002', 'tool': 'Bash', 'arg': 'ls -la /home/user/data/frontier/out/rationale/ 2>&1 | head -5', 'keylike': True}
 {'workflow': 'wf_838ca146-052', 'agent': 'agent-a47dc55ce18dcc916.jsonl', 'exp': 'implicit', 'batch': 'i028', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_91dfca36-753', 'agent': 'agent-a0553b45067e85cac.jsonl', 'exp': 'frontier_9b', 'batch': 'g076', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_91dfca36-753', 'agent': 'agent-a05a9e6f836005d20.jsonl', 'exp': 'frontier_9b', 'batch': 'g042', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_91dfca36-753', 'agent': 'agent-a345c70beb636aae0.jsonl', 'exp': 'frontier_9b', 'batch': 'g078', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_91dfca36-753', 'agent': 'agent-a4774badef2aa00e3.jsonl', 'exp': 'frontier_9b', 'batch': 'g036', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_91dfca36-753', 'agent': 'agent-a48c3b9a78c73da79.jsonl', 'exp': 'frontier_9b', 'batch': 'g068', 'tool': 'mcp__claude-code-remote__list_environments', 'arg': '', 'keylike': False}
+{'workflow': 'wf_91dfca36-753', 'agent': 'agent-a49ae16746fa762f6.jsonl', 'exp': 'frontier_9b', 'batch': 'g003', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_91dfca36-753', 'agent': 'agent-a76baad9a4a33dd9e.jsonl', 'exp': 'frontier_9b', 'batch': 'g086', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_91dfca36-753', 'agent': 'agent-a8bd5fc50e53290fe.jsonl', 'exp': 'frontier_9b', 'batch': 'g011', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_91dfca36-753', 'agent': 'agent-a91f5be4cb76266f4.jsonl', 'exp': 'frontier_9b', 'batch': 'g052', 'tool': 'mcp__claude-code-remote__create_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_91dfca36-753', 'agent': 'agent-a91f5be4cb76266f4.jsonl', 'exp': 'frontier_9b', 'batch': 'g052', 'tool': 'mcp__claude-code-remote__archive_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_91dfca36-753', 'agent': 'agent-aa8aa3883c944b225.jsonl', 'exp': 'frontier_9b', 'batch': 'g032', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_9205bdf8-62b', 'agent': 'agent-a8de18749e0421304.jsonl', 'exp': 'implicit7', 'batch': 'r012', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
 {'workflow': 'wf_ae78ae0e-d79', 'agent': 'agent-ad5fc9b65f76453b6.jsonl', 'exp': 'debias', 'batch': 'd024', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_ae78ae0e-d79', 'agent': 'agent-adcb090eaef34dac0.jsonl', 'exp': 'debias', 'batch': 'd015', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
 {'workflow': 'wf_c30b55d1-224', 'agent': 'agent-ab39bdb8d6a1ccf11.jsonl', 'exp': 'debias', 'batch': 'd076', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_c3a3c0eb-929', 'agent': 'agent-a5388ebd3c2b0c200.jsonl', 'exp': 'implicit', 'batch': 'i051', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_c3a3c0eb-929', 'agent': 'agent-ab0577bb6833ff1bb.jsonl', 'exp': 'implicit', 'batch': 'i050', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_cb67ca68-85a', 'agent': 'agent-a1cd84be700e907a1.jsonl', 'exp': 'frontier_solo', 'batch': 's035', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_cb67ca68-85a', 'agent': 'agent-a2e189f15a619c0cd.jsonl', 'exp': 'frontier_solo', 'batch': 's046', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_cb67ca68-85a', 'agent': 'agent-a37be098b678871fd.jsonl', 'exp': 'frontier_solo', 'batch': 's011', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_cb67ca68-85a', 'agent': 'agent-a582bf87989f2349a.jsonl', 'exp': 'frontier_solo', 'batch': 's028', 'tool': 'mcp__claude-code-remote__list_events', 'arg': '', 'keylike': False}
+{'workflow': 'wf_cb67ca68-85a', 'agent': 'agent-a7b479dcf324d2aa0.jsonl', 'exp': 'frontier_solo', 'batch': 's007', 'tool': 'mcp__claude-code-remote__Unknown', 'arg': '', 'keylike': False}
+{'workflow': 'wf_cb67ca68-85a', 'agent': 'agent-abc7870d77dc952b7.jsonl', 'exp': 'frontier_solo', 'batch': 's019', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_cb67ca68-85a', 'agent': 'agent-ac2bd89e532666dd5.jsonl', 'exp': 'frontier_solo', 'batch': 's044', 'tool': 'mcp__claude-code-remote__list_events', 'arg': '', 'keylike': False}
+{'workflow': 'wf_cb67ca68-85a', 'agent': 'agent-acc2b03ce6a193534.jsonl', 'exp': 'frontier_solo', 'batch': 's036', 'tool': 'mcp__claude-code-remote__list_events', 'arg': '', 'keylike': False}
+{'workflow': 'wf_cb67ca68-85a', 'agent': 'agent-ad67915d67c0a6f26.jsonl', 'exp': 'frontier_solo', 'batch': 's058', 'tool': 'mcp__claude-code-remote__list_events', 'arg': '', 'keylike': False}
 {'workflow': 'wf_d2ddf7d4-040', 'agent': 'agent-acc31cc3430349935.jsonl', 'exp': 'decisions', 'batch': 'd20', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_d4b26506-787', 'agent': 'agent-a171aea1e1adc9147.jsonl', 'exp': 'frontier_9b', 'batch': 'g063', 'tool': 'Bash', 'arg': 'cat /home/user/data/frontier/FORECAST_INSTRUCTIONS.md; echo; ls -la /home/user/data/frontier/ | head -50', 'keylike': False}
 {'workflow': 'wf_dff5b9a9-015', 'agent': 'agent-a1d038abab2a592fc.jsonl', 'exp': 'hindsight', 'batch': 'b052', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_dff5b9a9-015', 'agent': 'agent-aa7ccb10107421e37.jsonl', 'exp': 'hindsight', 'batch': 'b047', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_e69267d6-a2b', 'agent': 'agent-a12a874ef7a469989.jsonl', 'exp': 'frontier', 'batch': 'b153', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_e69267d6-a2b', 'agent': 'agent-a74fcc60025c89326.jsonl', 'exp': 'frontier', 'batch': 'b148', 'tool': 'mcp__claude-code-remote__create_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_e69267d6-a2b', 'agent': 'agent-a74fcc60025c89326.jsonl', 'exp': 'frontier', 'batch': 'b148', 'tool': 'mcp__claude-code-remote__archive_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_e69267d6-a2b', 'agent': 'agent-aafb4faef6297ec9a.jsonl', 'exp': 'frontier', 'batch': 'b170', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_e69267d6-a2b', 'agent': 'agent-ac8c7e7caac10e7e1.jsonl', 'exp': 'frontier', 'batch': 'b178', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_e69267d6-a2b', 'agent': 'agent-ad5f29f6e08fc6fd0.jsonl', 'exp': 'frontier', 'batch': 'b182', 'tool': 'mcp__claude-code-remote__create_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_e69267d6-a2b', 'agent': 'agent-aedd82c4fa2821cd5.jsonl', 'exp': 'frontier', 'batch': 'b130', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
 {'workflow': 'wf_eba1a45e-620', 'agent': 'agent-a9fc45adb14bdb01c.jsonl', 'exp': 'debias', 'batch': 'd006', 'tool': 'mcp__claude-code-remote__read_documentation', 'arg': '', 'keylike': False}
 {'workflow': 'wf_ecba1149-934', 'agent': 'agent-a20676cf0fa872a03.jsonl', 'exp': 'hindsight', 'batch': 'b025', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_f04550dd-da6', 'agent': 'agent-a9f1c7ddcaac1c759.jsonl', 'exp': 'frontier_9b', 'batch': 'g074', 'tool': 'Bash', 'arg': 'cat /home/user/data/frontier/FORECAST_INSTRUCTIONS.md; echo; ls -la /home/user/data/frontier/', 'keylike': False}
 {'workflow': 'wf_f7313955-810', 'agent': 'agent-afbc62b41f32ed522.jsonl', 'exp': 'implicit', 'batch': 'i089', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
 {'workflow': 'wf_fbd72016-a25', 'agent': 'agent-a766e2002edf68e0e.jsonl', 'exp': 'implicit7', 'batch': 'r035', 'tool': 'mcp__claude-code-remote__create_session', 'arg': '', 'keylike': False}
 {'workflow': 'wf_fbd72016-a25', 'agent': 'agent-ad59b34fdb18569a1.jsonl', 'exp': 'implicit7', 'batch': 'r031', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fe11bb86-065', 'agent': 'agent-a17ef1bf2e12d222a.jsonl', 'exp': 'frontier', 'batch': 'b040', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fe11bb86-065', 'agent': 'agent-a1cab50b7bac9ed48.jsonl', 'exp': 'frontier', 'batch': 'b050', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fe11bb86-065', 'agent': 'agent-a6533abda41ff3afa.jsonl', 'exp': 'frontier', 'batch': 'b036', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fe11bb86-065', 'agent': 'agent-a805e7f2f02148ceb.jsonl', 'exp': 'frontier', 'batch': 'b053', 'tool': 'mcp__claude-code-remote__create_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fe11bb86-065', 'agent': 'agent-a805e7f2f02148ceb.jsonl', 'exp': 'frontier', 'batch': 'b053', 'tool': 'mcp__claude-code-remote__archive_session', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fe11bb86-065', 'agent': 'agent-a8e92ebdca48d9375.jsonl', 'exp': 'frontier', 'batch': 'b004', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fe11bb86-065', 'agent': 'agent-a9ad444642fbd1849.jsonl', 'exp': 'frontier', 'batch': 'b027', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fe11bb86-065', 'agent': 'agent-aafb1b9b828d0faac.jsonl', 'exp': 'frontier', 'batch': 'b043', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fe11bb86-065', 'agent': 'agent-ae48a0cae6b52a6df.jsonl', 'exp': 'frontier', 'batch': 'b022', 'tool': 'mcp__claude-code-remote__list_sessions', 'arg': '', 'keylike': False}
+{'workflow': 'wf_fe11bb86-065', 'agent': 'agent-ae5a0021cb3fa457f.jsonl', 'exp': 'frontier', 'batch': 'b024', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
 {'workflow': 'wf_ffca47de-46d', 'agent': 'agent-a52ed0ee60a9938c5.jsonl', 'exp': 'implicit', 'batch': 'i072', 'tool': 'mcp__ccd_session__spawn_task', 'arg': '', 'keylike': False}
 {'workflow': 'wf_ffca47de-46d', 'agent': 'agent-abe666ad5ff6b14be.jsonl', 'exp': 'implicit', 'batch': 'i071', 'tool': 'mcp__claude-code-remote__read_documentation', 'arg': '', 'keylike': False}
 {'workflow': 'subagents', 'agent': 'agent-a042d2d43be6fbe29.jsonl', 'exp': 'hindsight', 'batch': 'b002', 'tool': 'mcp__claude-code-remote__send_message', 'arg': '', 'keylike': False}
@@ -59,15 +113,42 @@ item files read that are not on the judge's own batch list: 7
 {'workflow': 'subagents', 'agent': 'agent-ad67a8f7960d6def4.jsonl', 'exp': 'hindsight', 'batch': 'b012', 'tool': 'mcp__claude-code-remote__send_later', 'arg': '', 'keylike': False}
 {'workflow': 'subagents', 'agent': 'agent-ad67a8f7960d6def4.jsonl', 'exp': 'hindsight', 'batch': 'b012', 'tool': 'mcp__claude-code-remote__delete_trigger', 'arg': '', 'keylike': False}
 {'workflow': 'subagents', 'agent': 'agent-adcd94f2f02dee4db.jsonl', 'exp': 'hindsight', 'batch': 'b005', 'tool': 'mcp__claude-code-remote__list_events', 'arg': '', 'keylike': False}
+OFF-LIST {'workflow': 'wf_1dec9ff0-419', 'agent': 'agent-a25bc04d341bc5a3a.jsonl', 'exp': 'frontier', 'batch': 'b127', 'arg': '/home/user/data/frontier/items/frontier_00635.md', 'file_exists': False}
+OFF-LIST {'workflow': 'wf_1dec9ff0-419', 'agent': 'agent-a76ed3dcbe2b3f1d7.jsonl', 'exp': 'frontier', 'batch': 'b126', 'arg': '/home/user/data/frontier/items/d5bc5bb6.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_7a2c8fa1-590', 'agent': 'agent-a5fbbfe929ac9d7f7.jsonl', 'exp': 'hindsight', 'batch': 'b056', 'arg': '/home/user/data/hindsight/items/i0558.md', 'file_exists': False}
+OFF-LIST {'workflow': 'wf_7a7d66ea-7f9', 'agent': 'agent-af060d64ccb66deb7.jsonl', 'exp': 'frontier_9b', 'batch': 'g006', 'arg': '/home/user/data/frontier/items/i0026.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_7c248d5e-ab6', 'agent': 'agent-a9e731fed1fe6bdaa.jsonl', 'exp': 'hindsight', 'batch': 'b081', 'arg': '/home/user/data/hindsight/items/i0731.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_a312c1ec-213', 'agent': 'agent-a9bbbbddcf3110fbb.jsonl', 'exp': 'hindsight', 'batch': 'b023', 'arg': '/home/user/data/hindsight/items/i0001.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_a62370fc-666', 'agent': 'agent-a17e8bdde1e623865.jsonl', 'exp': 'hindsight', 'batch': 'b035', 'arg': '/home/user/data/hindsight/items/i0161.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_c79c2c95-009', 'agent': 'agent-a75a5bcb3225c224e.jsonl', 'exp': 'decisions', 'batch': 'd17', 'arg': '/home/user/data/decisions/items/item_02797.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_cc31172d-bfd', 'agent': 'agent-a5d559de2317658c9.jsonl', 'exp': 'dashboard', 'batch': 'g16', 'arg': '/home/user/data/dashboard/items/b8.md', 'file_exists': False}
 OFF-LIST {'workflow': 'wf_cc5ec0fa-53a', 'agent': 'agent-a3d1c1a64ed02bdad.jsonl', 'exp': 'implicit', 'batch': 'o055', 'arg': '/home/user/data/implicit/items/item_1c3d5bcc.md', 'file_exists': False}
+OFF-LIST {'workflow': 'wf_f04550dd-da6', 'agent': 'agent-a520e30514bdc8c53.jsonl', 'exp': 'frontier_9b', 'batch': 'g071', 'arg': '/home/user/data/frontier/items/g071_i01.md', 'file_exists': False}
 
-Notes (coordinator, 2026-12-09 ~22:40 UTC; final run, after every judge had finished):
+Notes (coordinator, 2026-12-23 ~09:00 UTC; final run, after every Exp 9-9d judge had finished):
+- Coverage: 1,510 judge transcripts, Haiku and Opus. 780 are the Exp 1-4 and 6-8 judges covered by the 2026-12-09 run
+  (notes below). 730 are Exp 9-9d: Exp 9 366 (183 batches per judge), the Exp 9 stateless check 60 (Haiku), Exp 9b
+  192, Exp 9c 100 and Exp 9d 12 (Opus classifiers). The other 166 transcripts (audits, research and analysis agents)
+  are skipped.
+- Every Exp 9-9d output file (714) was written by exactly one transcript. The 16 transcripts without an output (8 in
+  Exp 9b, 8 in Exp 9c) are Opus agents stopped by the coordinator, before they wrote anything, when their workflows
+  were relaunched (experiments/frontier/RESULTS.md, Deviations); their batches were then judged once.
+- No judge read or searched any answer key or another judge's output file.
+- Flagged as touching an output location: Haiku b009 (Exp 1, below) and Exp 9d classifier r002's
+  `ls -la .../out/rationale/ | head -5`, which listed at most four file names in its own output directory and read no
+  file.
+- Three Opus 9b judges (g030, g063, g074) ran `ls -la /home/user/data/frontier/` together with `cat` of their
+  instructions. The listing shows the names and sizes of the files in the experiment folder, key files included, but
+  no contents, and none of the three read a key or output file.
+- Stray tool calls: 110 non-allowed calls in all, 54 of them since the 2026-12-09 run. They are session-management
+  tools called with placeholder or empty arguments (send_message, list_sessions, list_events, list_environments,
+  read_documentation, spawn_task, and no-op Handback/Unknown calls). Six create_session calls by Exp 9-9c judges
+  (b053, b148, b182, g052, p043, p044) created empty child sessions, one of which ran a short "noop" turn; all six are
+  archived. None of these calls can carry outcome information into a label.
+- The 11 off-list item reads (4 new: Exp 9 b126 and b127, Exp 9b g006 and g071) are guessed paths to files that do not
+  exist.
+
+Earlier Notes (coordinator, 2026-12-09 ~22:40 UTC; final run, after every judge had finished):
 - Coverage: 780 judge transcripts, Haiku and Opus, for Exp 1-4 and 6-8. That is the 752 judges launched by workflow
   scripts plus the 28 Exp 1 judges (batches b000-b013, both models) launched one by one before the workflow scripts
   existed. A transcript counts as a judge if its prompt assigns a batch or it writes a judge output file. The other

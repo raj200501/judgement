@@ -1,0 +1,4 @@
+quantity,value,ci_lo,ci_hi
+auroc,0.6734,0.6205,0.7313
+pair_accuracy,0.7149,,
+auroc_minus_N,0.0844,0.0187,0.1545
