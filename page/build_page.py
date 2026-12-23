@@ -68,8 +68,8 @@ def row(j, lab, c, a, d, ci):
             f'<div class="sh"><b>+{r2(d.replace("+", ""))}</b> <small>[{lo}–{hi}]</small></div></div>')
 
 # key figures: each value must appear in REPORT.md as written here
-READOUTS = [("+0.86", "+0.86", "Opus's 1-7 score for the same first 10 steps, shown PASS rather than FAIL (Haiku +0.32). "
-             "Factual tags about those steps stayed within ±5 pp"),
+READOUTS = [("+0.74", "+0.74", "Opus's 1-7 score for the same first 10 steps, shown PASS rather than FAIL, each item "
+             "judged alone (Haiku +0.22; +0.86 and +0.32 with five items per call). Factual tags barely moved"),
             ("+0.42", "+0.42", "shift in Opus's score in runs where neither rationale mentions the verdict, so "
              "reviewing rationales misses it (post hoc)"),
             ("200 of 200", "200 of 200", "coin-flip labels flagged as failure drivers with within-task fixed effects; "

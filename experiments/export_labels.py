@@ -38,6 +38,13 @@ for exp, d in DIRS.items():
         L = pd.DataFrame(rows)
         if K is not None and on in L.columns:
             L = L.merge(K, on=on, how="left", suffixes=("", "_key"))
+        # Exp 9e (out/<model>_single): one item per judge; listed_item_id is the item its list file named. The analysis
+        # (frontier/analyze_single.py) counts an answer only if its item_id equals it.
+        sk = f"{d}/single_key.parquet"
+        if exp == "exp9_frontier" and model.endswith("_single") and os.path.exists(sk):
+            SK = pd.read_parquet(sk)[["list", "item_id"]].rename(columns={"item_id": "listed_item_id"})
+            L["list"] = L["_batch_file"].str.replace(".json", "", regex=False)
+            L = L.merge(SK, on="list", how="left")
         # mtime 0 keeps the gzip bytes deterministic for the files added from Exp 9 on
         comp = {"method": "gzip", "mtime": 0} if exp == "exp9_frontier" else "gzip"
         L.to_csv(f"{OUT}/{exp}_{model}.csv.gz", index=False, compression=comp)

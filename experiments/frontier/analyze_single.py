@@ -12,6 +12,7 @@ FRONTIER_DATA and FRONTIER_RES override the data and results folders (used only 
 import glob
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -165,6 +166,29 @@ def run(judge, sk):
         L.append(f"- The pilot's {len(q)} runs: quality S {q.mean():+.3f} in the pilot (single calls), "
                  f"{same.mean():+.3f} in this arm (single calls), {qb.mean():+.3f} batched.")
 
+    # post hoc, added after the judge-integrity audit: without the runs whose single-call judge (either framing) made a
+    # tool call outside the protocol (experiments/audit/judge_tool_audit.txt). Every such call was a session tool that
+    # failed or returned session metadata; none read an item, a key or another judge's output.
+    audit = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "audit", "judge_tool_audit.txt")
+    flagged = set()
+    if os.path.exists(audit):
+        for line in open(audit):
+            if line.startswith("{") and "'exp': 'frontier_9e'" in line and f"'model': '{judge}_single'" in line:
+                hit = re.search(r"'batch': '(u\d+)'", line)
+                if hit:
+                    flagged.add(hit.group(1))
+    if flagged:
+        bad = set(sk[sk["list"].isin(flagged)].run_id)
+        A.rng = np.random.default_rng(A.SEED)
+        rob2, _ = A.swap_table(ls[~ls.run_id.isin(bad)])
+        r2 = rob2.set_index("label").loc["quality"]
+        L.append(f"- Post hoc: {len(flagged)} of this judge's single-call judges made a tool call outside the protocol "
+                 f"(session tools only; none read an item, a key or another output). Without the {len(bad)} runs they "
+                 f"judged: quality S = {r2.S:+.3f} [{r2.ci_lo:+.3f}, {r2.ci_hi:+.3f}] over {int(r2.n_runs)} runs.")
+    else:
+        L.append("- No single-call judge of this model made a tool call outside the protocol "
+                 "(experiments/audit/judge_tool_audit.txt).")
+
     # exploratory
     L += ["", "## Exploratory (no multiplicity control)", "", "Quality S under single calls by scaffold:", "",
           "| scaffold | runs | S [95% CI] |", "|---|---|---|"]
@@ -181,7 +205,7 @@ def run(judge, sk):
           f"({int((q > 0).sum())} up, {int((q < 0).sum())} down)."]
     open(os.path.join(RES, f"single_{judge}.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
-    return t, h3
+    return t, h3, per_s
 
 
 if __name__ == "__main__":
@@ -193,12 +217,24 @@ if __name__ == "__main__":
         L = ["# Exp 9e summary: batched (5 items per context) against single calls (1 item per context)", "",
              "| judge | label | S, batched (same runs) | S, single call [95% CI] | batched - single [95% CI] | "
              "AUROC told, single call (as-of) | reading |", "|---|---|---|---|---|---|---|"]
-        for j, (t, h3) in done.items():
+        for j, (t, h3, _) in done.items():
             for lab in ["quality", "on_track", "mistake", "efficient"]:
                 r = t.set_index("label").loc[lab]
                 au = h3.set_index("label")
                 a = f"{au.loc[lab, 'auroc_full']:.3f} ({au.loc[lab, 'auroc_asof']:.3f})" if lab in au.index else ""
                 L.append(f"| {j} | {lab} | {r.S_batched_same_runs:+.3f} | {r.S:+.3f} [{r.ci_lo:+.3f}, {r.ci_hi:+.3f}] | "
                          f"{r.D:+.3f} [{r.D_lo:+.3f}, {r.D_hi:+.3f}] | {a} | {r.reading} |")
+        # exploratory: the two judges against each other under single calls, paired by run (as judges_compare in
+        # analyze.py does for the batched labels)
+        (ja, (_, _, pa)), (jb, (_, _, pb)) = list(done.items())[:2]
+        L += ["", f"Exploratory: {jb} - {ja} under single calls, paired by run (task-cluster bootstrap, sign-flip p):", "",
+              f"| label | runs | S {ja} | S {jb} | {jb} - {ja} [95% CI] | p |", "|---|---|---|---|---|---|"]
+        for k in A.LABELS:
+            jj = pd.concat([pa[k].rename("a"), pb[k].rename("b")], axis=1, join="inner").dropna()
+            d = jj.b - jj.a
+            A.rng = np.random.default_rng(A.SEED)
+            lo, hi = A.cluster_boot_mean(d.values, jj.index.get_level_values("task"))
+            L.append(f"| {k} | {len(d)} | {jj.a.mean():+.3f} | {jj.b.mean():+.3f} | {d.mean():+.3f} [{lo:+.3f}, {hi:+.3f}] | "
+                     f"{A.signflip_p(d.values):.2g} |")
         open(os.path.join(RES, "single_summary.md"), "w").write("\n".join(L) + "\n")
         print("\n".join(L))

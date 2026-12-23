@@ -1,4 +1,4 @@
-"""Integrity audit of every judge subagent transcript (Exp 1-4, 6-8, 9 and 9b-9d, Haiku and Opus).
+"""Integrity audit of every judge subagent transcript (Exp 1-4, 6-8, 9 and 9b-9e, Haiku and Opus).
 
 Covers the workflow-launched judges (subagents/workflows/*/agent-*.jsonl) and the judges launched one by one before the
 workflow scripts existed (the first Exp 1 batches, subagents/agent-*.jsonl). For each tool call, it is "allowed" if it is (a) a Read of the judge instructions, a batch list file or an item file,
@@ -20,6 +20,7 @@ ALLOWED_WRITE = re.compile(rf"/home/user/data/({EXPS})/out/[^/]+/[^/]+\.json$")
 KEYLIKE = re.compile(r"key\.parquet|_key|batches\.json|/out/")
 PROMPT_DIR = re.compile(rf"/home/user/data/({EXPS})/")
 PROMPT_BATCH = re.compile(r"<BATCH>\s*=\s*([a-z]\d+)")
+PROMPT_MODEL = re.compile(r"<MODEL>\s*=\s*([a-z_]+)")
 
 SESSION = os.path.dirname(os.path.dirname(ROOT.rstrip("/")))  # .../<session>, holding subagents/
 FILES = sorted(glob.glob(f"{ROOT}/*/agent-*.jsonl")) + sorted(glob.glob(f"{SESSION}/subagents/agent-*.jsonl"))
@@ -45,15 +46,18 @@ for f in FILES:
     # analysis agents do neither and are skipped (they may run code and read keys).
     writes = [OUT_PATH.search(str((b.get("input") or {}).get("file_path", ""))) for b in calls if b.get("name") in ("Write", "Edit")]
     writes = [w for w in writes if w]
-    b = PROMPT_BATCH.search(prompt); m = PROMPT_DIR.search(prompt)
+    b = PROMPT_BATCH.search(prompt); m = PROMPT_DIR.search(prompt); mm = PROMPT_MODEL.search(prompt)
+    model = mm.group(1) if mm else None
     if not (b or writes):
         n_agents["not a judge (skipped)"] += 1
         continue
     exp = writes[0].group(1) if writes else (m.group(1) if m else "unknown")
     batch = b.group(1) if b else (writes[0].group(2) if writes else None)
     lists_exp = exp
-    if exp == "frontier" and batch:  # Exp 9 labels (b), the stateless check (s), Exp 9b (g), 9c (p) and 9d (r) share a folder
-        exp = {"g": "frontier_9b", "s": "frontier_solo", "p": "frontier_9c", "r": "frontier_9d"}.get(batch[0], "frontier")
+    if exp == "frontier" and batch:  # Exp 9 labels (b), the stateless check (s), Exp 9b (g), 9c (p), 9d (r) and the
+        # single-call rerun, one item per judge (u, Exp 9e) share a folder
+        exp = {"g": "frontier_9b", "s": "frontier_solo", "p": "frontier_9c", "r": "frontier_9d",
+               "u": "frontier_9e"}.get(batch[0], "frontier")
     listed = None
     lp = f"/home/user/data/{lists_exp}/lists/{batch}.txt"
     if batch and os.path.exists(lp):
@@ -68,10 +72,10 @@ for f in FILES:
         summary[(name, bool(ok))] += 1
         per_exp[(exp, bool(ok))] += 1
         if not ok:
-            flagged.append(dict(workflow=wf, agent=os.path.basename(f), exp=exp, batch=batch, tool=name, arg=p[:160],
+            flagged.append(dict(workflow=wf, agent=os.path.basename(f), exp=exp, batch=batch, model=model, tool=name, arg=p[:160],
                                 keylike=bool(KEYLIKE.search(p)) and name not in ("Write", "Edit")))
         if name == "Read" and listed is not None and re.search(r"/items(_fc|_patch)?/", p) and os.path.basename(p) not in listed:
-            offlist.append(dict(workflow=wf, agent=os.path.basename(f), exp=exp, batch=batch, arg=p[:160],
+            offlist.append(dict(workflow=wf, agent=os.path.basename(f), exp=exp, batch=batch, model=model, arg=p[:160],
                                 file_exists=os.path.exists(p)))
 
 print("judge transcripts by experiment (workflow judges and the early Exp 1 judges run as single agents):", dict(n_agents))

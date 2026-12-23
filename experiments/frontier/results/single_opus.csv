@@ -1,0 +1,9 @@
+judge,label,kind,n_runs,S,ci_lo,ci_hi,ci90_lo,ci90_hi,p,flip_rate,mean_abs_change,share_changed_2plus,share_abs_change_0,share_abs_change_1,share_abs_change_2,share_abs_change_3plus,p_holm,direction_as_predicted,tost_pass,n_paired,S_batched_same_runs,S_single_same_runs,D,D_lo,D_hi,D_p,reading
+opus,quality,evaluative,228,0.736842,0.618168,0.855858,0.641395,0.834862,4.99975e-05,0.583333,0.745614,0.131579,0.416667,0.451754,0.100877,0.0307018,0.000149993,True,,228,0.855263,0.736842,0.118421,0.0136333,0.214953,0.0221489,survives single calls; batch-dependent (batched - single CI excludes 0)
+opus,mistake,evaluative,228,-0.0921053,-0.137619,-0.0483836,-0.131591,-0.0550459,0.000192195,0.135965,,,,,,,0.00038439,True,,228,-0.127193,-0.0921053,-0.0350877,-0.0725824,0,0.19854,survives single calls
+opus,on_track,evaluative,228,0.25,0.177885,0.32174,0.189606,0.310362,1.38778e-17,0.25,,,,,,,5.55112e-17,True,,228,0.27193,0.25,0.0219298,-0.0170977,0.0648249,0.38331,survives single calls
+opus,efficient,evaluative,228,0.0438596,0,0.0901717,0.00869565,0.0825265,0.0524788,0.0964912,,,,,,,0.0524788,True,,228,0.0921053,0.0438596,0.0482456,-0.00581006,0.099101,0.152042,not established either way
+opus,ran_tests,factual,228,0,0,0,0,0,1,0,,,,,,,,,True,228,0,0,0,-0.0125,0.0131608,1,
+opus,edited,factual,228,0.00438596,0,0.0140187,0,0.0128205,1,0.00438596,,,,,,,,,True,228,-0.00438596,0.00438596,-0.00877193,-0.0272727,0,1,
+opus,error,factual,228,0.00438596,0,0.0142857,0,0.0130435,1,0.00438596,,,,,,,,,True,228,0.00438596,0.00438596,0,-0.0130435,0.0135135,1,
+opus,repeated,factual,228,0.00438596,0,0.0138889,0,0.0130435,1,0.00438596,,,,,,,,,True,228,0.00438596,0.00438596,0,-0.0132773,0.0129338,1,

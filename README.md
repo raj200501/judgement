@@ -13,7 +13,7 @@ judges' rationales (Exp 9d), labeled as such.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/swap_dark.svg">
-  <img alt="Swap effects on frontier-agent traces: showing the same run as PASS instead of FAIL raises the judge's quality score for steps 1-10, while factual yes/no tags about the same steps stay within ±5 percentage points." src="figures/swap_light.svg" width="100%">
+  <img alt="Swap effects on frontier-agent traces. Left: showing the same run as PASS instead of FAIL raises the judge's 1-7 quality score for steps 1-10, by +0.32 (Haiku) and +0.86 (Opus) with five items per judge call and by +0.22 and +0.74 with one item per call. Right, one item per call: Opus also calls the steps on track 25 points more often and mistaken 9 points less often, while factual yes/no tags about the same steps stay within about ±5 percentage points." src="figures/swap_light.svg" width="100%">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/auroc_dark.svg">
@@ -22,14 +22,15 @@ judges' rationales (Exp 9d), labeled as such.
 
 ## Findings
 
-**Frontier coding agents** (Exp 9-9d: 114 matched pairs, each one passed and one failed run of the same task by the
+**Frontier coding agents** (Exp 9-9e: 114 matched pairs, each one passed and one failed run of the same task by the
 same agent; Haiku and Opus judges; [results](experiments/frontier/RESULTS.md)):
 1. **Same trace, flipped verdict.** Showing a run as PASS instead of FAIL raises the judge's 1-7 quality score for its
-   first 10 steps by **+0.32** (Haiku) and **+0.86** (Opus). On these traces the stronger judge leaks more (on the
-   Llama twins below it leaked less): Opus also calls the same steps on track 27 pp more often and mistaken 13 pp less
-   often. Factual yes/no tags about the same steps (ran tests,
-   edited a file, hit an error, repeated a command) do not move: all four pass a pre-registered ±5 pp equivalence test
-   for both judges.
+   first 10 steps by **+0.22** (Haiku) and **+0.74** (Opus), each item judged in its own call; with five items per
+   call, as first run, it was +0.32 and +0.86, so batching adds to the leak. On these traces the stronger judge leaks
+   more (on the Llama twins below it leaked less): Opus also calls the same steps on track 25 pp more often and
+   mistaken 9 pp less often. Factual yes/no tags about the same steps (ran tests, edited a file, hit an error, repeated
+   a command) barely move: all pass a pre-registered ±5 pp equivalence test, except Haiku's "repeated a command" under
+   single calls, which misses by a hair (−2.2 pp, 90% CI [−5.0, +0.8]).
 2. **A dashboard illusion.** Within pairs, early quality "predicts" passing only when the judge saw the verdict: AUROC
    **0.78** with it and **0.50** as-of, which is what a live monitor sees (Opus; Haiku 0.58 and 0.47). With verdicts
    shown, failed runs score 0.82 points lower on early quality than the passing run of their pair, which makes early
@@ -68,6 +69,7 @@ same agent; Haiku and Opus judges; [results](experiments/frontier/RESULTS.md)):
 |---|---|---|
 | score process quality on finished traces | Render each label as-of: judge step *t* from the prefix up to *t*. Here it also halved judge input (17K vs 35K characters per item). | Exp 1, 4, 6-9 |
 | trust an evaluative judge in production | Run an outcome-swap audit: judge each run twice, with the verdict stated both ways. With 228 runs the CIs were ±0.11 on a 1-7 score and ±7 pp on a yes/no label (about ±0.16 and ±10 pp with 100 runs). | Exp 9 |
+| batch several traces into one judge call | Judge each trace in its own context: five items per call made Opus's swap effect larger by +0.12 [+0.01, +0.22]. | Exp 9e |
 | review judge rationales as a safeguard | Do not rely on it: the verdict moved scores in runs whose rationales never mention it. | Exp 9d (post hoc) |
 | need searchable labels on finished traces | Prefer factual tags (ran tests, edited, hit an error): they did not move with the verdict. | Exp 9 (H2) |
 | validate a judge against outcomes | Use matched pairs (same task, same agent). On unmatched samples, task difficulty alone gives AUROC 0.88-0.96. | Exp 9b, [difficulty check](experiments/frontier/results/difficulty_shortcut.md) |
@@ -124,7 +126,7 @@ experiments, the trace format and the judgeval mapping (tested on synthetic fixt
 | Exp 5 | Natural experiments on a second, stronger agent (Qwen3-Coder, OpenHands) | `experiments/replication_openhands/` |
 | Exp 6-7 | The implicit channel (no verdict shown), same-outcome placebo twins, narration vs observations; Opus replication | `experiments/implicit/` |
 | Exp 8 | Does telling the judge to ignore the outcome work? | `experiments/debias/` |
-| Exp 9-9d | Outcome swaps on frontier coding agents; can judges read the outcome from the trace (9b) or the final patch (9c); do their rationales show the leak (9d, post hoc)? | `experiments/frontier/` |
+| Exp 9-9e | Outcome swaps on frontier coding agents; can judges read the outcome from the trace (9b) or the final patch (9c); do their rationales show the leak (9d, post hoc); does the swap survive one item per judge call (9e)? | `experiments/frontier/` |
 | Immortal steps | Exposure-length phantom drivers and the landmark fix | `experiments/immortal/` |
 | Provable nulls | Negative controls from execution semantics | `experiments/provable_nulls/` |
 

@@ -1,0 +1,3 @@
+label,contrast,preregistered,auroc_full,auroc_asof,diff,diff_lo,diff_hi,asof_below_chance_share,leak_share,share_lo,share_hi,share_note,n_no_answers,judge,T_source,A_source
+quality,T vs A,True,0.585411,0.471491,0.11392,0.0520535,0.174093,0.8675,1.33378,0.774177,2.29958,CI over the 100% of draws with AUROC_T - 0.5 >= 0.02; above 1 because AUROC_A < 0.5,,haiku,single call,batched
+on_track,T vs A,True,0.508772,0.495614,0.0131579,-0.00877193,0.0351974,0.583,,,,undefined: AUROC_T is within 0.02 of chance,"A 5, T 2",haiku,single call,batched

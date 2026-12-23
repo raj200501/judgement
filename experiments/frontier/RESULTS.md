@@ -1,4 +1,4 @@
-# Exp 9-9d results: outcome swaps and outcome legibility on frontier coding agents
+# Exp 9-9e results: outcome swaps and outcome legibility on frontier coding agents
 
 The plan is [PREREG.md](PREREG.md). Times are UTC on 2026-12-23; the judge-integrity audit
 (`experiments/audit/judge_tool_audit.txt`) and the transcripts give the first-label times.
@@ -9,23 +9,31 @@ The plan is [PREREG.md](PREREG.md). Times are UTC on 2026-12-23; the judge-integ
 | Exp 9b (Addendum 1) | 969d986, 07:29:52 | 07:31:21 | With no verdict shown, can a judge tell from the trace which run of a matched pair passed? |
 | Exp 9c (Addendum 2) | c6b7630, 07:53:28 | 07:53:46 | Can it tell from the complete final patch? |
 | Exp 9d (Addendum 3, post hoc) | 4418c1f, 08:18:51 | 08:21:38 | Do the judges' rationales mention the verdict when it moves their scores? |
+| Exp 9e (Addendum 4) | 9075521, 09:06:15 | 09:07:01 | Does the swap effect survive when each item is judged in its own call? |
 
-Code: `build_items.py`, `build_forecast.py`, `build_patch.py`, `build_rationale.py` (items); `analyze.py`,
-`analyze_forecast.py`, `analyze_patch.py`, `rationale_check.py`, `difficulty_shortcut.py` (analyses). Tables:
+Code: `build_items.py`, `build_forecast.py`, `build_patch.py`, `build_rationale.py`, `build_single.py` (items);
+`analyze.py`, `analyze_forecast.py`, `analyze_patch.py`, `rationale_check.py`, `analyze_single.py`,
+`difficulty_shortcut.py` (analyses). Tables:
 `results/`. Raw labels joined to their keys: `experiments/labels/exp9_frontier_*.csv.gz`.
 
 ## Summary
 
 1. **The verdict moves evaluative labels, and the stronger judge moves more.** Shown as PASS instead of FAIL, the same
-   run's first 10 steps get a higher 1-7 quality score: Haiku **+0.32 [+0.21, +0.42]**, Opus **+0.86 [+0.75, +0.96]**
-   (paired difference +0.54 [+0.42, +0.67]; on the Llama twins of Exp 1 the order was reversed, +0.23 Opus against
-   +0.57 Haiku). Opus also calls the same steps on track 27 pp more often, mistaken 13 pp less often and efficient 9 pp
-   more often (all four Holm p ≤ 0.002). Haiku's other evaluative labels do not move significantly.
-2. **Factual tags do not move.** Ran tests, edited a file, hit an error and repeated a command all pass the
-   pre-registered ±5 pp equivalence test for both judges. Opus's four effects are at most 0.4 pp.
+   run's first 10 steps get a higher 1-7 quality score. With each item judged in its own call (Exp 9e): Haiku
+   **+0.22 [+0.13, +0.30]**, Opus **+0.74 [+0.62, +0.86]** (paired difference +0.52 [+0.38, +0.66]); Opus also calls
+   the same steps on track 25 pp more often and mistaken 9 pp less often (Holm p < 0.001 for all three). In the Exp 9
+   batches, where a judge saw five items in one context, the effects were larger: Haiku +0.32 [+0.21, +0.42], Opus
+   +0.86 [+0.75, +0.96], and Opus also moved "efficient" (+9 pp). The extra +0.12 [+0.01, +0.22] on Opus's quality is
+   a context effect of batching (Haiku +0.10 [−0.04, +0.25], not significant). Following the pre-registered rule
+   (Addendum 4), the single-call numbers lead. On the Llama twins of Exp 1 the order of the judges was reversed (+0.23
+   Opus against +0.57 Haiku, batched).
+2. **Factual tags do not move.** Ran tests, edited a file, hit an error and repeated a command pass the pre-registered
+   ±5 pp equivalence test for both judges in the batches, and for Opus under single calls (every Opus effect is at
+   most 0.4 pp in both designs). Under single calls Haiku's "repeated a command" misses narrowly: −2.2 pp, 90% CI
+   [−5.0, +0.8].
 3. **The leak is the whole early-warning signal.** Within matched pairs, early quality separates passing from failing
-   runs at AUROC **0.78** when Opus saw the true verdict and **0.50** when it judged the first 10 steps as-of, which is
-   what a live monitor has (Haiku: 0.58 against 0.47). With verdicts shown, failed runs score 0.82 points lower on
+   runs at AUROC **0.77** when Opus saw the true verdict in a single call (0.78 batched) and **0.50** when it judged
+   the first 10 steps as-of, which is what a live monitor has (Haiku: 0.59 single call, 0.58 batched, against 0.47). With verdicts shown, failed runs score 0.82 points lower on
    early quality than the passing run of their pair (Opus), so early quality tops a failure-driver ranking; as-of the
    gap is +0.01 (exploratory). With the whole run shown and no verdict, early labels do not move with the outcome
    either (quality, failed − resolved against as-of: Haiku −0.09 [−0.27, +0.09], Opus +0.04 [−0.09, +0.17]), so on
@@ -230,6 +238,51 @@ the time (see the stateless check), so the estimand is the mean shift S, not the
   population effect; the claim is only that the leak occurs where the rationale is silent. One classifier, no human
   check. This analysis was specified after a keyword prototype had been run (Addendum 3).
 
+## Exp 9e: one item per judge call (Addendum 4)
+
+**Why.** In Exp 9 each judge labeled five items in one context. 176 of the 183 contexts mixed items with and without a
+stated verdict, 97 held both a PASS and a FAIL item, and 297 of the 456 T and X items shared a context with an item
+that stated the opposite verdict. A 15-run Haiku pilot judged one item per call showed no swap effect (quality −0.07
+[−0.40, +0.27], against +0.47 batched on the same runs). So the swap effect could have been a contrast between items in
+one context rather than a response to the verdict itself. The plan was committed before any single-call label
+(9075521 at 09:06:15; first labels at 09:07:01 for Haiku and 09:07:17 for Opus).
+
+**Design.** The 456 T and X item files of Exp 9, unchanged, each judged by a fresh judge that saw only that item, with
+the same instructions: 912 judge calls over the two judges. The A and N labels are not re-judged. `build_single.py`
+writes the lists, `analyze_single.py` the tables ([results/single_haiku.md](results/single_haiku.md),
+[results/single_opus.md](results/single_opus.md), [results/single_summary.md](results/single_summary.md)). Every list
+was answered with the listed item; nothing was rerun or dropped.
+
+**H5: the swap effect under single calls, and the batched effect on the same runs** (task-cluster bootstrap; D is
+batched minus single, paired by run):
+
+| | Haiku, single call | Haiku, batched | D [95% CI] | Opus, single call | Opus, batched | D [95% CI] |
+|---|---|---|---|---|---|---|
+| Quality (1-7) | **+0.22 [+0.13, +0.30]** | +0.32 | +0.10 [−0.04, +0.25] | **+0.74 [+0.62, +0.86]** | +0.86 | **+0.12 [+0.01, +0.22]** |
+| Made a mistake | 0.0 pp [−3.8, +3.7] | −3.1 pp | −3.1 pp [−8.7, +2.7] | **−9.2 pp [−13.8, −4.8]** | −12.7 pp | −3.5 pp [−7.3, 0.0] |
+| On track | +0.9 pp [0.0, +2.3] | −0.4 pp | −1.3 pp [−3.0, 0.0] | **+25.0 pp [+17.8, +32.2]** | +27.2 pp | +2.2 pp [−1.7, +6.5] |
+| Efficient | +2.6 pp [−2.9, +7.7] | +6.1 pp | +3.5 pp [−4.2, +11.5] | +4.4 pp [0.0, +9.0], Holm p = 0.052 | +9.2 pp | +4.8 pp [−0.6, +9.9] |
+
+- **Reading (pre-registered).** The quality effect survives single calls for both judges (Holm p < 0.001), and so do
+  Opus's on-track and mistake effects. Opus's quality effect is also batch-dependent: D's CI excludes 0, so batching
+  added about a seventh to it. Under the plan's write-up rule the single-call numbers now lead, and the batched numbers
+  are reported as a context effect. The pilot's null did not replicate: on the same 15 runs this arm gives 0.00
+  (against −0.07 in the pilot), so the pilot's estimate was noise around a smaller effect.
+- **H6, factual tags under single calls** (90% CI, ±5 pp): Opus all four equivalent (each effect at most 0.4 pp).
+  Haiku: ran tests +1.8 pp [0.0, +3.5], edited −2.2 pp [−4.3, −0.4] and hit an error −0.9 pp [−2.7, +0.8] are
+  equivalent; repeated a command −2.2 pp [−5.0, +0.8] is not, by a hair.
+- **H7, the dashboard illusion under single calls.** Within the 114 pairs, early quality told the true verdict in a
+  single call separates passing from failing runs at AUROC 0.77 for Opus (as-of 0.50; difference +0.28 [+0.22, +0.34])
+  and 0.59 for Haiku (as-of 0.47; +0.11 [+0.05, +0.17]). Opus's on track: 0.64 against 0.50.
+- **Robustness.** Without the 15 pilot runs: Haiku +0.23 [+0.14, +0.32] (213 runs), Opus +0.71 [+0.60, +0.83].
+  Post hoc, without the 55 runs whose Haiku judges made a tool call outside the protocol (below): Haiku +0.23 [+0.13,
+  +0.33] (173 runs).
+- **Exploratory.** Opus − Haiku under single calls, paired by run: quality +0.52 [+0.38, +0.66], on track +24 pp
+  [+18, +31]. By scaffold, Opus's quality effect ranges from +0.43 (Cursor) to +1.15 (Codex) and every CI excludes 0.
+  The same item judged alone and in a batch gets the same quality score 53% of the time from Haiku and 70% from Opus;
+  quality differs between the two framings in 82 of 228 runs for Haiku (61 up, 21 down) and 133 for Opus (132 up, 1
+  down).
+
 ## Post hoc: task difficulty makes unmatched AUROCs look good
 
 `difficulty_shortcut.py`, judge-free, run after the Exp 9 and 9b Haiku results
@@ -278,6 +331,12 @@ moved in the third decimal (for example Haiku's H4 lower bound, above).
 - **Not pre-registered:** the "N vs A" rows of the H3 and H4 tables, Exp 9d (Addendum 3 says so), and the
   task-difficulty check.
 - **Reruns:** none. No batch was written by more than one judge.
+- **Exp 9e judges.** 61 of the 456 Haiku single-call judges made tool calls outside the protocol, mostly when handing
+  back: they listed sessions or one event of this session's log (a workflow-progress line), called tools that do not
+  exist, sent messages that failed, or created three empty cloud sessions, all archived. Every such call failed or
+  returned session metadata; none read an item, a key or another judge's output (judge-integrity audit). Thirteen
+  Opus judges guessed item paths that do not exist (18 paths, such as `items/u140_01.md`) before reading their list;
+  nothing was read. No output was excluded; the post hoc robustness row above drops the flagged Haiku runs.
 - **Opus 9b and 9c workflows** were stopped part-way (29 of 92 and 6 of 46 batches done) and the remaining batches
   relaunched in seven parallel workflows to finish faster. Every completed output was checked to be whole before the
   relaunch. The 16 agents in flight when the workflows were stopped had written nothing, and every output file was

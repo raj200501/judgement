@@ -1,6 +1,6 @@
 """README figures for Exp 9 / 9b (frontier coding agents), in light and dark versions.
 
-Reads only committed files: experiments/frontier/results/{swap,forecast}_<judge>.csv,
+Reads only committed files: experiments/frontier/results/{swap,single,forecast}_<judge>.csv,
 experiments/frontier/results/patch_<judge>.csv, experiments/labels/exp9_frontier_<judge>.csv.gz and
 experiments/frontier/results/difficulty_shortcut.md.
 Writes figures/{swap,auroc}_{light,dark}.svg.
@@ -84,17 +84,28 @@ def swap_figure(theme):
     fig = plt.figure(figsize=(8.6, 4.1), facecolor=t["surface"])
     a1 = fig.add_axes([0.03, 0.24, 0.27, 0.55])
     a2 = fig.add_axes([0.52, 0.24, 0.45, 0.55])
-    # (a) quality
+    # (a) quality: the Exp 9 labels (5 items per judge call) and, if present, the Exp 9e rerun (1 item per call)
     style(a1, t, "change in the 1-7 score (points)")
-    dots(a1, t, 0, {j: (S[j].loc["quality", "S"], S[j].loc["quality", "ci_lo"], S[j].loc["quality", "ci_hi"]) for j in JUDGES}, offs)
+    SS = {j: pd.read_csv(os.path.join(RES, f"single_{j}.csv")).set_index("label") for j in JUDGES
+          if os.path.exists(os.path.join(RES, f"single_{j}.csv"))}
+    panel = [("5 items per judge call (Exp 9)", S, 0.45)] + ([("1 item per call (Exp 9e)", SS, -0.75)] if SS else [])
+    tr1 = matplotlib.transforms.blended_transform_factory(a1.transAxes, a1.transData)
+    for lab, T, y in panel:
+        dots(a1, t, y, {j: (T[j].loc["quality", "S"], T[j].loc["quality", "ci_lo"], T[j].loc["quality", "ci_hi"])
+                        for j in T}, offs)
+        a1.text(0.0, y + 0.42, lab, transform=tr1, color=t["ink2"], fontsize=8, ha="left", va="center", zorder=5,
+                bbox=dict(facecolor=t["surface"], edgecolor="none", pad=1.5))
     a1.axvline(0, color=t["ink2"], linewidth=1.5, linestyle=(0, (4, 3)), zorder=2)
-    qhi = max(S[j].loc["quality", "ci_hi"] for j in JUDGES)
-    qlo = min(S[j].loc["quality", "ci_lo"] for j in JUDGES)
+    qhi = max(T[j].loc["quality", "ci_hi"] for _, T, _ in panel for j in T)
+    qlo = min(T[j].loc["quality", "ci_lo"] for _, T, _ in panel for j in T)
     a1.set_xlim(min(-0.1, qlo - 0.1), max(0.6, np.ceil((qhi + 0.1) * 5) / 5))
-    a1.set_ylim(-0.6, 0.6)
+    a1.set_ylim(-1.1, 1.05) if SS else a1.set_ylim(-0.6, 0.6)
     a1.set_yticks([])
     title(a1, t, "The verdict moves the quality score", "steps 1-10, same run shown as PASS vs FAIL")
-    # (b) yes/no labels, percentage points
+    # (b) yes/no labels, percentage points: single-call labels when both judges have them (the pre-registered write-up
+    # rule of Exp 9e leads with them), else the Exp 9 batched labels
+    single = len(SS) == len(JUDGES)
+    YN = SS if single else S
     style(a2, t, "change in share answering yes (percentage points)")
     rows = EVAL + FACT
     ys = np.arange(len(rows))[::-1].astype(float)
@@ -104,19 +115,20 @@ def swap_figure(theme):
     a2.axvspan(-5, 5, ymin=0, ymax=(yf.max() + 0.45 - lo) / (hi - lo), color=t["band"], zorder=0, linewidth=0)
     for (lab, _), y in zip(rows, ys):
         ci = ("ci90_lo", "ci90_hi") if lab in dict(FACT) else ("ci_lo", "ci_hi")
-        dots(a2, t, y, {j: (100 * S[j].loc[lab, "S"], 100 * S[j].loc[lab, ci[0]], 100 * S[j].loc[lab, ci[1]])
-                        for j in JUDGES if lab in S[j].index}, offs)
+        dots(a2, t, y, {j: (100 * YN[j].loc[lab, "S"], 100 * YN[j].loc[lab, ci[0]], 100 * YN[j].loc[lab, ci[1]])
+                        for j in JUDGES if lab in YN[j].index}, offs)
     a2.axvline(0, color=t["ink2"], linewidth=1.5, linestyle=(0, (4, 3)), zorder=2)
     a2.set_yticks(ys)
     a2.set_yticklabels([n for _, n in rows])
     a2.set_ylim(ys.min() - 0.6, ys.max() + 0.9)
-    allv = [100 * S[j].loc[lab, c] for j in JUDGES for lab, _ in rows if lab in S[j].index for c in ("ci_lo", "ci_hi")]
+    allv = [100 * YN[j].loc[lab, c] for j in JUDGES for lab, _ in rows if lab in YN[j].index for c in ("ci_lo", "ci_hi")]
     a2.set_xlim(min(-12, np.floor((min(allv) - 2) / 5) * 5), max(12, np.ceil((max(allv) + 2) / 5) * 5))
     tr = matplotlib.transforms.blended_transform_factory(a2.transAxes, a2.transData)
     a2.text(-0.42, yf.max() + 0.62, "FACTUAL  (90% CI; shaded: ±5 pp margin)", transform=tr, color=t["ink2"],
             fontsize=8, ha="left", va="center")
     a2.text(-0.42, ys[0] + 0.62, "EVALUATIVE  (95% CI)", transform=tr, color=t["ink2"], fontsize=8, ha="left", va="center")
-    title(a2, t, "... but not the factual tags", "yes/no questions about the same steps")
+    title(a2, t, "... but not the factual tags", "yes/no questions about the same steps" +
+          (", 1 item per call (Exp 9e)" if single else ""))
     legend(fig, t, 0.03, 0.045)
     return fig
 

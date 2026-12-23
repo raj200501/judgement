@@ -11,9 +11,11 @@ outcome swaps, landmarks and negative controls work on any log; twins, branch po
 runs of the same task; §7).
 (1) **LLM judges read the ending into labels about early steps.** On 114 matched pairs of frontier coding-agent runs
 (Claude Code, Codex, Cursor and a SWE-agent-style harness; each pair one passed and one failed run of the same task by
-the same agent), showing a run as PASS instead of FAIL raises the 1-7 quality score of its first 10 steps by +0.32
-(Haiku) and +0.86 (Opus), while four factual tags about the same steps stay within ±5 pp. With verdicts shown, early
-quality separates passing from failing runs at AUROC 0.78 (Opus); judged as-of, as a live monitor sees the run, 0.50.
+the same agent), showing a run as PASS instead of FAIL raises the 1-7 quality score of its first 10 steps by +0.22
+(Haiku) and +0.74 (Opus) when each item is judged in its own call, and by +0.32 and +0.86 when five items share a
+judge's context, while factual tags about the same steps stay within ±5 pp (all four for Opus; three of four for Haiku
+under single calls). With the verdict shown, early quality separates passing from failing runs at AUROC 0.77 (Opus,
+single call); judged as-of, as a live monitor sees the run, 0.50.
 Without the verdict neither judge forecasts the outcome from the first 10 steps, and showing the rest of the run
 without the verdict does not shift their early-step labels on these pairs: for frontier agents the leak measured here
 comes from the stated verdict. Opus partly reads the outcome from the final patch (AUROC 0.67), but its early-step
@@ -35,16 +37,19 @@ the audit trail is in [§9](#9-reproducibility-and-audit-trail).
 
 ## TL;DR
 
-1. **On frontier coding agents, the stated verdict drives early-step judge scores** (Exp 9-9d, §3.5; pre-registered
+1. **On frontier coding agents, the stated verdict drives early-step judge scores** (Exp 9-9e, §3.5; pre-registered
    except 9d).
-   - The same run shown as PASS instead of FAIL: quality of steps 1-10 **+0.32** (Haiku) and **+0.86** (Opus) on a
-     1-7 scale; Opus also moves on-track (+27 pp), "made a mistake" (−13 pp) and "efficient" (+9 pp). On these traces
-     the stronger judge leaks more (paired difference +0.54 [+0.42, +0.67]); on the Llama twins of Exp 1 it leaked
-     less (+0.23 vs +0.57).
+   - The same run shown as PASS instead of FAIL, each item judged in its own call (Exp 9e): quality of steps 1-10
+     **+0.22** (Haiku) and **+0.74** (Opus) on a 1-7 scale; Opus also moves on-track (+25 pp) and "made a mistake"
+     (−9 pp). On these traces the stronger judge leaks more (paired difference +0.52 [+0.38, +0.66]); on the Llama
+     twins of Exp 1 it leaked less (+0.23 vs +0.57).
+   - Judging five items in one context, as Exp 9 did, made the effect larger: +0.32 and +0.86. Opus's extra +0.12
+     [+0.01, +0.22] is a context effect of batching.
    - Four factual tags about the same steps (ran tests, edited a file, hit an error, repeated a command) stay inside a
-     pre-registered ±5 pp equivalence margin for both judges.
-   - The dashboard consequence: early quality separates passing from failing runs within pairs at AUROC **0.78** with
-     the verdict shown and **0.50** as-of (Opus; Haiku 0.58 and 0.47). With verdicts shown it is the top "failure
+     pre-registered ±5 pp equivalence margin for both judges in the batches and for Opus under single calls; under
+     single calls Haiku's "repeated a command" misses by a hair (−2.2 pp, 90% CI [−5.0, +0.8]).
+   - The dashboard consequence: early quality separates passing from failing runs within pairs at AUROC **0.77** with
+     the verdict shown (single call; 0.78 batched) and **0.50** as-of (Opus; Haiku 0.59 and 0.47). With verdicts shown it is the top "failure
      driver"; as-of, the pair's two runs score the same (an exploratory ranking).
    - With the whole run shown but no verdict, early labels do not move with the outcome on these pairs (quality,
      failed − resolved, against as-of: Haiku −0.09 [−0.27, +0.09], Opus +0.04 [−0.09, +0.17]). Unlike the Llama twins
@@ -406,11 +411,12 @@ byte-identical, judged by Opus, and pooled with Exp 1's 120 Opus no-outcome pair
   on agent step labels. The contrast between channels (stated trimmed, inferred unchanged) resembles anti-bias prompts
   that fail once an attribute must be inferred (2506.10922), but this study did not test it.
 
-### 3.5 Exp 9-9d: frontier coding agents (pre-registered in experiments/frontier/PREREG.md; results in experiments/frontier/RESULTS.md)
+### 3.5 Exp 9-9e: frontier coding agents (pre-registered in experiments/frontier/PREREG.md; results in experiments/frontier/RESULTS.md)
 **Why.** Exp 1-8 judged open-weight agents. Exp 9 asks the same questions of production-style traces from frontier
 coding agents: does the stated outcome leak into labels about early steps, which kinds of labels leak, and how much
-does the leak change two decisions a monitoring team makes? Three follow-ups ask whether judges can read the outcome
-when they are not told it (9b, 9c) and whether their rationales show the leak (9d, post hoc).
+does the leak change two decisions a monitoring team makes? Four follow-ups ask whether judges can read the outcome
+when they are not told it (9b, 9c), whether their rationales show the leak (9d, post hoc), and whether the swap effect
+survives when each item is judged alone (9e).
 
 **Design.**
 - **Data:** the SWE-rebench leaderboard (split python_spring2026; CC-BY-4.0). The sample is 114 matched pairs. Each
@@ -434,9 +440,32 @@ when they are not told it (9b, 9c) and whether their rationales show the leak (9
   - four factual: ran tests, edited a file, hit an error, repeated a command. Each factual tag also has a reference
     computed from the raw events.
 - **Judges:** Haiku and Opus, 5 items per context. No context holds two items of the same task. That is 912 items per
-  judge.
+  judge. Exp 9e re-judged the 456 T and X items one per context (Result 1).
 
 **Result 1: the verdict moves evaluative labels, and the stronger judge moves more.**
+
+*One item per judge call (Exp 9e, Addendum 4).* In the batches, 297 of the 456 T and X items shared a context with an
+item that stated the opposite verdict, and a 15-run pilot judged one item per call found no effect, so the swap effect
+could have been a contrast between items. The swap items were re-judged one per context: 912 calls, pre-registered at
+09:06:15 UTC, first label at 09:07:01.
+
+| Swap effect, one item per call | Haiku | Opus | Opus, batched minus single |
+|---|---|---|---|
+| Quality of steps 1-10 (1-7; H5, primary) | **+0.22 [+0.13, +0.30]**, Holm p < 0.001 | **+0.74 [+0.62, +0.86]**, Holm p < 0.001 | +0.12 [+0.01, +0.22] |
+| Made a mistake | 0.0 pp [−3.8, +3.7] | **−9.2 pp [−13.8, −4.8]** | −3.5 pp [−7.3, 0.0] |
+| On track | +0.9 pp [0.0, +2.3] | **+25.0 pp [+17.8, +32.2]** | +2.2 pp [−1.7, +6.5] |
+| Efficient | +2.6 pp [−2.9, +7.7] | +4.4 pp [0.0, +9.0], Holm p = 0.052 | +4.8 pp [−0.6, +9.9] |
+
+- The quality effect survives single calls for both judges, and so do Opus's on-track and mistake effects. For Opus,
+  batching added about a seventh to the quality effect (Haiku +0.10 [−0.04, +0.25], not significant), so by the
+  pre-registered rule the single-call numbers lead and the batched numbers below are reported as a context effect. The
+  pilot's null was noise: on its 15 runs this arm gives 0.00.
+- Factual tags under single calls: all four equivalent within ±5 pp for Opus (each at most 0.4 pp); three of four for
+  Haiku, whose "repeated a command" misses by a hair (−2.2 pp, 90% CI [−5.0, +0.8]).
+- Told the true verdict in a single call, Opus's early quality still separates passing from failing runs at AUROC 0.77
+  within pairs (as-of 0.50), and Haiku's at 0.59 (as-of 0.47).
+
+*Five items per judge call (Exp 9, pre-registered H1-H2):*
 
 | Swap effect on the same run: label(shown PASS) − label(shown FAIL) | Haiku | Opus |
 |---|---|---|
@@ -453,7 +482,7 @@ when they are not told it (9b, 9c) and whether their rationales show the leak (9
   every factual tag stays inside ±5 pp, and the tags agree with the log-derived reference 89-100% of the time in every
   condition.
 - **The stronger judge leaks more here.** Paired by run, Opus − Haiku is +0.54 [+0.42, +0.67] on quality and
-  +27.6 pp [+21.0, +34.5] on on-track. That reverses Exp 1, where Opus moved less than Haiku when told the verdict
+  +27.6 pp [+21.0, +34.5] on on-track (single calls: +0.52 [+0.38, +0.66] and +24 pp [+18, +31]). That reverses Exp 1, where Opus moved less than Haiku when told the verdict
   (+0.23 vs +0.57 on Llama twins). A possible reading, not tested: frontier agents' first steps look uniformly
   competent, so the verdict is most of what the judge has to separate them, and the judge that differentiates more
   takes more from it.
@@ -766,7 +795,9 @@ in pp:
      (Exp 7, Haiku). The later commands and observations carry at least part of the leak.
    - A stronger judge is not a substitute: Opus's implicit leak on quality is not detectably smaller than Haiku's (Opus
      +0.27 vs Haiku +0.22 on the same 350 pairs; Haiku − Opus −0.05 [−0.17, +0.07]) (Exp 6), and on frontier-agent
-     traces its stated-verdict leak is larger (+0.86 vs +0.32 on quality; Exp 9).
+     traces its stated-verdict leak is larger (+0.74 vs +0.22 on quality, one item per judge call; Exp 9e).
+   - Judge each item in its own context. In Exp 9e, five items per context, with other runs' verdicts in view, made
+     Opus's swap effect on quality larger by +0.12 [+0.01, +0.22].
    - Telling the judge to ignore the outcome is not enough either (Exp 8). With Haiku, it trims the stated-verdict leak on
      quality by about a quarter (ratio 0.72 [0.52, 0.97]) and makes no detectable change on on-track or on the implicit
      leak.
@@ -851,13 +882,14 @@ public Nebius SWE-agent trajectories (80,036 runs); its output is in `hindsight_
   experiments/decisions/PREREG.md (Exp 3), experiments/dashboard/PREREG.md (Exp 4),
   experiments/replication_openhands/PREREG.md (Exp 5), experiments/implicit/PREREG.md (Exp 6),
   experiments/implicit/PREREG_exp7.md (Exp 7), experiments/implicit/PREREG_exp6_opus.md (Exp 6 with Opus),
-  experiments/debias/PREREG.md (Exp 8), experiments/frontier/PREREG.md (Exp 9, with addenda for 9b, 9c and 9d).
+  experiments/debias/PREREG.md (Exp 8), experiments/frontier/PREREG.md (Exp 9, with addenda for 9b, 9c, 9d and 9e).
   - For Exp 9 the order is in the git history: the plan was committed at 07:22:56 UTC on 2026-12-23 (edace82) and the
     first judge started at 07:23:26. The addenda were committed at 07:29:52 (9b, 969d986; first judge 07:31:10),
-    07:53:28 (9c, c6b7630) and 08:18:51 (9d, 4418c1f), each before its first label. Exp 9d is post hoc and says so: it
-    was specified after a keyword prototype had been run on the rationales.
+    07:53:28 (9c, c6b7630), 08:18:51 (9d, 4418c1f) and 09:06:15 (9e, 9075521; first label 09:07:01), each before its
+    first label. Exp 9d is post hoc and says so: it was specified after a keyword prototype had been run on the
+    rationales.
 - **Deviations** are appended to the pre-registrations of Exp 1, 3, 4, 6, 6 with Opus, 7 and 8, and listed for Exp
-  9-9d in experiments/frontier/RESULTS.md. The analysis changes
+  9-9e in experiments/frontier/RESULTS.md. The analysis changes
   made to Exp 1 and Exp 3 after the red team are listed, with before/after numbers, in experiments/CORRECTIONS.md. Exp 5,
   the immortal-steps study and the provable-nulls study list their deviations in their RESULTS.md files.
 - **Adversarial review**, by independent agents:
@@ -890,18 +922,20 @@ public Nebius SWE-agent trajectories (80,036 runs); its output is in `hindsight_
   problems (among them a leakage share printed for a label at chance, an issues ranking that mixed scales, and a
   "success claim" that is a keyword match). All were fixed before the Opus results were analyzed; the list is in
   experiments/frontier/RESULTS.md.
-- **Judge integrity:** experiments/audit/judge_tool_audit.py parses the transcripts of all 1,510 judges in Exp 1-4
-  and 6-9d, Haiku and Opus, including the 28 first Exp 1 judges (b000-b013) launched one by one (output:
+- **Judge integrity:** experiments/audit/judge_tool_audit.py parses the transcripts of all 2,422 judges in Exp 1-4
+  and 6-9e, Haiku and Opus, including the 28 first Exp 1 judges (b000-b013) launched one by one (output:
   experiments/audit/judge_tool_audit.txt). Its first version, run at 03:02 UTC on 2026-12-09, covered the Exp 1-4
-  workflow judges only. It was extended and rerun after audit waves 2 and 3 flagged the gaps, and again for Exp 9-9d.
-  - No judge read or searched an answer key or another judge's output. Every Exp 9-9d output file was written by
+  workflow judges only. It was extended and rerun after audit waves 2 and 3 flagged the gaps, and again for Exp 9-9d
+  and 9e.
+  - No judge read or searched an answer key or another judge's output. Every Exp 9-9e output file was written by
     exactly one judge.
   - Listings: Haiku b009 and one Exp 9d classifier listed the file names in their own output directories, and three
     Opus 9b judges listed the experiment folder (file names and sizes, key files included). None read a key or an
     output file.
   - The stray tool calls are listed there: session tools called with placeholder or empty arguments. Six created empty
-    child sessions during Exp 9-9c, all archived. None could carry outcome information. Eleven reads of guessed item
-    paths failed because the files do not exist.
+    child sessions during Exp 9-9c and three during Exp 9e, all archived. None could carry outcome information: each
+    failed or returned session metadata or one workflow-progress line. Eleven reads of guessed item paths in Exp 1-9d
+    and 18 in Exp 9e failed because the files do not exist.
 - **Data:**
   - nebius/SWE-agent-trajectories, nebius/SWE-rebench-openhands-trajectories and
     nebius/SWE-rebench-leaderboard-trajectories, all CC-BY-4.0 and ungated.
@@ -986,7 +1020,7 @@ From the novelty audit (78 arXiv queries, every cited id verified):
 - **Datasets:** three public SWE datasets (Python repos: Nebius SWE-agent, SWE-rebench OpenHands and the SWE-rebench
   leaderboard). The twin experiments use one agent family (Llama-3.1 SWE-agent). The frontier-agent experiment (Exp 9)
   uses matched pairs rather than twins, so it tests the stated verdict, not the implicit channel on identical prefixes.
-- **Exp 9-9d sample and rendering:**
+- **Exp 9-9e sample and rendering:**
   - Matched pairs exist only in (configuration, task) cells with both outcomes, that is, tasks the agent solves only
     sometimes. Within such cells the outcome may be harder to read than elsewhere, so the legibility results (Exp 9b
     and 9c) describe these pairs, not all runs.
@@ -994,6 +1028,8 @@ From the novelty audit (78 arXiv queries, every cited id verified):
     the final patch is not fully visible in Exp 9b. Exp 9c shows the complete patch instead, but no test output.
   - One cue (the stated verdict), one window (the first 10 tool calls) and four factual tags. Exp 9d classifies
     rationales with one Opus classifier and no human check.
+  - Exp 9 judged five items per context, which made Opus's swap effect larger (Exp 9e). The swap items were re-judged
+    one per context; the as-of and no-verdict labels, and the forecasts of 9b and 9c, were not.
 - **Judges:** Claude judges only (Haiku and Opus), and no human arm. Outcome-aware human annotators are known to share the
   bias (Caplan et al. 1991), but that is not tested here.
 - **Twins:**
